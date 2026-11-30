@@ -60,27 +60,12 @@ function fillSlots(scope = document) {
 /* ---------- 진료과목 6개 (treatment/*.html — scripts/content/build-treatments.js 가 만든 정적 HTML) ----------
    FAQ 아코디언(첫 번째는 HTML 에서 열린 상태) + '지점 안내'(원고 '진료 연결') 지점 탭
    지점 안내(원고 '진료 연결', 2026-11-10 간소화): 탭 [창원점 | 마산점](지점 색은 탭 앞 점에만) → 선택 지점 흰 카드
-     [주소 | 전화(tel:) | 진료시간 | 버튼(상담문의 / 네이버예약)] 한 줄(1025px 이상) — 1024px 이하 버튼은 아래 줄, 768px 이하 세로 쌓기(sub.css)
+     [주소·전화(tel:) | 진료시간 | 버튼(상담문의 / 네이버예약)] 한 줄(1025px 이상, 2026-11-30 주소·전화 한 칸) — 1024px 이하 버튼은 아래 줄, 768px 이하 세로 쌓기(sub.css)
      담당 의료진 · 지도 · 전화하기 버튼은 뺌 — 의료진 변동 가능성 때문에 진료 페이지에 담당 의료진을 표시하지 않음(treatments.json specialties 는 데이터로만 남김) */
 function renderTreatmentPage() {
   const faq = document.querySelector('[data-t-faq]');
   if (faq) window.UI.accordion(faq);
-  /* 아래 영역(.t-lower — 갤러리 · FAQ · 기공센터 · 진료 연결 · 하단 고지): 화면 1025px 이상(LNB 옆 본문)에서
-     영역 가로 중심을 화면 가운데(= 펼침형 갤러리 중심)로 옮김 — 폭은 본문 칸 그대로. 갤러리보다 먼저(갤러리가 이 위치를 기준으로 화면 끝까지 넓힘) */
-  const lower = document.querySelector('[data-t-lower]');
-  const lowerBody = lower?.closest('.sub-body');
-  // 갤러리가 없는 페이지(스케일링 · 사랑니 발치 — 아래 영역에 [data-t-fold] 없음, 2026-11-10)는 옮기지 않음 → 위 본문 칸과 같은 왼쪽·오른쪽 끝
-  if (lower && lowerBody && lower.querySelector('[data-t-fold]')) {
-    const mq = window.matchMedia('(min-width: 1025px)');
-    const center = () => {
-      if (!mq.matches) { lower.style.removeProperty('--lower-shift'); return; }
-      const r = lowerBody.getBoundingClientRect();
-      lower.style.setProperty('--lower-shift', `${Math.round(document.documentElement.clientWidth / 2 - (r.left + r.width / 2))}px`);
-    };
-    center();
-    window.addEventListener('resize', center); // 갤러리의 resize(다음 프레임)보다 먼저 실행
-  }
-  document.querySelectorAll('[data-t-fold]').forEach(initTreatmentFold);
+  document.querySelectorAll('[data-t-gal]').forEach(initTreatmentGallery);
   // 페이지 안 바로가기(예: 치아교정 단계 2 '장치별 비교 보기 ↓' → #t-devices): 고정 헤더 아래 24px 에 오도록 부드럽게 (동작 줄이기면 즉시)
   document.querySelectorAll('[data-t-jump]').forEach((a) => a.addEventListener('click', (e) => {
     const target = document.querySelector(a.getAttribute('href'));
@@ -103,10 +88,12 @@ function renderTreatmentPage() {
   const panel = (b, i) => {
     const booking = b.naverBooking || b.naverMap;
     return `<div class="t-connect__panel" role="tabpanel" id="t-panel-${b.id}" aria-labelledby="t-tab-${b.id}"${i ? ' hidden' : ''}>
-      <dl class="t-connect__info">
-        <div class="t-connect__cell--addr"><dt>주소</dt><dd>${esc(b.address)}</dd></div>
-        <div class="t-connect__cell--tel"><dt>전화</dt><dd><a href="${telHref(b.tel)}">${esc(b.tel)}</a></dd></div>
-        <div class="t-connect__cell--hours"><dt>진료시간</dt><dd>${hoursLines(b.hours || [], b.hoursNote)}</dd></div>
+      <dl class="t-connect__cell t-connect__cell--contact">
+        <div class="t-connect__addr"><dt>주소</dt><dd>${esc(b.address)}</dd></div>
+        <div class="t-connect__tel"><dt>전화</dt><dd><a href="${telHref(b.tel)}">${esc(b.tel)}</a></dd></div>
+      </dl>
+      <dl class="t-connect__cell t-connect__cell--hours">
+        <div><dt>진료시간</dt><dd>${hoursLines(b.hours || [], b.hoursNote)}</dd></div>
       </dl>
       <p class="t-connect__btns">
         <a class="t-btn t-btn--fill" href="../faq/contact-write.html">상담문의</a>
@@ -130,136 +117,105 @@ function renderTreatmentPage() {
   });
 }
 
-/* ---------- 진료과목 '이런 경우에도 상담해 보세요' 펼침형 갤러리 ([data-t-fold] — build-treatments.js, 모양: sub.css) ----------
-   넘기기: 접힌 카드 클릭 · 글자 탭 클릭 · 좌우 방향키(탭 위에서는 Home·End 도) — 6번에서 오른쪽 = 1번(줄은 반대쪽으로 이동, 복제 카드 없음). 자동 넘김 없음
-   데스크톱(1025px~): 카드 4~7장(한 번씩 — 임플란트 6 · 치아교정 7 · 심미치료 4) 한 줄 = 접힌 5장 + 펼친 1장(선택 위치 그대로). 줄은 화면 전체 폭 안에서 움직임(화면 밖은 잘림)
-     줄 위치(--fold-x = 줄 왼쪽 끝을 화면 왼쪽에서 얼마나 왼쪽으로 — 음수면 오른쪽):
-       줄이 여백 안에 다 들어가면 → 줄 전체를 화면 가운데
-       넘치면 → 펼친 카드를 화면 가운데에 두되, 줄 왼쪽 끝은 왼쪽 여백보다 안으로, 오른쪽 끝은 오른쪽 여백보다 안으로 들어오지 않게 제한
-         (1번 = 줄 왼쪽 끝이 왼쪽 여백에, 6번 = 줄 오른쪽 끝이 오른쪽 여백에)
-       여백: 왼쪽 40px(퀵메뉴 오른쪽 여백과 같게) · 오른쪽 = 퀵메뉴 왼쪽 + 16px (펼친 카드 글이 퀵메뉴에 가리지 않게)
-     펼친 폭 --open-w = 콘텐츠 폭(.sub-layout 안쪽) 75%, 최대 900px
-     카드 높이: 기본 560px(1280px 이하 520px, sub.css) — 가장 긴 설명 칸이 넘치면 그만큼 늘림(--fold-h, 글자 크기는 그대로)
-   1024px 이하: 가로 스와이프(scroll-snap). 탭 클릭 = 그 카드로 가로 스크롤, 스와이프 = 가장 가까운 카드로 탭 선택만 따라 바뀜 */
-function initTreatmentFold(root) {
+/* ---------- 진료과목 '이런 경우에도 상담해 보세요' 가로형 카드 갤러리 ([data-t-gal] — build-treatments.js, 모양: sub.css .t-gal) ----------
+   Swiper 14.5.0(assets/vendor/swiper/, MIT — 'Pagination progress' 방식): 한 번에 카드 1장 · 사이 32px · 카드 위 진행 막대 · 좌우 화살표
+     loop 없음(진행 막대가 처음·끝을 그대로 보여줌, 처음·끝에서 그쪽 화살표 비활성) · 키보드 좌우 · a11y(한국어 안내) · 자동 넘김 없음
+     전환 500ms(동작 줄이기면 0) · 768px 이하 = 카드마다 높이 내용만큼(autoHeight) — 그 위는 가장 긴 카드 높이(같은 줄 flex stretch)
+   글자 탭 ↔ 슬라이드: 탭 클릭 = slideTo, 넘기면 탭 선택도 따라감(탭 위에서 방향키로 넘겼으면 포커스도 새 탭으로) · 탭 위 Home/End
+   보이지 않는 카드는 inert(링크에 Tab 으로 들어가지 않게 — 탭 패널처럼 선택 카드만)
+   화살표 자리: 카드 양옆 바깥(세로 가운데) — 양옆에 화살표 + 플로팅 퀵메뉴 자리가 없으면 카드 아래 가운데(.is-nav-below, 크기 바뀔 때마다 다시 잼) */
+function initTreatmentGallery(root) {
   const tabs = [...root.querySelectorAll('[role="tab"]')];
-  const cards = [...root.querySelectorAll('.t-fold__card')];
-  const viewport = root.querySelector('[data-t-fold-viewport]');
-  const track = root.querySelector('[data-t-fold-track]');
   const tabList = root.querySelector('[role="tablist"]');
-  if (!tabs.length || !viewport || !track) return;
-  const N = cards.length;
-  const body = root.closest('[data-t-lower]') || root.closest('.sub-body') || root.parentElement; // 아래 영역 안이면 그 위치 기준(화면 가운데로 옮겨진 칸)
-  const layoutBox = root.closest('.sub-layout') || body;
-  const mqDesk = window.matchMedia('(min-width: 1025px)');
-  const reduced = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const px = (v) => parseFloat(v) || 0;
-  const EDGE = 40;
-  let index = 0;
-  let fold = true;
-  let openW = 0;
-  const offset = (k) => cards[k].offsetLeft - cards[0].offsetLeft;
-
-  const place = () => {
-    const cs = getComputedStyle(root);
-    const closed = px(cs.getPropertyValue('--fold-closed'));
-    const step = closed + px(cs.getPropertyValue('--fold-gap'));
-    const total = (N - 1) * step + openW;
-    const vw = viewport.clientWidth;
-    const q = document.querySelector('.quick--float');
-    const ql = q && q.offsetWidth ? q.getBoundingClientRect().left : vw - EDGE;
-    const mL = EDGE;
-    const mR = Math.max(EDGE, vw - ql + 16);
-    const min = vw - mR - total; // 줄 오른쪽 끝 = 오른쪽 여백
-    let left;
-    if (total <= vw - mL - mR) left = Math.min(Math.max((vw - total) / 2, mL), min); // 다 들어감 → 가운데
-    else left = Math.min(mL, Math.max(min, vw / 2 - (index * step + openW / 2))); // 넘침 → 펼친 카드 가운데, 양 끝 제한
-    root.style.setProperty('--fold-x', `${-left}px`);
-  };
-  const instant = (fn) => {
-    root.classList.add('is-measuring');
-    fn();
-    void track.offsetWidth;
-    root.classList.remove('is-measuring');
-  };
-  const scrollTabIntoView = () => {
-    const tab = tabs[index];
-    if (tabList.scrollWidth <= tabList.clientWidth) return;
-    tabList.scrollTo({ left: tab.offsetLeft - tabList.firstElementChild.offsetLeft - (tabList.clientWidth - tab.offsetWidth) / 2, behavior: reduced() ? 'auto' : 'smooth' });
-  };
-  const mark = () => {
-    tabs.forEach((t, k) => { const on = k === index; t.setAttribute('aria-selected', String(on)); t.tabIndex = on ? 0 : -1; });
-    cards.forEach((c, k) => {
-      const on = k === index;
-      c.classList.toggle('is-open', on);
-      const b = c.querySelector('.t-fold__body');
-      if (on || !fold) b.removeAttribute('aria-hidden'); else b.setAttribute('aria-hidden', 'true');
-    });
-    scrollTabIntoView();
-  };
-  const show = (i, { focus = false } = {}) => {
-    index = ((i % N) + N) % N;
-    mark();
-    if (fold) place();
-    else viewport.scrollTo({ left: offset(index), behavior: reduced() ? 'auto' : 'smooth' });
-    if (focus) tabs[index].focus();
-  };
-
-  tabs.forEach((t, k) => t.addEventListener('click', (e) => show(k, { focus: e.detail === 0 })));
-  cards.forEach((c, k) => c.querySelector('.t-fold__hit')?.addEventListener('click', (e) => show(k, { focus: e.detail === 0 })));
-  root.addEventListener('keydown', (e) => {
-    const onTab = tabs.includes(e.target);
-    const go = { ArrowRight: index + 1, ArrowLeft: index - 1, ...(onTab ? { Home: 0, End: N - 1 } : {}) }[e.key];
-    if (go === undefined || e.target.closest('.t-fold__body')) return;
-    e.preventDefault();
-    show(go, { focus: onTab });
-  });
-  // 스와이프 → 스크롤이 멈추면 가장 가까운 카드로 탭 선택
-  let timer = 0;
-  viewport.addEventListener('scroll', () => {
-    if (fold) return;
-    clearTimeout(timer);
-    timer = setTimeout(() => {
-      const left = viewport.scrollLeft;
-      let best = 0;
-      cards.forEach((c, k) => { if (Math.abs(offset(k) - left) < Math.abs(offset(best) - left)) best = k; });
-      if (best !== index) { index = best; mark(); }
-    }, 80);
-  }, { passive: true });
-
-  const refresh = () => {
-    instant(() => {
-      fold = mqDesk.matches;
-      root.classList.toggle('is-swipe', !fold);
-      if (fold) {
-        const rect = body.getBoundingClientRect();
-        root.style.setProperty('--fold-bleed-l', `${Math.max(0, rect.left)}px`);
-        root.style.setProperty('--fold-bleed-r', `${Math.max(0, document.documentElement.clientWidth - rect.right)}px`);
-        const ls = getComputedStyle(layoutBox);
-        const contentW = layoutBox.clientWidth - px(ls.paddingLeft) - px(ls.paddingRight);
-        openW = Math.round(Math.min(900, contentW * 0.75));
-        root.style.setProperty('--open-w', `${openW}px`);
-        root.style.removeProperty('--fold-h');
-        const base = cards[0].clientHeight;
-        const need = Math.max(...cards.map((c) => c.querySelector('.t-fold__inner').offsetHeight + 80));
-        if (need > base) root.style.setProperty('--fold-h', `${Math.ceil(need)}px`);
-        mark();
-        place();
-      } else {
-        ['--fold-bleed-l', '--fold-bleed-r', '--fold-x', '--fold-h', '--open-w'].forEach((v) => root.style.removeProperty(v));
-        mark();
-        viewport.scrollLeft = offset(index);
-      }
-    });
-  };
-  let rt = 0;
-  window.addEventListener('resize', () => { cancelAnimationFrame(rt); rt = requestAnimationFrame(refresh); });
-  // 주소 #cases-N (2026-11-10, 일반진료 틀니 → 임플란트 '틀니 임플란트' 4번): N번 카드를 펼친 채로 열고 갤러리 섹션을 헤더 아래 24px 에
+  const el = root.querySelector('[data-t-gal-swiper]');
+  const slides = el ? [...el.querySelectorAll('.swiper-slide')] : [];
+  const prevBtn = root.querySelector('[data-t-gal-prev]');
+  const nextBtn = root.querySelector('[data-t-gal-next]');
+  if (!el || !tabs.length || tabs.length !== slides.length || typeof window.Swiper !== 'function') return;
+  const N = slides.length;
+  const mqReduce = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const mqMobile = window.matchMedia('(max-width: 768px)');
+  // 주소 #cases-N (2026-11-10, 일반진료 틀니 → 임플란트 '틀니 임플란트' 4번): N번 슬라이드로 시작하고 갤러리 섹션을 헤더 아래 24px 에
   const hit = location.hash.match(/^#cases-(\d+)$/);
-  const jump = hit && cards[Number(hit[1]) - 1] ? Number(hit[1]) - 1 : -1;
-  if (jump >= 0) index = jump;
-  document.fonts?.ready.then(refresh);
-  refresh();
+  const jump = hit && slides[Number(hit[1]) - 1] ? Number(hit[1]) - 1 : -1;
+  let tabFocus = false; // 탭 위에서 방향키로 넘겼을 때만 포커스를 새 탭으로
+
+  const scrollTabIntoView = (i) => {
+    if (tabList.scrollWidth <= tabList.clientWidth) return;
+    const tab = tabs[i];
+    tabList.scrollTo({ left: tab.offsetLeft - tabList.firstElementChild.offsetLeft - (tabList.clientWidth - tab.offsetWidth) / 2, behavior: mqReduce.matches ? 'auto' : 'smooth' });
+  };
+  const mark = (i) => {
+    tabs.forEach((t, k) => { const on = k === i; t.setAttribute('aria-selected', String(on)); t.tabIndex = on ? 0 : -1; });
+    slides.forEach((s, k) => { s.inert = k !== i; });
+    root.style.setProperty('--gal-p', String((i + 1) / N)); // 진행 막대 채움 폭(sub.css — 둥근 끝 유지를 위해 scale 대신 폭)
+    scrollTabIntoView(i);
+    if (tabFocus) tabs[i].focus({ preventScroll: true });
+    tabFocus = false;
+  };
+
+  const swiper = new window.Swiper(el, {
+    slidesPerView: 1,
+    spaceBetween: 32,
+    speed: mqReduce.matches ? 0 : 500,
+    initialSlide: Math.max(0, jump),
+    autoHeight: mqMobile.matches,
+    loop: false,
+    pagination: { el: root.querySelector('[data-t-gal-progress]'), type: 'progressbar' },
+    navigation: { prevEl: prevBtn, nextEl: nextBtn },
+    keyboard: { enabled: true, onlyInViewport: true, pageUpDown: false }, // 좌우 방향키만 — PageUp/PageDown 은 페이지 스크롤 그대로(Swiper 기본값은 갤러리가 보이면 넘김)
+    a11y: {
+      enabled: true,
+      prevSlideMessage: '이전 항목',
+      nextSlideMessage: '다음 항목',
+      firstSlideMessage: '첫 번째 항목입니다',
+      lastSlideMessage: '마지막 항목입니다',
+      slideRole: 'tabpanel', // 글자 탭(role=tab)과 짝 — 이름은 aria-labelledby(탭 글자)
+      slideLabelMessage: '{{index}} / {{slidesLength}}',
+      containerMessage: null,
+      containerRoleDescriptionMessage: null,
+      itemRoleDescriptionMessage: null,
+    },
+    on: {
+      init: (s) => mark(s.activeIndex),
+      slideChange: (s) => mark(s.activeIndex),
+    },
+  });
+
+  tabs.forEach((t, k) => t.addEventListener('click', () => swiper.slideTo(k)));
+  // 탭 위 방향키: 넘기기는 Swiper keyboard 가 맡고(같은 키를 두 번 처리하지 않게), 여기서는 포커스만 새 탭으로 옮기라고 표시 + Home/End
+  tabList.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { tabFocus = true; return; }
+    if (e.key !== 'Home' && e.key !== 'End') return;
+    e.preventDefault();
+    tabFocus = true;
+    swiper.slideTo(e.key === 'Home' ? 0 : N - 1);
+  });
+  // 동작 줄이기 · 768px 이하 autoHeight 는 화면 설정이 바뀌면 다시 적용
+  mqReduce.addEventListener?.('change', () => { swiper.params.speed = mqReduce.matches ? 0 : 500; });
+  mqMobile.addEventListener?.('change', () => {
+    swiper.params.autoHeight = mqMobile.matches;
+    if (!mqMobile.matches) swiper.wrapperEl.style.removeProperty('height');
+    swiper.update();
+  });
+  // 화살표 자리: 카드 양옆 바깥에 [24px + 화살표 48px] 이 들어가고, 오른쪽 화살표가 플로팅 퀵메뉴와 16px 이상 떨어져 있어야 바깥
+  const frame = root.querySelector('.t-gal__frame');
+  const placeNav = () => {
+    if (!frame || !prevBtn) return;
+    const r = frame.getBoundingClientRect();
+    const vw = document.documentElement.clientWidth;
+    const q = document.querySelector('.quick--float');
+    const qr = q && q.offsetWidth ? q.getBoundingClientRect() : null;
+    const rightLimit = qr && qr.width ? qr.left - 16 : vw - 16;
+    const need = 24 + 48;
+    root.classList.toggle('is-nav-below', !(r.left - need >= 16 && r.right + need <= rightLimit));
+  };
+  placeNav();
+  let rt = 0;
+  window.addEventListener('resize', () => { cancelAnimationFrame(rt); rt = requestAnimationFrame(placeNav); });
+  document.addEventListener('components:loaded', placeNav); // 퀵메뉴(include)가 들어온 뒤
+  window.addEventListener('load', () => { placeNav(); swiper.update(); }, { once: true }); // 이미지·글꼴로 카드 높이가 바뀐 뒤
+
   if (jump >= 0) {
     const go = () => {
       const sec = root.closest('section') || root;
@@ -364,28 +320,8 @@ function renderDoctorsPage() {
       </div>
     </section>`).join('');
   box.querySelectorAll('.doctor-profile__img').forEach((im) => im.addEventListener('error', () => im.classList.add('is-missing'), { once: true }));
-  /* 이 페이지 가로 배치 (1025px 이상): 위쪽 [LNB | 경로·제목·소개 블록] 묶음과 원장 목록이 같은 가운데·같은 폭
-     좌우 여백 --doc-side = max(퀵메뉴와 32px 띄울 만큼, (화면 - 1600px) ÷ 2) — 왼쪽 = 오른쪽, 최대 너비 1600px (common.css '.page-doctors .sub-layout' · '.doc-list')
-     1024px 이하는 쓰지 않음(일반 여백) */
-  const root = document.documentElement;
-  const DOC_MAX = 1600;
-  const setDocRight = () => {
-    const q = document.querySelector('.quick--float');
-    const qr = q && window.innerWidth > 1024 ? q.getBoundingClientRect() : null;
-    if (qr && qr.width) {
-      const cw = root.clientWidth;
-      root.style.setProperty('--doc-side', `${Math.round(Math.max(cw - qr.left + 32, (cw - DOC_MAX) / 2))}px`);
-    } else root.style.removeProperty('--doc-side');
-  };
-  /* 약력이 길면 상자는 내용대로 길어지고 사진 칸도 따라 길어지지만, 사진은 크기 고정(--ph0 기준) + 칸 아래 끝에 붙음 — 늘어난 만큼 위가 빈다 (common.css)
-     (2026-11-09 예전 .is-short 사진 아래 녹이기 삭제 — 사진이 항상 상자 아래 끝까지 닿아 필요 없음) */
-  const layout = () => { setDocRight(); };
-  layout();
-  window.addEventListener('resize', layout);
-  new MutationObserver(layout).observe(root, { attributes: true, attributeFilter: ['data-fs'] }); // 글자 크기 단계 → 퀵메뉴 폭·약력 길이가 바뀜
-  document.addEventListener('components:loaded', layout); // 퀵메뉴(include)가 들어온 뒤
-  window.addEventListener('load', layout, { once: true });
-  document.fonts?.ready.then(layout); // 웹폰트가 늦게 적용되면 약력 줄 수가 바뀜
+  /* 가로 배치: 위쪽 묶음(.sub-layout)과 원장 목록(.doc-list)이 같은 가운데 단일 폭(최대 1200px) — CSS 만으로(common.css '서브 레이아웃', 2026-11-30 예전 1600px 폭 계산 삭제)
+     약력이 길면 상자는 내용대로 길어지고 사진 칸도 따라 길어지지만, 사진은 크기 고정(--ph0 기준) + 칸 아래 끝에 붙음 — 늘어난 만큼 위가 빈다 (common.css) */
   initDoctorBranchNav(groups);
 }
 
@@ -861,7 +797,7 @@ function renderFeeOrigin(root, data) {
 
 /* ---------- 치과소개 브랜드 페이지 (about/intro.html, 2026-11-10) ----------
    한 화면씩 넘기기 · 섹션 점은 fullpage.js(메인과 공용, data-fp-section)가 맡고, 여기서는 데이터로 그리는 부분만
-   2 숫자: 지점 수 · 지점 이름 = SITE.branches, 전문의 수 = SITE.doctors 중 보류·퇴사(hidden · status pending/retired) 제외, 평일 마감 = 진료시간 '평일'
+   2 숫자(3칸 — 개원 · 전문의 · 평일 야간진료, 2026-11-30 지점 칸 삭제): 전문의 수 = SITE.doctors 중 보류·퇴사(hidden · status pending/retired) 제외, 평일 마감 = 진료시간 '평일'
      화면에 들어오면 0 → 값으로 올라감(1.2s) — 움직임 줄이기면 바로 값
    7 병원 둘러보기: SITE.introTour[지점] 사진 이름 목록(assets/images/ 안, 없으면 자리표시) — 탭(지점) + 큰 사진 1장 + 썸네일(누르면 큰 사진 교체)
    8 디지털 장비: assets/data/treatments.json 치아교정 extras.digital(3D 모르페우스 · 3D CT · 3D 스캐너) — 교정 페이지와 같은 데이터 · 이미지 */
@@ -873,12 +809,10 @@ function renderIntroPage() {
   if (S) {
     const active = (d) => !d.hidden && !['pending', 'retired'].includes(d.status);
     const set = (sel, v) => document.querySelectorAll(sel).forEach((el) => { el.dataset.count = v; });
-    set('[data-intro-branches]', (S.branches || []).length);
     set('[data-intro-doctors]', (S.doctors || []).filter(active).length);
     const wk = (S.branches?.[0]?.hours || []).find((h) => /^평일/.test(h.label));
     const close = wk ? wk.time.split(/[–~-]/).pop().trim() : '';
     if (close) set('[data-intro-close]', parseInt(close, 10));
-    document.querySelectorAll('[data-intro-branch-names]').forEach((el) => { el.textContent = (S.branches || []).map((b) => b.name).join(' · '); });
   }
   const counts = [...document.querySelectorAll('[data-count]')];
   const show = (el, v) => { el.textContent = `${v}${el.dataset.suffix || ''}`; };

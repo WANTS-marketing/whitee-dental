@@ -5,7 +5,7 @@
 /* ---------- 이미지 상단 비주얼 ---------- */
 .sub-visual--image { position: relative; overflow: hidden; padding: calc(var(--header-h) + 110px) 0 80px; background: var(--color-bg-hero); border-bottom: 0; color: #fff; }
 /* 서브 배너 사진 = 모든 페이지 공통 1장 assets/images/banner-sub.jpg — 실제 사진을 같은 이름으로 넣으면 전체가 바뀐다 (페이지별 지정 없음)
-   페이지마다 다른 것은 영문 라벨·슬로건·본문 제목뿐. 어두운 막(::after)·위쪽 그라데이션(common.css .has-lnb .sub-visual--image::before)도 한 값 */
+   페이지마다 다른 것은 영문 라벨·슬로건·본문 제목뿐. 어두운 막(::after)·위쪽 그라데이션(common.css .has-subnav .sub-visual--image::before)도 한 값 */
 .sub-visual__bg { position: absolute; inset: 0; background: url("../images/banner-sub.jpg") center / cover no-repeat; }
 .sub-visual__bg--clinic { background-image: url("../images/banner-clinic.jpg"); } /* 예외: 병원소개만 마산점 진료실 통로 사진(240307_MED_0163, 세로 사진에서 참고 이미지 Rectangle 1682 구도대로 가로 띠 2400×777 로 자름). 어두운 막·위쪽 그라데이션은 공통 값 그대로 */ /* 2026-11-09 병원 오시는길 배너 삭제로 지금은 쓰지 않음 — banner-clinic.jpg 는 메인 WHY 카드에서 사용 */
 .sub-visual__bg--doctors { background-image: url("../images/banner-doctors.jpg"); } /* 예외: 의료진 소개만 진료 상담 사진(2.의료진/환자상담/진료상담(1).JPG, 참고이미지.png 구도대로 2400×777). 원장님이 오른쪽이라 모바일은 오른쪽 기준(아래 768px) */
@@ -27,7 +27,7 @@
 .sec-head .sec-desc { font-size: var(--fs-md); line-height: 1.7; }
 .sec--dark .sec-desc { color: rgba(255, 255, 255, 0.7); }
 .sec-note { margin-top: 24px; font-size: var(--fs-xs); color: var(--color-text-muted); text-align: center; }
-/* LNB 옆 본문(.sub-body) 안: 섹션 위아래 여백 대신 섹션 사이 간격, 배경색 섹션은 화면 끝까지가 아니라 본문 폭의 둥근 면 */
+/* 서브 본문(.sub-body) 안: 섹션 위아래 여백 대신 섹션 사이 간격, 배경색 섹션은 화면 끝까지가 아니라 본문 폭의 둥근 면 */
 .sub-body .sec { padding: 0; }
 .sub-body .sec + .sec { margin-top: var(--space-4xl); }
 /* ---------- 진료과목 6개 공통 템플릿 (treatment/*.html — scripts/content/build-treatments.js, 2026-11-09) ----------
@@ -79,12 +79,13 @@
 @media (max-width: 1280px) { .t-faq .accordion__no { font-size: 1.0625rem; } }
 /* 지점 안내 (원고 '진료 연결', pages.js renderTreatmentPage) — 2026-11-10 간소화: 담당 의료진 · 지도 · 전화하기 버튼 없음
    회색 박스(위아래 32 · 좌우 36) → 제목(아래 8) → 안내 문구 → 지점 탭(위 20 · 아래 14) → 흰 카드(위아래 28 · 좌우 32)
-   흰 카드 배치는 카드가 놓인 칸의 폭(.t-connect__box 컨테이너) 기준 3단계 — 1025~1280px 화면은 왼쪽 메뉴 때문에 카드가 1024px 화면보다 좁다
-     넓음(화면 1025px 이상 + 칸 820px 이상): 한 줄 [주소 38 | 전화 18 | 진료시간 26 | 버튼] — 정보 칸 사이 세로선 1px #E3E8F0, 버튼 2개는 오른쪽 끝에 위아래로(세로 가운데)
-                          (버튼을 나란히 두면 1440px 화면에서도 주소가 3줄 이상 · 진료시간이 3줄로 넘어가서 위아래로 쌓음)
-     중간(칸 600px 이상, 화면 1024px 이하 포함): 정보 3칸 한 줄 + 버튼 2개는 아래 줄
-     좁음(600px 미만 · 화면 768px 이하): 정보 3줄 [항목명 | 내용] → 버튼 2개 가로 반반
-   진료시간 = 2줄(평일 · 토 / 일요일 휴진 — pages.js 가 앞 2개와 나머지로 나눔) */
+   흰 카드 = [주소·전화] | [진료시간] | [버튼 2개] (2026-11-30 주소·전화 한 칸으로 합치고 키움) — 배치는 카드가 놓인 칸의 폭(.t-connect__box 컨테이너) 기준 3단계
+     넓음(화면 1025px 이상 + 칸 820px 이상): 한 줄 3칸 45% | 35% | 20% — 정보 칸 사이 세로선 1px #E3E8F0, 칸 안 세로 가운데
+       버튼 2개(상담문의 · 네이버예약)는 오른쪽 칸에 위아래로 · 폭 같게 · 높이 48px
+     중간(칸 600px 이상, 화면 1024px 이하 포함): [주소·전화 | 진료시간] 2칸 + 버튼 2개는 아래 줄
+     좁음(600px 미만 · 화면 768px 이하): 주소·전화 → 진료시간 → 버튼 2개 가로 반반
+   주소·전화 칸: 라벨 '주소' 14px 굵게 회색 → 주소 20px #1A1F2B 1.5 → 28px → 라벨 '전화' → 전화번호 28px 굵게 accent(tel: 링크, hover 밑줄 · 768px 이하 24px)
+   진료시간 칸: [요일 | 시간] 줄 17px(768px 이하 16px) + 대체공휴일 안내 */
 .t-connect { padding: 32px 36px; border-radius: 20px; background: #f8fafd; }
 .t-connect .t-sec__title { margin-bottom: 8px; }
 .t-connect__sub { margin-left: 8px; font-size: 1.125rem; font-weight: 600; color: var(--color-text-sub); }
@@ -98,34 +99,35 @@
 .t-connect__box { container: connect / inline-size; }
 .t-connect__panel { display: grid; gap: 20px; padding: 28px 32px; border-radius: 16px; background: #fff; }
 .t-connect__panel[hidden] { display: none; }
-/* 좁음(기본): 정보 3줄 [항목명 72px | 내용] */
-.t-connect__info { display: grid; gap: 12px; }
-.t-connect__info > div { display: grid; grid-template-columns: 72px minmax(0, 1fr); gap: 12px; align-items: baseline; }
-.t-connect__info dt { font-size: 0.875rem; font-weight: 700; color: var(--color-text-sub); }
-.t-connect__info dd { font-size: 1rem; line-height: 1.6; word-break: keep-all; }
-.t-connect__info a { font-weight: 600; color: var(--color-accent); }
+/* 좁음(기본): 주소·전화 → 진료시간 → 버튼 (세로) */
+.t-connect__cell dt { font-size: 0.875rem; font-weight: 700; line-height: 1.4; color: var(--color-text-sub); }
+.t-connect__cell dd { margin-top: 6px; font-size: 1.0625rem; line-height: 1.6; word-break: keep-all; }
+.t-connect__cell--contact { display: flex; flex-direction: column; justify-content: center; gap: 28px; }
+.t-connect__addr dd { font-size: 1.25rem; line-height: 1.5; color: #1a1f2b; }
+.t-connect__tel dd { line-height: 1.3; white-space: nowrap; }
+.t-connect__tel a { font-size: 1.75rem; font-weight: 700; letter-spacing: -0.01em; color: var(--color-accent); font-variant-numeric: tabular-nums; text-underline-offset: 5px; }
+.t-connect__tel a:hover { text-decoration: underline; }
+.t-connect__cell--hours { display: flex; flex-direction: column; justify-content: center; }
 .t-connect__hours { display: grid; grid-template-columns: max-content max-content; gap: 0 12px; } /* [요일 | 시간] 4줄 */
 .t-connect__hour-day { white-space: nowrap; color: var(--color-text-sub); }
 .t-connect__hour-time { white-space: nowrap; font-variant-numeric: tabular-nums; }
 .t-connect__holiday { display: block; margin-top: 4px; font-size: 0.875rem; font-weight: 600; color: var(--color-accent); }
 .t-connect__btns { display: flex; gap: 8px; }
-.t-connect__btns .t-btn { flex: 1 1 0; justify-content: center; }
-/* 중간 · 넓음: 정보 칸 = 위 항목명 / 아래 내용, 칸 사이 세로선 */
+.t-connect__btns .t-btn { flex: 1 1 0; justify-content: center; height: 48px; }
+/* 중간: [주소·전화 | 진료시간] 2칸(45 : 35) + 버튼 아래 줄 */
 @container connect (min-width: 600px) {
-  .t-connect__info { grid-template-columns: minmax(0, 38fr) minmax(max-content, 18fr) minmax(max-content, 26fr); gap: 0; } /* 전화번호 · 진료시간 줄은 끊기지 않게(최소 = 글자 폭) */
-  .t-connect__cell--tel dd { white-space: nowrap; }
-  .t-connect__info > div { display: block; padding: 0 24px; }
-  .t-connect__info > div:first-child { padding-left: 0; }
-  .t-connect__info > div + div { border-left: 1px solid #e3e8f0; }
-  .t-connect__info dd { margin-top: 6px; }
-  .t-connect__btns .t-btn { flex: 0 0 auto; }
+  .t-connect__panel { grid-template-columns: minmax(0, 45fr) minmax(max-content, 35fr); gap: 24px 0; align-items: stretch; }
+  .t-connect__cell--contact { padding-right: 32px; }
+  .t-connect__cell--hours { padding-left: 32px; border-left: 1px solid #e3e8f0; }
+  .t-connect__btns { grid-column: 1 / -1; }
+  .t-connect__btns .t-btn { flex: 0 0 auto; min-width: 160px; }
 }
-@media (min-width: 1025px) { /* 한 줄 배치는 화면 1025px 이상에서만 — 1024px 이하는 칸이 넓어도 버튼을 아래 줄로 */
+@media (min-width: 1025px) { /* 한 줄 3칸은 화면 1025px 이상에서만 — 1024px 이하는 칸이 넓어도 버튼을 아래 줄로 */
   @container connect (min-width: 820px) {
-    .t-connect__panel { grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 0; }
-    .t-connect__info > div:last-child { padding-right: 24px; }
-    .t-connect__btns { flex-direction: column; padding-left: 24px; }
-    .t-connect__btns .t-btn { height: 44px; }
+    .t-connect__panel { grid-template-columns: minmax(0, 45fr) minmax(max-content, 35fr) minmax(max-content, 20fr); }
+    .t-connect__cell--hours { padding-right: 32px; }
+    .t-connect__btns { grid-column: auto; flex-direction: column; justify-content: center; gap: 8px; }
+    .t-connect__btns .t-btn { flex: 0 0 auto; width: 100%; min-width: 0; }
   }
 }
 .t-btn { display: inline-flex; align-items: center; height: 48px; padding: 0 22px; border: 1px solid var(--color-accent); border-radius: var(--radius-btn); background: #fff; font-size: 0.9375rem; font-weight: 600; color: var(--color-accent); transition: background var(--dur), color var(--dur); }
@@ -240,7 +242,7 @@
 }
 /* 단계 띠 (2026-11-10 일반진료 신경치료 진행 과정 — build-treatments.js flowSection): 라벨 · 제목 · 소개 가운데
    가로: 칸 수 = --n, 칸 가운데 번호 원 44px(흰 바탕 · 파랑 1.5px 테 · 파랑 숫자) — 원 사이 1px 선(#C9D3E3, 원 중심 높이) → 이름 17px 굵게 → 설명 15px 회색
-   본문 칸 55rem 이하 · 모바일: 세로 [원 | 글], 원 사이 세로선 */
+   본문 55rem 이하 · 모바일: 세로 [원 | 글], 원 사이 세로선 */
 .t-flow { text-align: center; }
 .t-flow__title { margin-bottom: 12px; }
 .t-flow__list { display: grid; grid-template-columns: repeat(var(--n, 6), minmax(0, 1fr)); gap: 0 12px; margin-top: 36px; counter-reset: none; }
@@ -258,90 +260,91 @@
   .t-flow__name { margin-top: 10px; }
   .t-flow__text { margin-top: 4px; }
 }
-/* 갤러리 카드 설명 아래 다른 페이지 바로가기(2026-11-10 일반진료 틀니 → 임플란트): '치료사례 보기'와 같은 글자 버튼, 줄을 바꿔 위에 */
-.t-fold__link { display: block; width: fit-content; margin-top: 14px; font-size: 0.9375rem; font-weight: 700; color: var(--color-accent); text-decoration: none; transition: color var(--dur); }
-.t-fold__link:hover { color: var(--color-point); }
-.t-fold__link + .t-fold__cases { margin-top: 8px; }
 /* 단계 이미지: 단계 본문 오른쪽(최대 520px), 좁은 본문·모바일은 본문 아래 100% */
 .t-step__media { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, min(520px, 46%)); gap: 16px 32px; align-items: start; }
-/* 이런 경우에도 상담해 보세요 — 펼침형 갤러리 (pages.js initTreatmentFold, 참고: NHN 메인 'Weaving New Play')
-   데스크톱(1025px~): 카드 6장(01~06 한 번씩) 한 줄, 화면 전체 폭 안에서 움직임(좌우 --fold-bleed-l/-r, JS — 화면 밖은 잘림)
-     줄이 다 들어가면 화면 가운데, 넘치면 펼친 카드를 가운데로 두되 양 끝이 여백(왼쪽 40px · 오른쪽 퀵메뉴 앞)보다 안으로 들어오지 않게(--fold-x, JS)
-     카드 높이 560px(1280px 이하 520px) — 설명 칸 글이 넘치면 글자는 그대로 두고 높이를 늘림(--fold-h, JS) · 사이 16px · 둥근 20px
-     설명 칸 글자: 제목 28 / 진료명 19 / 설명 18 / 체크 목록(+ 제목) 17 / 안내 15px
-     펼친 카드 = --open-w(콘텐츠 폭 75%, 최대 900px — JS) → [사진 | 설명 칸 #F8FAFD 여백 40px 세로 가운데] 1:1
-     접힌 카드 = 120px, 사진만 + 남색 덮개 25%(hover 옅게) + 아래 번호 흰색 14px
-     전환: 폭·줄 이동 600ms cubic-bezier(0.22, 1, 0.36, 1) / 설명 글은 다 펼친 뒤(400ms 지연) 페이드 + 왼쪽에서 오른쪽으로 24px 350ms(카드가 펼쳐지는 방향), 접힐 때는 즉시 숨김 / 동작 줄이기 = 즉시
-   글자 탭: 갤러리 아래 32px · 화면 가운데 · 순서 1~6 고정 · 20px 굵게 #B5BCC8(hover #6B7280) · 선택 = 남색 + 오른쪽 위 파랑 점 6px · 사이 40px
-   1024px 이하: 가로 스와이프 카드(scroll-snap) 폭 88% — [사진(4:5 중 위쪽 4:3) 위 | 설명 아래], 높이 = 내용만큼, 탭은 가로 스크롤 */
-.t-fold { --fold-h-base: 560px; --fold-gap: 16px; --fold-closed: 120px; --open-w: 680px; --fold-ease: cubic-bezier(0.22, 1, 0.36, 1); }
-.t-fold__viewport { overflow: hidden; margin-left: calc(var(--fold-bleed-l, 0px) * -1); margin-right: calc(var(--fold-bleed-r, 0px) * -1); }
-.t-fold__track { display: flex; gap: var(--fold-gap); height: var(--fold-h, var(--fold-h-base)); transform: translateX(calc(var(--fold-x, 0px) * -1)); transition: transform 600ms var(--fold-ease); }
-.t-fold__card { position: relative; flex: none; width: var(--fold-closed); overflow: hidden; border-radius: 20px; background: #f8fafd; transition: width 600ms var(--fold-ease); }
-.t-fold__card.is-open { width: var(--open-w); }
-.t-fold__hit { position: absolute; inset: 0; z-index: 3; width: 100%; cursor: pointer; border-radius: inherit; }
-.t-fold__hit:focus-visible { outline: 3px solid var(--color-accent); outline-offset: -3px; }
-.t-fold__card.is-open .t-fold__hit { display: none; }
-.t-fold__media { position: absolute; top: 0; bottom: 0; left: 0; width: 100%; transition: width 600ms var(--fold-ease); }
-.t-fold__card.is-open .t-fold__media { width: calc(var(--open-w) / 2); }
-.t-fold__media .t-slot { width: 100%; height: 100%; aspect-ratio: auto !important; border-radius: 0; }
-.t-fold__media .t-slot > img { object-position: center; }
-.t-fold__card:not(.is-open) .t-slot__ph { opacity: 0; } /* 접힌 120px 띠에서는 자리표시 글자를 숨김 */
-.t-fold__media::after { content: ""; position: absolute; inset: 0; background: rgba(22, 35, 63, 0.25); transition: background 0.3s ease, opacity 0.3s ease; pointer-events: none; }
-.t-fold__card:not(.is-open):hover .t-fold__media::after { background: rgba(22, 35, 63, 0.08); }
-.t-fold__card.is-open .t-fold__media::after { opacity: 0; }
-/* 치아교정: 접힌 띠 사진(실제 구강 사진)을 더 어둡게 — 남색 막 0.25 → 0.55, 마우스를 올리면 지금처럼 0.08 로 밝게 (2026-11-10). 스와이프(모바일)는 막 없음 */
-.t-fold--orthodontics .t-fold__card:not(.is-open) .t-fold__media::after { background: rgba(22, 35, 63, 0.55); }
-.t-fold--orthodontics .t-fold__card:not(.is-open):hover .t-fold__media::after { background: rgba(22, 35, 63, 0.08); }
-.t-fold__no { position: absolute; z-index: 1; left: 0; right: 0; bottom: 24px; font-size: 0.875rem; font-weight: 700; letter-spacing: 0.04em; text-align: center; color: #fff; transition: opacity 0.2s ease; }
-.t-fold__card.is-open .t-fold__no { opacity: 0; }
-/* 예시 이미지 안내(데이터 illustrative: true): 펼친 카드 사진 왼쪽 아래 안쪽 — 12px 흰색 80% · 반투명 남색 알약. 접힌 띠에서는 즉시 숨김, 펼칠 때 설명 글과 같이 나타남 */
-.t-fold__ill { position: absolute; z-index: 1; left: 16px; bottom: 16px; max-width: calc(100% - 32px); padding: 4px 10px; border-radius: 999px; background: rgba(22, 35, 63, 0.55); font-size: 0.75rem; line-height: 1.4; color: rgba(255, 255, 255, 0.8); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; opacity: 0; visibility: hidden; transition: none; pointer-events: none; }
-.t-fold__card.is-open .t-fold__ill { opacity: 1; visibility: visible; transition: opacity 350ms ease 400ms, visibility 0s 400ms; }
-.t-fold__body { position: absolute; top: 0; bottom: 0; left: calc(var(--open-w) / 2); width: calc(var(--open-w) / 2); display: flex; flex-direction: column; justify-content: center; padding: 40px; visibility: hidden; opacity: 0; transform: translateX(-24px); transition: none; }
-.t-fold__card.is-open .t-fold__body { visibility: visible; opacity: 1; transform: none; transition: opacity 350ms ease 400ms, transform 350ms var(--fold-ease) 400ms, visibility 0s 400ms; }
-.t-fold__num { font-size: 0.875rem; font-weight: 700; letter-spacing: 0.04em; color: var(--color-accent); }
-.t-fold__title { margin-top: 8px; font-size: 28px; font-weight: 700; line-height: 1.4; word-break: keep-all; }
-.t-fold__sub { display: block; margin-top: 4px; font-size: 19px; font-weight: 700; color: var(--color-accent); }
-.t-fold__desc { margin-top: 16px; font-size: 18px; line-height: 1.7; color: #4a5160; word-break: keep-all; }
-.t-fold__fits-title { margin-top: 18px; padding-top: 16px; border-top: 1px solid #e3e8f0; font-size: 17px; font-weight: 700; color: var(--color-text); }
-.t-fold__fits { display: grid; gap: 6px; margin-top: 10px; }
-.t-fold__fits li { display: flex; align-items: flex-start; gap: 8px; font-size: 17px; line-height: 1.6; word-break: keep-all; }
-.t-fold__fits svg { flex: none; width: 16px; height: 1.6em; color: var(--color-accent); }
-.t-fold__note { margin-top: 12px; font-size: 15px; line-height: 1.6; color: #6b7280; word-break: keep-all; }
-/* 치료사례 연결(치아교정 — 원고 '사례' 키가 있는 카드만): 15px 굵게 파랑, 밑줄 없는 글자 버튼 */
-.t-fold__cases { display: inline-block; margin-top: 18px; font-size: 0.9375rem; font-weight: 700; color: var(--color-accent); text-decoration: none; transition: color var(--dur); }
-.t-fold__cases:hover { color: var(--color-point); }
-.t-fold__tabs { display: flex; justify-content: safe center; gap: 40px; margin: 32px calc(var(--fold-bleed-r, 0px) * -1) 0 calc(var(--fold-bleed-l, 0px) * -1); padding: 4px var(--gutter) 0; overflow-x: auto; scrollbar-width: none; }
-.t-fold__tabs::-webkit-scrollbar { display: none; }
-.t-fold__tab { position: relative; flex: none; padding: 4px 10px 4px 0; font-size: 1.25rem; font-weight: 700; color: #b5bcc8; white-space: nowrap; transition: color var(--dur); }
-.t-fold__tab:hover { color: #6b7280; }
-.t-fold__tab[aria-selected="true"] { color: var(--color-point); }
-.t-fold__tab[aria-selected="true"]::after { content: ""; position: absolute; top: 2px; right: 2px; width: 6px; height: 6px; border-radius: 50%; background: var(--color-accent); }
-.t-fold.is-measuring * { transition: none !important; } /* 창 크기를 바꿀 때는 즉시 */
-@media (max-width: 1280px) { .t-fold { --fold-h-base: 520px; } }
-/* 스와이프 (.is-swipe — pages.js: 1024px 이하 또는 본문 폭 760px 미만) */
-.t-fold.is-swipe .t-fold__viewport { margin: 0 calc(var(--gutter) * -1); padding: 0 var(--gutter); overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding: 0 var(--gutter); scrollbar-width: none; overscroll-behavior-x: contain; }
-.t-fold.is-swipe .t-fold__viewport::-webkit-scrollbar { display: none; }
-.t-fold.is-swipe .t-fold__track { align-items: flex-start; height: auto; transform: none; transition: none; }
-.t-fold.is-swipe .t-fold__card, .t-fold.is-swipe .t-fold__card.is-open { display: flex; flex-direction: column; width: 88%; scroll-snap-align: start; transition: none; }
-.t-fold.is-swipe .t-fold__track::after { content: ""; flex: none; width: 1px; } /* 마지막 카드 오른쪽 여백 */
-.t-fold.is-swipe .t-fold__hit, .t-fold.is-swipe .t-fold__no, .t-fold.is-swipe .t-fold__media::after { display: none; }
-.t-fold.is-swipe .t-fold__ill { left: 12px; bottom: 12px; opacity: 1; visibility: visible; transition: none; } /* 스와이프: 모든 카드가 펼친 모양이라 항상 표시 */
-.t-fold.is-swipe .t-fold__media, .t-fold.is-swipe .t-fold__card.is-open .t-fold__media { position: relative; width: 100%; aspect-ratio: 4 / 3; transition: none; }
-.t-fold.is-swipe .t-fold__media .t-slot > img { object-position: center top; } /* 4:5 사진의 위쪽 4:3 */
-.t-fold.is-swipe .t-fold__card:not(.is-open) .t-slot__ph { opacity: 1; }
-.t-fold.is-swipe .t-fold__body, .t-fold.is-swipe .t-fold__card.is-open .t-fold__body { position: static; width: auto; display: block; padding: 28px 24px 32px; visibility: visible; opacity: 1; transform: none; transition: none; }
-.t-fold.is-swipe .t-fold__title { font-size: 1.25rem; }
-.t-fold.is-swipe .t-fold__sub { font-size: 1rem; }
-.t-fold.is-swipe .t-fold__desc { font-size: 0.9375rem; }
-.t-fold.is-swipe :is(.t-fold__fits-title, .t-fold__fits li) { font-size: 0.9375rem; } /* 모바일은 이전 크기 그대로 */
-.t-fold.is-swipe .t-fold__note { font-size: 0.8125rem; }
-.t-fold.is-swipe .t-fold__tabs { justify-content: flex-start; gap: 28px; margin: 24px calc(var(--gutter) * -1) 0; padding: 0 var(--gutter); overflow-x: auto; scrollbar-width: none; }
-.t-fold.is-swipe .t-fold__tabs::-webkit-scrollbar { display: none; }
-.t-fold.is-swipe .t-fold__tabs::after { content: ""; flex: none; width: 1px; }
-.t-fold.is-swipe .t-fold__tab { font-size: 1.0625rem; }
-@media (prefers-reduced-motion: reduce) { .t-fold__track, .t-fold__card, .t-fold__media, .t-fold__body, .t-fold__card.is-open .t-fold__body, .t-fold__card.is-open .t-fold__ill { transition: none !important; } }
+/* 이런 경우에도 상담해 보세요 — 가로형 카드 갤러리 (pages.js initTreatmentGallery · Swiper 14.5.0 'Pagination progress' 방식, 2026-11-30)
+   [글자 탭 줄(가운데)] → 24px [진행 막대 4px] → 24px [카드 1장씩 — 사이 32px] + 좌우 화살표
+   데스크톱(1025px~): 갤러리 최대 1200px(= 서브 컨테이너 폭) · 카드 둥근 20px · #F8FAFD
+     카드 안 [이미지 55% | 설명 45%] (2026-11-30 가로형) — 카드 높이 = 이미지 4:3 높이(칸 폭 기준), 설명 글이 더 길면 글에 맞추고 이미지는 칸을 꽉 채움(cover · 가운데 기준)
+     설명 칸: 여백 40px · 세로 가운데 · 글자 제목 28 / 진료명 19 / 설명 18 / 체크 목록(+ 제목) 17 / 안내 15px
+     카드 높이: 슬라이드가 한 줄(flex)이라 모두 가장 긴 카드 높이(stretch) → 넘겨도 아래 내용이 들썩이지 않음
+   진행 막대: 높이 4px · 바탕 #E3E8F0 · 채움 accent · 둥근 끝 — 채움 폭 = (현재 번호 ÷ 전체), 넘김과 같은 속도(Swiper 가 transition-duration 지정)
+     (Swiper 기본은 transform: scaleX 라 둥근 끝이 찌그러져서 폭으로 그림 — --gal-p, JS)
+   화살표: 원형 48px · 흰 바탕 + accent 화살표 + 옅은 그림자 · hover = accent 면 + 흰 화살표 · 처음·끝에서 그쪽 화살표 흐리게(비활성)
+     자리 = 카드 양옆 바깥 24px(카드 세로 가운데) — 양옆 공간(+ 플로팅 퀵메뉴)이 부족하면 카드 아래 가운데 나란히(.is-nav-below, JS)
+   글자 탭: 20px 굵게 #B5BCC8(hover #6B7280) · 선택 = 남색 + 오른쪽 위 파랑 점 6px · 사이 40px (넘치면 가로 스크롤)
+   1024px 이하: [이미지 4:3 위 | 설명 아래], 탭 줄 가로 스크롤(선택 탭 자동으로 보이게)
+   768px 이하: 카드 높이 = 내용만큼(autoHeight) · 화살표 숨김(스와이프) · 진행 막대 그대로 */
+.t-gal { max-width: 1200px; margin-inline: auto; }
+.t-gal__tabs { display: flex; justify-content: safe center; gap: 40px; margin-bottom: 24px; padding: 4px 0 0; overflow-x: auto; scrollbar-width: none; }
+.t-gal__tabs::-webkit-scrollbar { display: none; }
+.t-gal__tab { position: relative; flex: none; padding: 4px 10px 4px 0; font-size: 1.25rem; font-weight: 700; color: #b5bcc8; white-space: nowrap; transition: color var(--dur); }
+.t-gal__tab:hover { color: #6b7280; }
+.t-gal__tab[aria-selected="true"] { color: var(--color-point); }
+.t-gal__tab[aria-selected="true"]::after { content: ""; position: absolute; top: 2px; right: 2px; width: 6px; height: 6px; border-radius: 50%; background: var(--color-accent); }
+.t-gal__progress.swiper-pagination-progressbar { position: relative; z-index: auto; width: 100%; height: 4px; margin-bottom: 24px; overflow: hidden; border-radius: 999px; background: #e3e8f0; transform: none; }
+.t-gal__progress .swiper-pagination-progressbar-fill { width: calc(var(--gal-p, 0) * 100%); border-radius: 999px; background: var(--color-accent); transform: none !important; transition-property: width; transition-timing-function: ease; }
+.t-gal__frame { position: relative; }
+.t-gal__swiper { border-radius: 20px; }
+.t-gal__slide.swiper-slide { display: flex; height: auto; }
+.t-gal__card { flex: 1; display: grid; grid-template-columns: 55% 45%; overflow: hidden; border-radius: 20px; background: #f8fafd; }
+.t-gal__media { position: relative; }
+.t-gal__media::before { content: ""; display: block; padding-top: 75%; } /* 이미지 칸 최소 높이 = 4:3 (예전 4:5 사진은 가운데 기준으로 잘림 — 4:3 로 다시 제작 필요, docs/IMAGE-SLOTS.md) */
+.t-gal__media .t-slot { position: absolute; inset: 0; width: 100%; height: 100%; aspect-ratio: auto !important; border-radius: 0; }
+.t-gal__media .t-slot > img { object-position: center; }
+/* 치아교정 갤러리: 구강 사진을 줄여 4:3 검정 캔버스에 넣은 이미지(docs/IMAGE-SLOTS.md) — 칸이 4:3 보다 길어져도 사진이 잘리지 않게 contain, 남는 곳은 #000 */
+.t-gal--orthodontics .t-gal__media .t-slot.is-loaded { background: #000; }
+.t-gal--orthodontics .t-gal__media .t-slot > img { object-fit: contain; }
+.t-gal__ill { position: absolute; z-index: 1; left: 16px; bottom: 16px; max-width: calc(100% - 32px); padding: 4px 10px; border-radius: 999px; background: rgba(22, 35, 63, 0.55); font-size: 0.75rem; line-height: 1.4; color: rgba(255, 255, 255, 0.8); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none; }
+.t-gal__body { display: flex; flex-direction: column; justify-content: center; align-items: flex-start; min-width: 0; padding: 40px; }
+.t-gal__num { font-size: 0.875rem; font-weight: 700; letter-spacing: 0.04em; color: var(--color-accent); }
+.t-gal__title { margin-top: 8px; font-size: 28px; font-weight: 700; line-height: 1.4; word-break: keep-all; }
+.t-gal__sub { display: block; margin-top: 4px; font-size: 19px; font-weight: 700; color: var(--color-accent); }
+.t-gal__desc { margin-top: 16px; font-size: 18px; line-height: 1.7; color: #4a5160; word-break: keep-all; }
+.t-gal__fits-title { align-self: stretch; margin-top: 18px; padding-top: 16px; border-top: 1px solid #e3e8f0; font-size: 17px; font-weight: 700; color: var(--color-text); }
+.t-gal__fits { display: grid; gap: 6px; margin-top: 10px; }
+.t-gal__fits li { display: flex; align-items: flex-start; gap: 8px; font-size: 17px; line-height: 1.6; word-break: keep-all; }
+.t-gal__fits svg { flex: none; width: 16px; height: 1.6em; color: var(--color-accent); }
+.t-gal__note { margin-top: 12px; font-size: 15px; line-height: 1.6; color: #6b7280; word-break: keep-all; }
+/* 카드 설명 아래 다른 페이지 바로가기(2026-11-10 일반진료 틀니 → 임플란트): '치료사례 보기'와 같은 글자 버튼, 줄을 바꿔 위에 */
+.t-gal__link { display: block; width: fit-content; margin-top: 14px; font-size: 0.9375rem; font-weight: 700; color: var(--color-accent); text-decoration: none; transition: color var(--dur); }
+.t-gal__link:hover { color: var(--color-point); }
+.t-gal__cases { display: inline-block; margin-top: 18px; font-size: 0.9375rem; font-weight: 700; color: var(--color-accent); text-decoration: none; transition: color var(--dur); }
+.t-gal__link + .t-gal__cases { margin-top: 8px; }
+.t-gal__cases:hover { color: var(--color-point); }
+/* 화살표 — 카드 양옆 바깥(세로 가운데) */
+.t-gal__arrow { position: absolute; z-index: 2; top: 50%; display: grid; place-items: center; width: 48px; height: 48px; border-radius: 50%; background: #fff; color: var(--color-accent); box-shadow: 0 4px 14px rgba(22, 35, 63, 0.12); transform: translateY(-50%); transition: background var(--dur), color var(--dur), opacity var(--dur); }
+.t-gal__arrow--prev { right: calc(100% + 24px); }
+.t-gal__arrow--next { left: calc(100% + 24px); }
+.t-gal__arrow:hover { background: var(--color-accent); color: #fff; }
+.t-gal__arrow:focus-visible { outline: 3px solid rgba(var(--color-accent-rgb), 0.35); outline-offset: 2px; }
+.t-gal__arrow.swiper-button-disabled { opacity: 0.35; cursor: default; pointer-events: none; }
+.t-gal__arrow.swiper-button-lock { display: none; } /* 카드가 1장뿐이면 */
+/* 양옆 공간이 부족하면 카드 아래 가운데 나란히 */
+.t-gal.is-nav-below .t-gal__frame { display: flex; flex-wrap: wrap; justify-content: center; gap: 24px 16px; }
+.t-gal.is-nav-below .t-gal__swiper { flex: 0 0 100%; min-width: 0; }
+.t-gal.is-nav-below .t-gal__arrow { position: static; transform: none; }
+@media (max-width: 1024px) {
+  .t-gal__tabs { justify-content: flex-start; gap: 28px; margin: 0 calc(var(--gutter) * -1) 20px; padding: 4px var(--gutter) 0; }
+  .t-gal__tabs::after { content: ""; flex: none; width: 1px; } /* 마지막 탭 오른쪽 여백 */
+  .t-gal__tab { font-size: 1.0625rem; }
+  .t-gal__progress.swiper-pagination-progressbar { margin-bottom: 20px; }
+  .t-gal__card { grid-template-columns: minmax(0, 1fr); align-content: start; }
+  .t-gal__media { aspect-ratio: 4 / 3; }
+  .t-gal__media::before { display: none; }
+  .t-gal__ill { left: 12px; bottom: 12px; }
+  .t-gal__body { display: block; padding: 28px 24px 32px; }
+  .t-gal__title { font-size: 1.25rem; }
+  .t-gal__sub { font-size: 1rem; }
+  .t-gal__desc { font-size: 0.9375rem; }
+  .t-gal__fits-title, .t-gal__fits li { font-size: 0.9375rem; }
+  .t-gal__note { font-size: 0.8125rem; }
+}
+@media (max-width: 768px) {
+  .t-gal__arrow, .t-gal.is-nav-below .t-gal__arrow { display: none; } /* 스와이프 */
+  .t-gal.is-nav-below .t-gal__frame { display: block; }
+}
+@media (prefers-reduced-motion: reduce) { .t-gal__progress .swiper-pagination-progressbar-fill { transition: none !important; } }
 /* 기공센터: 왼쪽 이미지 + 오른쪽 글, 배경 #F8FAFD · 둥근 16px (모바일 이미지 위·글 아래) */
 .t-lab { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; overflow: hidden; border-radius: 16px; background: #f8fafd; }
 .t-lab .t-lab__img { border-radius: 0; }
@@ -359,9 +362,6 @@
   .t-lab__title { font-size: 1.25rem; }
 }
 
-/* 아래 영역(갤러리 · FAQ · 기공센터 · 진료 연결 · 하단 고지): 폭 = 본문 칸, 1025px 이상에서 화면 가운데로(pages.js --lower-shift) */
-.t-lower { position: relative; left: var(--lower-shift, 0px); }
-/* 갤러리 없는 진료 페이지(스케일링 · 사랑니 발치)는 아래 영역을 옮기지 않음(pages.js — 갤러리 유무로 판단) → 위 본문 칸과 같은 왼쪽·오른쪽 끝 */
 /* 하단 고지 */
 .t-notice { margin-top: 64px; padding-top: 24px; border-top: 1px solid #e3e8f0; font-size: 0.875rem; line-height: 1.7; color: #888; word-break: keep-all; }
 @container sub (max-width: 55rem) {
@@ -385,18 +385,19 @@
   .t-connect { margin-left: calc(var(--gutter) * -1); margin-right: calc(var(--gutter) * -1); padding: 32px var(--gutter); border-radius: 0; }
   .t-connect__sub { display: block; margin: 4px 0 0; font-size: 1rem; }
   .t-connect__panel { padding: 20px; }
-  /* 화면 768px 이하는 칸 폭과 상관없이 좁음 배치(세로 쌓기 · 버튼 반반) */
-  .t-connect__info { grid-template-columns: none; gap: 12px; }
-  .t-connect__info > div { display: grid; grid-template-columns: 72px minmax(0, 1fr); gap: 12px; padding: 0; }
-  .t-connect__info > div + div { border-left: 0; }
-  .t-connect__info dd { margin-top: 0; }
-  .t-connect__btns { flex-direction: row; padding-left: 0; }
-  .t-connect__btns .t-btn { flex: 1 1 0; }
+  /* 화면 768px 이하는 칸 폭과 상관없이 좁음 배치: 주소·전화 → 진료시간(위 구분선) → 버튼 2개 가로 반반 */
+  .t-connect__panel { grid-template-columns: minmax(0, 1fr); gap: 20px; }
+  .t-connect__cell--contact { gap: 20px; padding-right: 0; }
+  .t-connect__cell--hours { padding: 20px 0 0; border-left: 0; border-top: 1px solid #e3e8f0; }
+  .t-connect__tel a { font-size: 1.5rem; }
+  .t-connect__cell--hours dd { font-size: 1rem; }
+  .t-connect__btns { grid-column: auto; flex-direction: row; }
+  .t-connect__btns .t-btn { flex: 1 1 0; min-width: 0; }
   .t-btn { flex: 1 1 auto; justify-content: center; }
 }
 
 /* ---------- 진료과목 인트로 비주얼 박스 (treatment/*.html .t-visual, 2026-11-09 — 상단 배너 대신) ----------
-   본문 폭 100% · 높이 360px(1280px 이하 320px, 768px 이하 240px) · 둥근 16px. 사진 = site-data.js treatmentVisuals(common.js) + 남색 오버레이(왼쪽 진하게 → 오른쪽 옅게)
+   본문 폭 100% · 높이 440px(1280px 이하 380px · 1024px 이하 320px · 768px 이하 240px) · 둥근 16px. 사진 = site-data.js treatmentVisuals(common.js) + 남색 오버레이(왼쪽 진하게 → 오른쪽 옅게)
    글자 왼쪽 아래, 안쪽 여백 48px(768px 이하 24px): 영문 라벨(밝은 파랑 14px 자간 넓게 — 남색 위에서 읽히는 accent) + 헤드라인(흰색 40px 굵게 · 1280px 이하 34px · 768px 이하 24px). 지점 색 없음 */
 .t-visual { position: relative; z-index: 0; display: flex; flex-direction: column; justify-content: flex-end; height: 360px; padding: 48px; border-radius: 16px; overflow: hidden; background: var(--color-point); color: #fff; }
 .t-visual__img { position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; object-fit: cover; }
@@ -408,6 +409,35 @@
 .t-visual + .anchor-nav, .t-visual + .t-visual-text + * { margin-top: 40px; }
 @media (max-width: 1280px) { .t-visual { height: 320px; } .t-visual__title { font-size: 2.125rem; } }
 @media (max-width: 768px) { .t-visual { height: 240px; padding: 24px; } .t-visual__title { font-size: 1.5rem; } .t-visual__label { margin-bottom: 8px; } }
+/* ---------- 진료과목 — 단일 폭(최대 1200px)으로 넓어진 만큼 키우기 (2026-11-30, 1025px 이상만 — 1024px 이하는 예전 크기 그대로) ----------
+   비주얼 박스 높이 440px(1280px 이하 380px) · 헤드라인 44px / 본문 문단(요약 · 인트로 설명 · 단계 설명 · 안내 박스 · 장비 소개) 18px · 문단 최대 폭 880px
+   카드·표(진료 포인트 · 결정 기준 · 장비/표 블록 · 비교 표(장치 · 재료 · 잇몸) · 지점 안내 카드)는 컨테이너 폭 그대로 늘어나고 글자 +1px */
+@media (min-width: 1025px) {
+  .t-visual { height: 440px; }
+  .t-page .t-visual__title { font-size: 2.75rem; }
+  .t-summary { max-width: 880px; font-size: 1.125rem; }
+  .t-visual + .t-visual-text { max-width: 880px; font-size: 1.125rem; }
+  .t-step__body { max-width: 880px; font-size: 1.125rem; }
+  .t-guide__text { font-size: 1.125rem; }
+  .t-digital__lead { max-width: 880px; font-size: 1.125rem; }
+  .t-connect__text { max-width: 880px; }
+  .t-point__text { font-size: 1.1875rem; }
+  .t-crit__title { font-size: 1.1875rem; }
+  .t-crit__text { font-size: 1.0625rem; }
+  .t-crit__note { font-size: 0.9375rem; }
+  .t-digital__name { font-size: 1.3125rem; }
+  .t-digital__text { font-size: 1.0625rem; }
+  .t-digital__treat { font-size: 1rem; }
+  .t-devices__name { font-size: 1.4375rem; }
+  .t-devices__table tbody th, .t-devices__table tbody td { font-size: 1.1875rem; }
+  .t-devices--text .t-devices__table tbody td { font-size: 1.125rem; }
+  .t-devices__note { font-size: 1rem; }
+  .t-connect__holiday { font-size: 0.9375rem; }
+}
+@media (min-width: 1025px) and (max-width: 1280px) {
+  .t-visual { height: 380px; }
+  .t-devices__table tbody td { font-size: 1.125rem; }
+}
 .sub-body :is(.sec--soft, .sec--warm, .sec--dark) { padding: 64px 48px; border-radius: var(--radius-xl); }
 .sub-body .sec--soft { background: var(--color-bg-warm); } /* 거의 흰색(#fcfcfb)이라 둥근 면으로는 경계가 안 보여 FAQ 박스 베이지로 */
 .sub-body .quick-consult { margin-top: 0; }
@@ -611,7 +641,7 @@
 .transit__item p { color: var(--color-text-sub); word-break: keep-all; }
 .transit__item p + p { margin-top: 4px; }
 
-/* ---------- 좁은 본문 (LNB 옆 .sub-body 실제 폭 기준 — common.css '서브 LNB') ----------
+/* ---------- 좁은 본문 (.sub-body 실제 폭 기준 — common.css '서브 레이아웃') ----------
    rem 기준이라 글자 크기 단계가 커지면 더 일찍 줄어든다. 아래 화면 폭(@media) 규칙이 뒤에 있어 태블릿·모바일은 그대로 */
 @container sub (max-width: 55rem) { /* 880px */
   .point-grid, .merit-list, .strength-grid, .info-grid--4 { grid-template-columns: repeat(2, 1fr); }
@@ -809,8 +839,8 @@
 @media (prefers-reduced-motion: reduce) { .intro-hero__cue svg { animation: none; } }
 html.is-fullpage .intro-hero.screen { padding: 0; } /* 배경이 헤더 뒤까지 — 글은 가운데 */
 
-/* 2. 숫자로 보는 화이트e치과 — 4칸(모바일 2칸), 숫자 파랑 크게 + 설명, 화면에 들어오면 숫자가 올라감(pages.js, 움직임 줄이기면 없음) */
-.intro-stats__list { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin-top: 48px; border-top: 2px solid var(--color-point); border-bottom: 1px solid #e3e8f0; }
+/* 2. 숫자로 보는 화이트e치과 — 3칸 같은 폭(모바일도 3칸, 2026-11-30 지점 칸 삭제), 숫자 파랑 크게 + 설명, 화면에 들어오면 숫자가 올라감(pages.js, 움직임 줄이기면 없음) */
+.intro-stats__list { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin-top: 48px; border-top: 2px solid var(--color-point); border-bottom: 1px solid #e3e8f0; }
 .intro-stat { padding: 48px 24px; text-align: center; }
 .intro-stat + .intro-stat { border-left: 1px solid #e3e8f0; }
 .intro-stat__num { font-size: clamp(2.75rem, 4.2vw, 4.25rem); font-weight: 800; line-height: 1.1; letter-spacing: -0.02em; color: var(--color-accent); font-variant-numeric: tabular-nums; }
@@ -857,11 +887,11 @@ html.is-fullpage .intro-digital .t-digital__item .t-slot { width: 64%; }
   .intro-promise--rev .intro-promise__media { order: 0; }
 }
 @media (max-width: 768px) {
-  .intro-stats__list { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: 32px; }
-  .intro-stat { padding: 28px 12px; }
-  .intro-stat + .intro-stat { border-left: 0; }
-  .intro-stat:nth-child(even) { border-left: 1px solid #e3e8f0; }
-  .intro-stat:nth-child(n+3) { border-top: 1px solid #e3e8f0; }
+  .intro-stats__list { margin-top: 32px; }
+  .intro-stat { padding: 28px 6px; }
+  .intro-stat__num { font-size: 2rem; }
+  .intro-stat__label { margin-top: 12px; font-size: 0.9375rem; }
+  .intro-stat__desc { font-size: 0.8125rem; }
   .intro-promise__text { font-size: 1rem; }
   .intro-tour__thumb { width: 88px; }
   .intro-links .t-btn { flex: 1 1 0; min-width: 0; }

@@ -157,25 +157,12 @@
 }
 </script>
 </head>
-<body class="is-sub has-lnb no-hero" data-page="treatment"> <!-- no-hero: 상단 배너 없음 → 처음부터 흰 헤더, 본문은 헤더 아래 56px (common.css) -->
+<body class="is-sub has-subnav no-hero" data-page="treatment"> <!-- no-hero: 상단 배너 없음 → 처음부터 흰 헤더, 본문은 헤더 아래 56px (common.css) -->
   <div data-include="header"></div>
 
   <main id="main">
-    <!-- 서브 레이아웃: 왼쪽 LNB(하위 메뉴) + 오른쪽 본문 — 1024px 이하는 본문 위 가로 탭 (common.css '서브 LNB') -->
+    <!-- 서브 레이아웃: 가운데 단일 폭(최대 1200px) — 경로 · 제목 · 설명 → 같은 묶음 가로 탭(.sub-tabs) → 본문 (common.css '서브 레이아웃') -->
     <div class="sub-layout container">
-      <aside class="lnb">
-        <nav class="lnb__nav" aria-label="진료과목 하위 메뉴">
-          <div class="lnb__head"><p class="lnb__title">진료과목</p><p class="lnb__en">TREATMENT</p></div>
-          <ul class="lnb__list">
-            <li><a href="implant.html">임플란트</a></li>
-            <li><a href="orthodontics.html">치아교정</a></li>
-            <li><a href="aesthetic.html">심미치료</a></li>
-            <li><a href="general.html">일반진료</a></li>
-            <li><a href="scaling.html" aria-current="page">스케일링</a></li>
-            <li><a href="wisdom-tooth.html">사랑니 발치</a></li>
-          </ul>
-        </nav>
-      </aside>
       <div class="sub-body t-page">
         <div class="sub-head">
           <ol class="breadcrumb" aria-label="현재 위치">
@@ -186,6 +173,16 @@
           <p class="sub-head__title">스케일링</p><!-- 페이지 이름(제목 글자) — h1 은 아래 비주얼 박스 원고 문장 하나 -->
           <p class="sub-head__desc">스케일링 주기, 잇몸 출혈, 시림, 잇몸치료 차이까지. 화이트e치과에서 잇몸 상태를 확인하고 관리 방향을 알아보세요.</p>
         </div>
+        <nav class="sub-tabs" aria-label="진료과목 하위 메뉴" data-group="진료과목">
+          <ul class="sub-tabs__list">
+            <li><a href="implant.html">임플란트</a></li>
+            <li><a href="orthodontics.html">치아교정</a></li>
+            <li><a href="aesthetic.html">심미치료</a></li>
+            <li><a href="general.html">일반진료</a></li>
+            <li><a href="scaling.html" aria-current="page">스케일링</a></li>
+            <li><a href="wisdom-tooth.html">사랑니 발치</a></li>
+          </ul>
+        </nav>
 
         <!-- 1. 비주얼 박스: 영문 라벨 + h1(원고 H1). 사진 = treatments.json image -->
         <div class="t-visual">
@@ -256,9 +253,6 @@
         </section>
 
 
-        <!-- 아래 영역(갤러리 · FAQ · 기공센터 · 진료 연결 · 하단 고지): 폭은 본문 칸 그대로, 화면 1025px 이상에서 가로 중심 = 화면 가운데(= 갤러리 중심) — pages.js [data-t-lower]
-             표처럼 본문 성격의 블록(치아교정 장치 비교)은 위 영역(사이드 메뉴 옆 본문 칸)에 둠 -->
-        <div class="t-lower" data-t-lower>
 
         <!-- 6. 많이 묻는 질문 (아코디언 — 첫 번째만 열림, 내용 = 위 FAQPage 구조화 데이터와 같음) -->
         <section class="t-sec" aria-labelledby="t-faq-title">
@@ -294,7 +288,6 @@
         <!-- 8. 하단 고지 (원고 공통 문구) — 의료진 검수일은 값이 있을 때만 -->
         <div class="t-notice">
           <p>치료 방법과 기간, 결과는 개인의 구강 상태에 따라 다를 수 있으며 부작용이 발생할 수 있습니다. 자세한 내용은 진료 시 담당 의료진과 상담해 주세요.</p>
-        </div>
         </div>
       </div>
     </div>

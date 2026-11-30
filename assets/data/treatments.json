@@ -125,8 +125,8 @@
             "image": {
               "file": "treatment/implant/implant-case-immediate",
               "name": "implant-case-immediate",
-              "ratio": "4/5",
-              "size": "1080×1350"
+              "ratio": "4/3",
+              "size": "1200×900"
             },
             "verified": true,
             "text": "치아를 뽑는 날 바로 임플란트를 심는 방법입니다. 누구나 가능한 것은 아니며, 잇몸에 염증이 심한 경우에는 어려울 수 있습니다. 당일 식립 가능 여부는 감염 상태와 잇몸뼈 조건에 따라 결정되며, 당일 식립과 당일 최종 보철은 같은 의미가 아닙니다.",
@@ -151,8 +151,8 @@
             "image": {
               "file": "treatment/implant/implant-case-complex",
               "name": "implant-case-complex",
-              "ratio": "4/5",
-              "size": "1080×1350"
+              "ratio": "4/3",
+              "size": "1200×900"
             },
             "verified": true,
             "text": "여러 가지 이유로 시술이 어려웠던 경우에도 정밀검사와 치료 계획을 통해 임플란트 가능 여부를 검토합니다. 잇몸뼈가 부족하면 뼈이식 등 추가 치료가 필요할 수 있으며, 전신 상태에 따라 진행 방법이 달라질 수 있습니다. 질병이나 복용 중인 약물은 꼭 말씀해 주세요.",
@@ -177,8 +177,8 @@
             "image": {
               "file": "treatment/implant/implant-case-revision",
               "name": "implant-case-revision",
-              "ratio": "4/5",
-              "size": "1080×1350"
+              "ratio": "4/3",
+              "size": "1200×900"
             },
             "verified": true,
             "text": "사고나 외상, 치주염, 음주와 흡연, 관리 부족, 임플란트 재료 문제 등 여러 이유로 임플란트를 다시 해야 하는 경우가 있습니다. 기존 임플란트와 주변 잇몸뼈 상태를 검사해 재수술 여부와 방법을 판단합니다.",
@@ -203,8 +203,8 @@
             "image": {
               "file": "treatment/implant/implant-case-denture",
               "name": "implant-case-denture",
-              "ratio": "4/5",
-              "size": "1080×1350"
+              "ratio": "4/3",
+              "size": "1200×900"
             },
             "verified": true,
             "text": "임플란트를 심은 뒤 틀니를 연결하는 치료 방법입니다. 기존 틀니가 잘 맞지 않거나 불편한 경우 검토할 수 있으며, 필요한 임플란트 개수와 연결 방식은 잇몸뼈 상태에 따라 다릅니다.",
@@ -229,8 +229,8 @@
             "image": {
               "file": "treatment/implant/implant-case-sinus",
               "name": "implant-case-sinus",
-              "ratio": "4/5",
-              "size": "1080×1350"
+              "ratio": "4/3",
+              "size": "1200×900"
             },
             "verified": true,
             "text": "위쪽 어금니 부위는 잇몸뼈 위에 상악동(코 옆의 빈 공간)이 있어 임플란트를 심을 만큼 뼈의 높이가 부족한 경우가 있습니다. 상악동 거상술은 상악동 바닥을 들어 올리고 그 공간에 뼈이식재를 채워 임플란트를 심을 높이를 확보하는 방법입니다. / 잇몸뼈 높이와 상악동 상태는 CT로 확인하며, 방법과 치료 기간은 개인 상태에 따라 달라집니다.",
@@ -255,8 +255,8 @@
             "image": {
               "file": "treatment/implant/implant-case-prf",
               "name": "implant-case-prf",
-              "ratio": "4/5",
-              "size": "1080×1350"
+              "ratio": "4/3",
+              "size": "1200×900"
             },
             "verified": false,
             "text": "자신의 혈액에서 혈소판 등을 분리해 얻은 성분을 임플란트 치료에 함께 사용하는 방법입니다. 본인의 혈액을 사용하므로 다른 사람이나 동물에서 유래한 재료와 달리 거부 반응에 대한 걱정이 적습니다. 적용 여부와 기대할 수 있는 변화는 개인 상태에 따라 다르므로 상담 시 안내합니다.",
@@ -513,8 +513,8 @@
             "image": {
               "file": "treatment/orthodontics/ortho-case-crowding",
               "name": "ortho-case-crowding",
-              "ratio": "4/5",
-              "size": "1080×1350"
+              "ratio": "4/3",
+              "size": "1200×900"
             },
             "verified": true,
             "text": "덧니는 치아가 배열되는 턱뼈가 작거나 치아 사이 공간이 부족할 때 생길 수 있습니다. 가장 늦게 나는 송곳니가 덧니로 나기 쉽고, 앞니가 회전하여 서로 겹쳐 배열되기도 합니다. 치아가 겹친 부위는 플라크나 치석이 생기기 쉬워 관리가 어려울 수 있습니다.",
@@ -539,8 +539,8 @@
             "image": {
               "file": "treatment/orthodontics/ortho-case-protrusion",
               "name": "ortho-case-protrusion",
-              "ratio": "4/5",
-              "size": "1080×1350"
+              "ratio": "4/3",
+              "size": "1200×900"
             },
             "verified": true,
             "text": "위턱뼈가 앞으로 나와 있거나 앞니가 앞쪽으로 기울어져 입이 나와 보이는 경우입니다. 입술의 돌출은 코와 턱을 잇는 선을 기준으로 평가하며, 치아가 기울어진 정도에 따라 교정으로 개선할 수 있는지 검토합니다. 턱뼈의 영향이 큰 경우에는 교정만으로 가능한 범위를 따로 평가합니다.",
@@ -565,8 +565,8 @@
             "image": {
               "file": "treatment/orthodontics/ortho-case-openbite",
               "name": "ortho-case-openbite",
-              "ratio": "4/5",
-              "size": "1080×1350"
+              "ratio": "4/3",
+              "size": "1200×900"
             },
             "verified": true,
             "text": "윗니와 아랫니가 서로 맞물리지 않고 틈이 벌어진 상태입니다. 앞니로 음식을 끊어 먹기 어렵거나 일부 발음이 샐 수 있으며, 치료 방법은 원인과 상태에 따라 다릅니다.",
@@ -591,8 +591,8 @@
             "image": {
               "file": "treatment/orthodontics/ortho-case-deepbite",
               "name": "ortho-case-deepbite",
-              "ratio": "4/5",
-              "size": "1080×1350"
+              "ratio": "4/3",
+              "size": "1200×900"
             },
             "verified": true,
             "text": "어금니는 맞물려 있지만 윗니가 아랫니를 과도하게 덮고 있는 상태입니다. 아랫니가 윗니에 가려져 턱 끝이 들어가 보이는 '무턱'처럼 보이기도 합니다. 턱뼈의 영향이 큰 경우에는 교정만으로 가능한 범위를 따로 평가합니다.",
@@ -617,8 +617,8 @@
             "image": {
               "file": "treatment/orthodontics/ortho-case-crossbite",
               "name": "ortho-case-crossbite",
-              "ratio": "4/5",
-              "size": "1080×1350"
+              "ratio": "4/3",
+              "size": "1200×900"
             },
             "verified": true,
             "text": "정상 교합과 반대로 아랫니가 윗니를 덮는 상태로, 골격적으로 주걱턱의 특징을 띠기도 합니다. 턱뼈의 영향이 큰 경우에는 교정만으로 가능한 범위를 따로 평가합니다.",
@@ -643,8 +643,8 @@
             "image": {
               "file": "treatment/orthodontics/ortho-case-partial",
               "name": "ortho-case-partial",
-              "ratio": "4/5",
-              "size": "1080×1350"
+              "ratio": "4/3",
+              "size": "1200×900"
             },
             "verified": true,
             "text": "치아 사이의 틈은 여러 이유로 생기며, 발음이 새는 등 불편할 수 있습니다. 앞니나 특정 어금니처럼 일부 치아에만 문제가 있는 경우 부분교정을 검토할 수 있으며, 가능 여부는 전체 맞물림 상태에 따라 다릅니다.",
@@ -669,8 +669,8 @@
             "image": {
               "file": "treatment/orthodontics/ortho-case-child",
               "name": "ortho-case-child",
-              "ratio": "4/5",
-              "size": "1080×1350"
+              "ratio": "4/3",
+              "size": "1200×900"
             },
             "verified": true,
             "text": "어린이 교정은 성장 과정에서 생길 수 있는 치아와 턱의 문제가 심해지지 않도록 미리 살펴보고, 기능과 모양을 함께 개선할 수 있도록 돕는 치료입니다. / 성장 단계에 따라 필요한 치료와 시기가 달라지므로, 검사를 통해 지금 치료가 필요한지부터 평가합니다.",
@@ -829,8 +829,8 @@
             "image": {
               "file": "treatment/aesthetic/aes-case-whitening",
               "name": "aes-case-whitening",
-              "ratio": "4/5",
-              "size": "1080×1350"
+              "ratio": "4/3",
+              "size": "1200×900"
             },
             "verified": true,
             "text": "치아미백은 여러 가지 원인으로 변색된 치아를 깎지 않고, 미백 재료를 사용해 치아 색을 밝게 하는 방법입니다. 착색의 원인과 종류에 따라 밝아지는 정도가 다를 수 있습니다. 크라운과 라미네이트 등 보철물은 미백제로 색이 바뀌지 않습니다.",
@@ -855,8 +855,8 @@
             "image": {
               "file": "treatment/aesthetic/aes-case-laminate",
               "name": "aes-case-laminate",
-              "ratio": "4/5",
-              "size": "1080×1350"
+              "ratio": "4/3",
+              "size": "1200×900"
             },
             "verified": true,
             "text": "라미네이트는 얇은 도재를 만들어 치아의 바깥 면에 붙이는 치료로, 앞니의 모양·틈·크기가 신경 쓰일 때 검토할 수 있는 방법 중 하나입니다. 삭제 여부와 범위는 치아 배열·형태·치료 계획에 따라 달라집니다.",
@@ -881,8 +881,8 @@
             "image": {
               "file": "treatment/aesthetic/aes-case-allceramic",
               "name": "aes-case-allceramic",
-              "ratio": "4/5",
-              "size": "1080×1350"
+              "ratio": "4/3",
+              "size": "1200×900"
             },
             "verified": true,
             "text": "올세라믹은 치아 색을 띤 세라믹(도자기)으로 치아 전체를 감싸는 보철 치료입니다. 금속을 사용하지 않는 보철로, 금속 알레르기가 걱정되는 경우 검토할 수 있습니다.",
@@ -906,8 +906,8 @@
             "image": {
               "file": "treatment/aesthetic/aes-case-gum",
               "name": "aes-case-gum",
-              "ratio": "4/5",
-              "size": "1080×1350"
+              "ratio": "4/3",
+              "size": "1200×900"
             },
             "verified": true,
             "text": "잇몸성형은 잇몸의 높이가 비대칭이거나 잇몸이 치아를 덮어 치아가 짧아 보이는 경우, 웃을 때 드러나는 잇몸선의 좌우 대칭과 조화를 맞추기 위해 잇몸을 절개하거나 이식하는 치료입니다. 잇몸성형만으로 해결 가능한지 먼저 평가해야 합니다.",
@@ -1152,8 +1152,8 @@
             "image": {
               "file": "treatment/general/general-case-crown",
               "name": "general-case-crown",
-              "ratio": "4/5",
-              "size": "1080×1350"
+              "ratio": "4/3",
+              "size": "1200×900"
             },
             "verified": true,
             "text": "크라운은 금속이나 도자기 등으로 치아 전체를 씌워 남은 치아를 보호하는 치료입니다. 치아가 크게 깨졌거나 신경치료를 받은 치아에서 검토하며, 보철 필요성은 남은 치아 구조와 위치·교합력을 보고 결정합니다. 보철물 재료로는 골드, 올세라믹, 지르코니아 등이 있습니다.",
@@ -1178,8 +1178,8 @@
             "image": {
               "file": "treatment/general/general-case-bridge",
               "name": "general-case-bridge",
-              "ratio": "4/5",
-              "size": "1080×1350"
+              "ratio": "4/3",
+              "size": "1200×900"
             },
             "verified": true,
             "text": "브릿지는 빠진 치아 양옆의 치아를 이용해 인공치아를 만들어 연결하는 방법입니다. 양옆 치아를 다듬어 연결하는 방식이라 임플란트·틀니와 비교해 결정합니다.",
@@ -1204,8 +1204,8 @@
             "image": {
               "file": "treatment/general/general-case-denture",
               "name": "general-case-denture",
-              "ratio": "4/5",
-              "size": "1080×1350"
+              "ratio": "4/3",
+              "size": "1200×900"
             },
             "verified": true,
             "text": "부분틀니는 같은 위치에서 여러 개의 치아를 잃었거나 맨 마지막 어금니를 연결할 부위가 없는 경우, 고리를 이용해 남아 있는 치아를 감싸는 방식으로 사용합니다. 남아 있는 치아가 없으면 전체틀니를 하게 되며, 말을 하거나 음식을 먹을 때 움직일 수 있어 어느 정도 적응 기간이 필요합니다. / 임플란트로 틀니를 고정하는 방법은 임플란트 페이지에서 안내합니다.",

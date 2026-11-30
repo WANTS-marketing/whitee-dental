@@ -56,7 +56,7 @@ const dentistLd = () => BRANCHES.map((b) => ({
 
 function page(t) {
   const url = `${SITE_URL}/treatment/${t.slug}.html`;
-  const lnb = T.map((x) => `            <li><a href="${x.slug}.html"${x.slug === t.slug ? ' aria-current="page"' : ''}>${esc(x.nameKo)}</a></li>`).join('\n');
+  const tabs = T.map((x) => `            <li><a href="${x.slug}.html"${x.slug === t.slug ? ' aria-current="page"' : ''}>${esc(x.nameKo)}</a></li>`).join('\n');
   // 결정 기준 3칸 공통: 한 줄에 한 항목(흰 줄) — [아이콘] 글자. 아이콘: 검사 = 체크 / 선택지 = 오른쪽 화살표 / 질문 = Q
   const CRIT_ICON = {
     check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
@@ -76,41 +76,45 @@ function page(t) {
 ${X.photos.map((p) => `          <figure class="t-photo">${slot(p, "")}<figcaption class="t-photo__cap">${esc(p.caption)}</figcaption></figure>`).join('\n')}
         </div>
 ` : '';
-  /* 이런 경우에도 상담해 보세요 — 펼침형 갤러리 (2026-11-09, 참고: NHN 메인 'Weaving New Play')
-     데스크톱(1025px~): 카드 6장 한 줄 — 선택 카드 = 넓게 [사진 | 설명 칸], 나머지 = 120px 띠(사진만). 줄은 본문 시작선에서 화면 오른쪽 끝까지,
-       선택 카드가 줄 맨 왼쪽에 오도록 줄 전체가 옆으로 이동(끝 쪽은 오른쪽에 빈칸이 생기지 않게 멈춤). 아래 글자 탭
-     1024px 이하: 가로 스와이프 카드(scroll-snap) — [사진 위 | 설명 아래], 높이 = 내용만큼
-     동작: pages.js initTreatmentFold · 게시: 아니요(네비게이션·자가혈)도 표시 + 안내 문구(note) — 병원 확인 대기(docs/HOSPITAL-CHECK.md #8) */
+  /* 이런 경우에도 상담해 보세요 — 가로형 카드 갤러리 (2026-11-30, Swiper 'Pagination progress' 방식 — assets/vendor/swiper/)
+     [글자 탭 줄] → [진행 막대] → [카드 1장씩 넘김: 이미지 40% | 설명 60%] + 좌우 화살표(카드 양옆 바깥 — 공간이 없으면 카드 아래 가운데)
+     카드 높이 = 가장 긴 카드 기준(768px 이하는 카드마다 내용만큼 — autoHeight) · 1024px 이하는 [이미지 위 | 설명 아래]
+     동작: pages.js initTreatmentGallery · 모양: sub.css .t-gal · Swiper 파일은 갤러리가 있는 페이지에서만 불러옴(아래 head)
+     게시: 아니요(네비게이션·자가혈)도 표시 + 안내 문구(note) — 병원 확인 대기(docs/HOSPITAL-CHECK.md #8) */
   const cases = X.cases || [];
   const caseSection = cases.length ? `
         <!-- 추가 · ${esc(X.casesTitle || '이런 경우에도 상담해 보세요')} (기존 상세 기반, 원고 '추가 블록') -->
-        <section class="t-sec" id="t-cases" aria-labelledby="t-cases-title"><!-- 주소 #cases-N 으로 열면 N번 카드를 펼치고 이 섹션으로 이동(pages.js initTreatmentFold — 예: 일반진료 틀니 → implant.html#cases-4) -->
+        <section class="t-sec" id="t-cases" aria-labelledby="t-cases-title"><!-- 주소 #cases-N 으로 열면 N번 카드를 보여주고 이 섹션으로 이동(pages.js initTreatmentGallery — 예: 일반진료 틀니 → implant.html#cases-4) -->
           <h2 class="sr-only" id="t-cases-title">${esc(X.casesTitle || '이런 경우에도 상담해 보세요')}</h2><!-- 화면 제목은 2026-11-09 삭제(임플란트) — 두 페이지 같은 모양으로 화면낭독기용으로만 남김. 제목 문구는 원고 '### 추가 블록 — 이런 … 상담해 보세요' -->
-          <div class="t-fold t-fold--${t.slug}" data-t-fold>
-            <div class="t-fold__viewport" data-t-fold-viewport>
-              <div class="t-fold__track" data-t-fold-track>
-${cases.map((c, i) => { const no = String(i + 1).padStart(2, '0'); return `                <div class="t-fold__card${i === 0 ? ' is-open' : ''}" role="tabpanel" id="t-case-panel-${i + 1}" aria-labelledby="t-case-tab-${i + 1}">
-                  <button type="button" class="t-fold__hit" aria-label="${no} ${esc(c.tab)} 보기"></button>
-                  <div class="t-fold__media">${slot(c.image, '')}<span class="t-fold__no" aria-hidden="true">${no}</span>${c.illustrative !== false ? '<span class="t-fold__ill">이미지는 이해를 돕기 위한 예시입니다</span>' : ''}</div>
-                  <div class="t-fold__body"${i === 0 ? '' : ' aria-hidden="true"'}><div class="t-fold__inner">
-                    <span class="t-fold__num">${no}</span>
-                    <h3 class="t-fold__title">${esc(c.titleMain).split(" / ").join("<br>")}${c.titleSub ? `<span class="t-fold__sub">${esc(c.titleSub)}</span>` : ''}</h3>
-                    <p class="t-fold__desc">${esc(c.text).split(' / ').join('<br>')}</p>
-                    <p class="t-fold__fits-title">이런 분이라면 상담해 보세요</p>
-                    <ul class="t-fold__fits">${c.fits.map((f) => `<li>${CRIT_ICON.check}<span>${esc(f).split("//").join("<br>")}</span></li>`).join('')}</ul>
-                    ${c.note ? `<p class="t-fold__note">${esc(c.note)}</p>` : ''}${c.link && c.linkHref ? `<a class="t-fold__link" href="${esc(c.linkHref)}">${esc(c.link)}</a>` : ''}
-                    ${c.caseKey ? `<a class="t-fold__cases" href="../community/cases.html?category=${esc(c.caseKey)}">${esc(c.titleSub || c.tab)} 치료사례 보기 →</a>` : ''}
-                  </div></div>
-                </div>`; }).join('\n')}
-              </div>
+          <div class="t-gal t-gal--${t.slug}" data-t-gal>
+            <div class="t-gal__tabs" role="tablist" aria-label="상담해 볼 경우 선택">
+${cases.map((c, i) => `              <button type="button" class="t-gal__tab" role="tab" id="t-case-tab-${i + 1}" aria-controls="t-case-panel-${i + 1}" aria-selected="${i === 0}"${i ? ' tabindex="-1"' : ''}>${esc(c.tab)}</button>`).join('\n')}
             </div>
-            <div class="t-fold__tabs" role="tablist" aria-label="상담해 볼 경우 선택">
-${cases.map((c, i) => `              <button type="button" class="t-fold__tab" role="tab" id="t-case-tab-${i + 1}" aria-controls="t-case-panel-${i + 1}" aria-selected="${i === 0}"${i ? ' tabindex="-1"' : ''}>${esc(c.tab)}</button>`).join('\n')}
+            <div class="t-gal__progress" data-t-gal-progress></div>
+            <div class="t-gal__frame">
+              <div class="swiper t-gal__swiper" data-t-gal-swiper>
+                <div class="swiper-wrapper">
+${cases.map((c, i) => { const no = String(i + 1).padStart(2, '0'); return `                <div class="swiper-slide t-gal__slide" role="tabpanel" id="t-case-panel-${i + 1}" aria-labelledby="t-case-tab-${i + 1}"><div class="t-gal__card">
+                  <div class="t-gal__media">${slot(c.image, '')}${c.illustrative !== false ? '<span class="t-gal__ill">이미지는 이해를 돕기 위한 예시입니다</span>' : ''}</div>
+                  <div class="t-gal__body">
+                    <span class="t-gal__num">${no}</span>
+                    <h3 class="t-gal__title">${esc(c.titleMain).split(" / ").join("<br>")}${c.titleSub ? `<span class="t-gal__sub">${esc(c.titleSub)}</span>` : ''}</h3>
+                    <p class="t-gal__desc">${esc(c.text).split(' / ').join('<br>')}</p>
+                    <p class="t-gal__fits-title">이런 분이라면 상담해 보세요</p>
+                    <ul class="t-gal__fits">${c.fits.map((f) => `<li>${CRIT_ICON.check}<span>${esc(f).split("//").join("<br>")}</span></li>`).join('')}</ul>
+                    ${c.note ? `<p class="t-gal__note">${esc(c.note)}</p>` : ''}${c.link && c.linkHref ? `<a class="t-gal__link" href="${esc(c.linkHref)}">${esc(c.link)}</a>` : ''}
+                    ${c.caseKey ? `<a class="t-gal__cases" href="../community/cases.html?category=${esc(c.caseKey)}">${esc(c.titleSub || c.tab)} 치료사례 보기 →</a>` : ''}
+                  </div>
+                </div></div>`; }).join('\n')}
+                </div>
+              </div>
+              <button type="button" class="t-gal__arrow t-gal__arrow--prev" data-t-gal-prev aria-label="이전 항목"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></button>
+              <button type="button" class="t-gal__arrow t-gal__arrow--next" data-t-gal-next aria-label="다음 항목"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg></button>
             </div>
           </div>
         </section>
 ` : '';
-  /* 안내 박스 (진료 포인트 바로 아래, 본문 칸 — 2026-11-10 스케일링 '가글 마취'): #F8FAFD · 왼쪽 4px 파랑 선 · 라벨 14px 파랑 굵게 · 문장 17px (sub.css .t-guide — 하단 고지 .t-notice 와 다른 클래스) */
+  /* 안내 박스 (진료 포인트 바로 아래 — 2026-11-10 스케일링 '가글 마취'): #F8FAFD · 왼쪽 4px 파랑 선 · 라벨 14px 파랑 굵게 · 문장 17px (sub.css .t-guide — 하단 고지 .t-notice 와 다른 클래스) */
   const noticeBox = X.notice ? `
         <!-- 추가 · 안내 박스 — ${esc(X.notice.label)} (원고 '추가 블록 — 안내 박스') -->
         <aside class="t-guide" aria-label="${esc(X.notice.label)} 안내">
@@ -131,7 +135,7 @@ ${cases.map((c, i) => `              <button type="button" class="t-fold__tab" r
 ` : '';
   /* 교정 장치 비교 — '검사부터 관리까지' 다음 독립 섹션 (치아교정, 2026-11-09 — 기존 상세 16 표 중 유형 · 겉보기 · 방문 간격만)
      표 하나로 [항목 열 160px | 장치 4열]: 맨 위 줄 = [섹션 제목 + 부제 | 장치 그림 4:3 + 이름 ×4] → 그림과 값 칸이 같은 세로줄
-     섹션 가로 중심 = 화면 가운데(갤러리 중심과 같게 — pages.js 가 LNB 만큼 옆으로 옮김, 폭은 본문 칸 그대로)
+     폭 = 서브 레이아웃 컨테이너 폭(다른 섹션과 같음)
      표 값의 ' + ' 앞에서 줄바꿈(예: 치아색 브라켓 / + 은색 뚜껑 — 표시만, 모바일 카드는 한 줄)
      768px 이하 = 표를 숨기고 장치별 카드 세로 쌓기(그림 → 이름 → 항목 3줄) — 둘 중 하나만 보임(sub.css)
      단계 '링크 단계' 본문 끝에 '장치별 비교 보기 ↓' (pages.js: 부드럽게 스크롤)
@@ -139,7 +143,7 @@ ${cases.map((c, i) => `              <button type="button" class="t-fold__tab" r
   /* 장비 표 블록 — 치아교정 3D 디지털 시스템 · 심미치료 치아미백 장비·재료(2026-11-10, 2칸). 칸 수 = 장비 수(--cols)
      3D 디지털 시스템 (치아교정, 2026-11-09 — 기존 상세 05 기반, 2026-11-10 기존 홈페이지 명칭): 라벨(파랑) + 제목 + 소개 한 줄(모두 가운데)
      → 장비 3칸 표 [그림 4:3 + 이름 + 한 줄 설명, 가운데 정렬] — 위 2px 남색 · 아래 1px 선 · 칸 사이 세로선, 768px 이하 세로 쌓기(sub.css)
-     위치: '치료를 결정하기 전 알아야 할 기준' 다음, '검사부터 관리까지' 앞 (위 영역 = 본문 칸) */
+     위치: '치료를 결정하기 전 알아야 할 기준' 다음, '검사부터 관리까지' 앞 */
   const G = X.digital;
   const digitalSection = G ? `
         <!-- 추가 · ${esc(G.title)} (기존 상세 05 기반, 원고 '추가 블록 — 3D 디지털 시스템') -->
@@ -218,10 +222,10 @@ ${F.items.map((s, i) => `            <li class="t-flow__item"><span class="t-flo
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="../favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-  <link rel="stylesheet" href="../assets/css/variables.css">
+${cases.length ? '  <link rel="stylesheet" href="../assets/vendor/swiper/swiper-bundle.min.css"><!-- 갤러리(Swiper 14.5.0, MIT) — 갤러리가 있는 페이지만. sub.css 보다 먼저(사이트 모양이 덮어씀) -->\n' : ''}  <link rel="stylesheet" href="../assets/css/variables.css">
   <link rel="stylesheet" href="../assets/css/common.css">
   <link rel="stylesheet" href="../assets/css/sub.css">
-  <script src="../assets/js/config.js" defer></script>
+${cases.length ? '  <script src="../assets/vendor/swiper/swiper-bundle.min.js" defer></script>\n' : ''}  <script src="../assets/js/config.js" defer></script>
   <script src="../assets/js/site-data.js" defer></script>
   <script src="../assets/js/api.js" defer></script>
   <script src="../assets/js/include.js" defer></script>
@@ -229,20 +233,12 @@ ${F.items.map((s, i) => `            <li class="t-flow__item"><span class="t-flo
   <script src="../assets/js/pages.js" defer></script>
   ${jsonLd(ld)}
 </head>
-<body class="is-sub has-lnb no-hero" data-page="treatment"> <!-- no-hero: 상단 배너 없음 → 처음부터 흰 헤더, 본문은 헤더 아래 56px (common.css) -->
+<body class="is-sub has-subnav no-hero" data-page="treatment"> <!-- no-hero: 상단 배너 없음 → 처음부터 흰 헤더, 본문은 헤더 아래 56px (common.css) -->
   <div data-include="header"></div>
 
   <main id="main">
-    <!-- 서브 레이아웃: 왼쪽 LNB(하위 메뉴) + 오른쪽 본문 — 1024px 이하는 본문 위 가로 탭 (common.css '서브 LNB') -->
+    <!-- 서브 레이아웃: 가운데 단일 폭(최대 1200px) — 경로 · 제목 · 설명 → 같은 묶음 가로 탭(.sub-tabs) → 본문 (common.css '서브 레이아웃') -->
     <div class="sub-layout container">
-      <aside class="lnb">
-        <nav class="lnb__nav" aria-label="진료과목 하위 메뉴">
-          <div class="lnb__head"><p class="lnb__title">진료과목</p><p class="lnb__en">TREATMENT</p></div>
-          <ul class="lnb__list">
-${lnb}
-          </ul>
-        </nav>
-      </aside>
       <div class="sub-body t-page">
         <div class="sub-head">
           <ol class="breadcrumb" aria-label="현재 위치">
@@ -253,6 +249,11 @@ ${lnb}
           <p class="sub-head__title">${esc(t.nameKo)}</p><!-- 페이지 이름(제목 글자) — h1 은 아래 비주얼 박스 원고 문장 하나 -->
           <p class="sub-head__desc">${esc(t.description)}</p>
         </div>
+        <nav class="sub-tabs" aria-label="진료과목 하위 메뉴" data-group="진료과목">
+          <ul class="sub-tabs__list">
+${tabs}
+          </ul>
+        </nav>
 
         <!-- 1. 비주얼 박스: 영문 라벨 + h1(원고 H1). 사진 = treatments.json image -->
         <div class="t-visual">
@@ -294,9 +295,6 @@ ${t.steps.map(stepHtml).join('\n')}
         </section>
 
 ${flowSection}${D && D.place === 'steps' ? deviceSection : ''}
-        <!-- 아래 영역(갤러리 · FAQ · 기공센터 · 진료 연결 · 하단 고지): 폭은 본문 칸 그대로, 화면 1025px 이상에서 가로 중심 = 화면 가운데(= 갤러리 중심) — pages.js [data-t-lower]
-             표처럼 본문 성격의 블록(치아교정 장치 비교)은 위 영역(사이드 메뉴 옆 본문 칸)에 둠 -->
-        <div class="t-lower" data-t-lower>
 ${caseSection}
         <!-- 6. 많이 묻는 질문 (아코디언 — 첫 번째만 열림, 내용 = 위 FAQPage 구조화 데이터와 같음) -->
         <section class="t-sec" aria-labelledby="t-faq-title">
@@ -321,7 +319,6 @@ ${labBlock}
         <div class="t-notice">
           <p>${esc(DATA.common.notice)}</p>
 ${t.review && t.review.date ? `          <p>${esc(DATA.common.reviewLabel)}: ${esc(t.review.date)}${t.review.reviewer ? ` · ${esc(t.review.reviewer)}` : ''}</p>\n` : ''}        </div>
-        </div>
       </div>
     </div>
   </main>
