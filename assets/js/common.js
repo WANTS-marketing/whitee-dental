@@ -91,43 +91,42 @@
   }
   initRollText();
 
-  /* ---------- 서브 LNB (body.has-lnb · 스타일 common.css '서브 LNB') ----------
-     LNB 메뉴로 다른 페이지를 열면 새 페이지가 본문 시작 위치에서 열리도록 표시를 남긴다 (읽는 쪽: assets/js/lnb-jump.js)
-       — 일반 왼쪽 클릭만. 새 탭·새 창(ctrl·cmd·shift·가운데 클릭)은 표시하지 않음. 저장 실패해도 그냥 이동
-     1024px 이하 가로 탭 줄: 현재 페이지 탭이 화면 밖(오른쪽)에 있으면 보이게 가로로 당겨 둔다 */
-  function initLnb() {
-    // 같은 대메뉴 안 이동 = 본문부터 열기 위한 기록은 lnb-jump.js 가 맡는다 (LNB·헤더·본문 링크)
-    const lnb = document.querySelector('.lnb');
-    const cur = lnb?.querySelector('.lnb__list a[aria-current="page"]');
-    if (!cur || lnb.scrollWidth <= lnb.clientWidth) return;
+  /* ---------- 서브 가로 탭 줄 (.sub-tabs — body.has-subnav, 스타일 common.css '서브 레이아웃', 2026-11-30 사이드 메뉴 대신) ----------
+     탭 줄이 넘치면(모바일) 현재 페이지 탭이 보이게 가로로 당겨 둔다(가운데쯤)
+     같은 대메뉴 안 이동 = 본문부터 열기 위한 기록은 subnav-jump.js 가 맡는다(의료진 소개만 — 배너가 있는 페이지) */
+  function initSubTabs() {
+    const list = document.querySelector('.sub-tabs__list');
+    const cur = list?.querySelector('a[aria-current="page"]');
+    if (!cur || list.scrollWidth <= list.clientWidth) return;
     const { left, right } = cur.getBoundingClientRect();
-    const box = lnb.getBoundingClientRect();
-    if (right > box.right - 16 || left < box.left) lnb.scrollLeft += left - box.left - (box.width - (right - left)) / 2;
+    const box = list.getBoundingClientRect();
+    if (right > box.right - 16 || left < box.left) list.scrollLeft += left - box.left - (box.width - (right - left)) / 2;
   }
-  initLnb();
+  initSubTabs();
+  document.fonts?.ready.then(initSubTabs); // 웹폰트가 늦게 적용되면 탭 폭이 바뀜
 
-  /* ---------- 하단 메뉴 선택바 (LNB 가 있는 모든 서브페이지 — 스타일 common.css '하단 메뉴 선택바') ----------
-     2026-11-10 v2: 펼치기 없이 같은 묶음 항목을 전부 한 줄로 — [임플란트 · 치아교정 · …] (묶음 이름 없음, LNB 링크를 그대로 읽음)
+  /* ---------- 하단 메뉴 선택바 (가로 탭 줄이 있는 모든 서브페이지 — 스타일 common.css '하단 메뉴 선택바') ----------
+     2026-11-10 v2: 펼치기 없이 같은 묶음 항목을 전부 한 줄로 — [임플란트 · 치아교정 · …] (묶음 이름 없음, 가로 탭 링크를 그대로 읽음)
      현재 페이지 = 흰 면 + 남색 굵게(aria-current="page"). 줄이 넘치면 바 안에서 가로 스크롤(처음에 현재 항목을 가운데로) + 양 끝 남색 그라데이션
-     보임: LNB(PC 세로 메뉴 · 1024px 이하 가로 탭)가 화면 위로 완전히 사라졌고, 푸터(지점 바로가기 바부터)가 화면에 없을 때 (IntersectionObserver)
+     보임: 가로 탭 줄(.sub-tabs)이 화면 위로 완전히 사라졌고, 푸터(지점 바로가기 바부터)가 화면에 없을 때 (IntersectionObserver)
      위치: 화면 아래 가운데 24px(모바일 = 하단 고정 바 위 12px, 폭 = 화면 - 32px — CSS)
        의료진 소개의 '지점 이동 버튼'(.doc-branch-nav)이 보이면 그 위 12px · 같은 가로 중심
        모바일에서 오른쪽 아래 '+' 퀵메뉴 버튼은 선택바가 보이는 동안 선택바 위 12px 로 올림(가로 폭이 화면 전체라 겹쳐서) */
-  function initLnbBar() {
-    const lnb = document.querySelector('.lnb');
-    const links = lnb ? [...lnb.querySelectorAll('.lnb__list a[href]')] : [];
-    if (!lnb || !links.length || !('IntersectionObserver' in window)) return;
-    const group = lnb.querySelector('.lnb__title')?.textContent.trim() || '하위';
+  function initSubnavBar() {
+    const tabs = document.querySelector('.sub-tabs');
+    const links = tabs ? [...tabs.querySelectorAll('.sub-tabs__list a[href]')] : [];
+    if (!tabs || !links.length || !('IntersectionObserver' in window)) return;
+    const group = tabs.dataset.group || '하위';
     const bar = document.createElement('nav');
-    bar.className = 'lnb-bar';
+    bar.className = 'subnav-bar';
     bar.setAttribute('aria-label', `${group} 메뉴 바로가기`);
-    bar.innerHTML = `<div class="lnb-bar__inner"><ul class="lnb-bar__list">${links.map((a) => `<li><a class="lnb-bar__link" href="${esc(a.getAttribute('href'))}"${a.getAttribute('aria-current') === 'page' ? ' aria-current="page"' : ''}>${esc(a.textContent.trim())}</a></li>`).join('')}</ul></div>`;
+    bar.innerHTML = `<div class="subnav-bar__inner"><ul class="subnav-bar__list">${links.map((a) => `<li><a class="subnav-bar__link" href="${esc(a.getAttribute('href'))}"${a.getAttribute('aria-current') === 'page' ? ' aria-current="page"' : ''}>${esc(a.textContent.trim())}</a></li>`).join('')}</ul></div>`;
     document.body.appendChild(bar); // main 안에 두면 서브페이지 등장 효과(opacity) 동안 쌓임 순서가 흔들릴 수 있어 body 바로 아래
-    const inner = bar.querySelector('.lnb-bar__inner');
-    const list = bar.querySelector('.lnb-bar__list');
+    const inner = bar.querySelector('.subnav-bar__inner');
+    const list = bar.querySelector('.subnav-bar__list');
     const cur = list.querySelector('[aria-current="page"]');
     const mqMobile = window.matchMedia('(max-width: 768px)');
-    let lnbGone = false;
+    let tabsGone = false;
     let footerIn = false;
     // 양 끝 그라데이션: 더 있는 쪽에만
     const edges = () => {
@@ -155,14 +154,14 @@
       else q?.style.removeProperty('bottom');
     };
     const update = () => {
-      const show = lnbGone && !footerIn;
+      const show = tabsGone && !footerIn;
       bar.classList.toggle('is-visible', show);
       place();
     };
     new IntersectionObserver(([e]) => {
-      lnbGone = !e.isIntersecting && e.boundingClientRect.bottom <= 0; // 화면 위로 완전히 사라짐(아래쪽에 있어 안 보이는 것은 제외)
+      tabsGone = !e.isIntersecting && e.boundingClientRect.bottom <= 0; // 화면 위로 완전히 사라짐(아래쪽에 있어 안 보이는 것은 제외)
       update();
-    }).observe(lnb);
+    }).observe(tabs);
     const footIO = new IntersectionObserver((es) => { footerIn = es.some((e) => e.isIntersecting); update(); });
     const watchFooter = () => {
       const f = document.querySelector('.branch-bar') || document.querySelector('.footer');
@@ -179,7 +178,7 @@
     document.fonts?.ready.then(centerCurrent);
     centerCurrent();
   }
-  initLnbBar();
+  initSubnavBar();
 
   /* ---------- 공통 데이터 블록 (site-data.js 한 곳에서 — 메인·치과소개·진료과목이 같은 목록을 쓴다) ----------
      [data-specialties]            전문의 원(.spec-circle) 줄 — SITE.specialties
@@ -658,10 +657,9 @@
   function initHeader() {
     const header = document.getElementById('header');
     if (!header) return;
-    // 메인·배너 있는 서브(has-lnb): 최상단에서는 배너 위 투명 헤더(main.css '투명 헤더' · common.css '서브 투명 헤더'), 40px 이상 스크롤하면 흰 헤더
-    // 그 밖의 서브(FAQ·상담·회원 등): 처음부터 흰 헤더, 10px 부터 그림자만 진하게
-    // 커뮤니티는 LNB 는 있지만 배너가 없어(글 우선) 흰 헤더 쪽
-    const transparent = document.body.classList.contains('is-main') || (document.body.classList.contains('has-lnb') && !!document.querySelector('.sub-visual'));
+    // 메인·배너 있는 서브(has-subnav + .sub-visual — 의료진 소개): 최상단에서는 배너 위 투명 헤더(main.css '투명 헤더' · common.css '서브 투명 헤더'), 40px 이상 스크롤하면 흰 헤더
+    // 그 밖의 서브(진료과목·커뮤니티·FAQ·상담·회원 등 — 배너 없음): 처음부터 흰 헤더, 10px 부터 그림자만 진하게
+    const transparent = document.body.classList.contains('is-main') || (document.body.classList.contains('has-subnav') && !!document.querySelector('.sub-visual'));
     const limit = transparent ? 40 : 10;
     const onScroll = () => header.classList.toggle('is-scrolled', window.scrollY > limit);
     onScroll();

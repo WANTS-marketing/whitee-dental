@@ -27,22 +27,12 @@
   <script src="../assets/js/board.js" defer></script>
   <script src="../assets/js/pages.js" defer></script>
 </head>
-<body class="is-sub has-lnb" data-page="cases">
+<body class="is-sub has-subnav" data-page="cases">
   <div data-include="header"></div>
 
   <main id="main">
-    <!-- 서브 레이아웃: 왼쪽 LNB(하위 메뉴) + 오른쪽 본문 — 1024px 이하는 본문 위 가로 탭 (common.css '서브 LNB') -->
+    <!-- 서브 레이아웃: 가운데 단일 폭(최대 1200px) — 경로 · 제목 · 설명 → 같은 묶음 가로 탭(.sub-tabs) → 본문 (common.css '서브 레이아웃') -->
     <div class="sub-layout container">
-      <aside class="lnb">
-        <nav class="lnb__nav" aria-label="커뮤니티 하위 메뉴">
-          <div class="lnb__head"><p class="lnb__title">커뮤니티</p><p class="lnb__en">COMMUNITY</p></div>
-          <ul class="lnb__list">
-            <li><a href="notice.html">공지사항</a></li>
-            <li><a href="news.html">치과소식</a></li>
-            <li><a href="cases.html" aria-current="page">치료사례</a></li>
-          </ul>
-        </nav>
-      </aside>
       <div class="sub-body">
         <div class="sub-head">
           <ol class="breadcrumb" aria-label="현재 위치">
@@ -52,6 +42,13 @@
           </ol>
           <h1 class="sub-head__title">치료사례</h1>
         </div>
+        <nav class="sub-tabs" aria-label="커뮤니티 하위 메뉴" data-group="커뮤니티">
+          <ul class="sub-tabs__list">
+            <li><a href="notice.html">공지사항</a></li>
+            <li><a href="news.html">치과소식</a></li>
+            <li><a href="cases.html" aria-current="page">치료사례</a></li>
+          </ul>
+        </nav>
 
     <section class="sub-content">
       <div class="container">

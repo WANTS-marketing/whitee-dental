@@ -18,9 +18,11 @@
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="../favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+  <link rel="stylesheet" href="../assets/vendor/swiper/swiper-bundle.min.css"><!-- 갤러리(Swiper 14.5.0, MIT) — 갤러리가 있는 페이지만. sub.css 보다 먼저(사이트 모양이 덮어씀) -->
   <link rel="stylesheet" href="../assets/css/variables.css">
   <link rel="stylesheet" href="../assets/css/common.css">
   <link rel="stylesheet" href="../assets/css/sub.css">
+  <script src="../assets/vendor/swiper/swiper-bundle.min.js" defer></script>
   <script src="../assets/js/config.js" defer></script>
   <script src="../assets/js/site-data.js" defer></script>
   <script src="../assets/js/api.js" defer></script>
@@ -157,25 +159,12 @@
 }
 </script>
 </head>
-<body class="is-sub has-lnb no-hero" data-page="treatment"> <!-- no-hero: 상단 배너 없음 → 처음부터 흰 헤더, 본문은 헤더 아래 56px (common.css) -->
+<body class="is-sub has-subnav no-hero" data-page="treatment"> <!-- no-hero: 상단 배너 없음 → 처음부터 흰 헤더, 본문은 헤더 아래 56px (common.css) -->
   <div data-include="header"></div>
 
   <main id="main">
-    <!-- 서브 레이아웃: 왼쪽 LNB(하위 메뉴) + 오른쪽 본문 — 1024px 이하는 본문 위 가로 탭 (common.css '서브 LNB') -->
+    <!-- 서브 레이아웃: 가운데 단일 폭(최대 1200px) — 경로 · 제목 · 설명 → 같은 묶음 가로 탭(.sub-tabs) → 본문 (common.css '서브 레이아웃') -->
     <div class="sub-layout container">
-      <aside class="lnb">
-        <nav class="lnb__nav" aria-label="진료과목 하위 메뉴">
-          <div class="lnb__head"><p class="lnb__title">진료과목</p><p class="lnb__en">TREATMENT</p></div>
-          <ul class="lnb__list">
-            <li><a href="implant.html">임플란트</a></li>
-            <li><a href="orthodontics.html" aria-current="page">치아교정</a></li>
-            <li><a href="aesthetic.html">심미치료</a></li>
-            <li><a href="general.html">일반진료</a></li>
-            <li><a href="scaling.html">스케일링</a></li>
-            <li><a href="wisdom-tooth.html">사랑니 발치</a></li>
-          </ul>
-        </nav>
-      </aside>
       <div class="sub-body t-page">
         <div class="sub-head">
           <ol class="breadcrumb" aria-label="현재 위치">
@@ -186,6 +175,16 @@
           <p class="sub-head__title">치아교정</p><!-- 페이지 이름(제목 글자) — h1 은 아래 비주얼 박스 원고 문장 하나 -->
           <p class="sub-head__desc">클리피씨·클리피엠, 덧니·교합·어린이 예방교정까지. 화이트e치과 치아교정의 검사 기준과 유지관리 정보를 확인하세요.</p>
         </div>
+        <nav class="sub-tabs" aria-label="진료과목 하위 메뉴" data-group="진료과목">
+          <ul class="sub-tabs__list">
+            <li><a href="implant.html">임플란트</a></li>
+            <li><a href="orthodontics.html" aria-current="page">치아교정</a></li>
+            <li><a href="aesthetic.html">심미치료</a></li>
+            <li><a href="general.html">일반진료</a></li>
+            <li><a href="scaling.html">스케일링</a></li>
+            <li><a href="wisdom-tooth.html">사랑니 발치</a></li>
+          </ul>
+        </nav>
 
         <!-- 1. 비주얼 박스: 영문 라벨 + h1(원고 H1). 사진 = treatments.json image -->
         <div class="t-visual">
@@ -262,117 +261,112 @@
           <p class="t-devices__note">※ 방문 간격과 치료 기간은 치아 상태와 치료 계획에 따라 다를 수 있습니다.</p>
         </section>
 
-        <!-- 아래 영역(갤러리 · FAQ · 기공센터 · 진료 연결 · 하단 고지): 폭은 본문 칸 그대로, 화면 1025px 이상에서 가로 중심 = 화면 가운데(= 갤러리 중심) — pages.js [data-t-lower]
-             표처럼 본문 성격의 블록(치아교정 장치 비교)은 위 영역(사이드 메뉴 옆 본문 칸)에 둠 -->
-        <div class="t-lower" data-t-lower>
 
         <!-- 추가 · 이런 고민이 있다면 상담해 보세요 (기존 상세 기반, 원고 '추가 블록') -->
-        <section class="t-sec" id="t-cases" aria-labelledby="t-cases-title"><!-- 주소 #cases-N 으로 열면 N번 카드를 펼치고 이 섹션으로 이동(pages.js initTreatmentFold — 예: 일반진료 틀니 → implant.html#cases-4) -->
+        <section class="t-sec" id="t-cases" aria-labelledby="t-cases-title"><!-- 주소 #cases-N 으로 열면 N번 카드를 보여주고 이 섹션으로 이동(pages.js initTreatmentGallery — 예: 일반진료 틀니 → implant.html#cases-4) -->
           <h2 class="sr-only" id="t-cases-title">이런 고민이 있다면 상담해 보세요</h2><!-- 화면 제목은 2026-11-09 삭제(임플란트) — 두 페이지 같은 모양으로 화면낭독기용으로만 남김. 제목 문구는 원고 '### 추가 블록 — 이런 … 상담해 보세요' -->
-          <div class="t-fold t-fold--orthodontics" data-t-fold>
-            <div class="t-fold__viewport" data-t-fold-viewport>
-              <div class="t-fold__track" data-t-fold-track>
-                <div class="t-fold__card is-open" role="tabpanel" id="t-case-panel-1" aria-labelledby="t-case-tab-1">
-                  <button type="button" class="t-fold__hit" aria-label="01 덧니교정 보기"></button>
-                  <div class="t-fold__media"><div class="t-slot" style="aspect-ratio: 4/5" data-slot="treatment/orthodontics/ortho-case-crowding" data-slot-alt=""><span class="t-slot__ph" aria-hidden="true">ortho-case-crowding · 1080×1350</span></div><span class="t-fold__no" aria-hidden="true">01</span><span class="t-fold__ill">이미지는 이해를 돕기 위한 예시입니다</span></div>
-                  <div class="t-fold__body"><div class="t-fold__inner">
-                    <span class="t-fold__num">01</span>
-                    <h3 class="t-fold__title">치아가 겹치거나 튀어나와 있는 경우<span class="t-fold__sub">덧니교정</span></h3>
-                    <p class="t-fold__desc">덧니는 치아가 배열되는 턱뼈가 작거나 치아 사이 공간이 부족할 때 생길 수 있습니다. 가장 늦게 나는 송곳니가 덧니로 나기 쉽고, 앞니가 회전하여 서로 겹쳐 배열되기도 합니다. 치아가 겹친 부위는 플라크나 치석이 생기기 쉬워 관리가 어려울 수 있습니다.</p>
-                    <p class="t-fold__fits-title">이런 분이라면 상담해 보세요</p>
-                    <ul class="t-fold__fits"><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>송곳니가 튀어나와 보이는 경우</span></li><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>치아가 겹쳐 양치질이 어려운 경우</span></li><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>웃을 때 치아 배열이 신경 쓰이는 경우</span></li><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>발치가 필요한지 궁금한 경우</span></li></ul>
+          <div class="t-gal t-gal--orthodontics" data-t-gal>
+            <div class="t-gal__tabs" role="tablist" aria-label="상담해 볼 경우 선택">
+              <button type="button" class="t-gal__tab" role="tab" id="t-case-tab-1" aria-controls="t-case-panel-1" aria-selected="true">덧니교정</button>
+              <button type="button" class="t-gal__tab" role="tab" id="t-case-tab-2" aria-controls="t-case-panel-2" aria-selected="false" tabindex="-1">돌출입교정</button>
+              <button type="button" class="t-gal__tab" role="tab" id="t-case-tab-3" aria-controls="t-case-panel-3" aria-selected="false" tabindex="-1">개방교합</button>
+              <button type="button" class="t-gal__tab" role="tab" id="t-case-tab-4" aria-controls="t-case-panel-4" aria-selected="false" tabindex="-1">과개교합</button>
+              <button type="button" class="t-gal__tab" role="tab" id="t-case-tab-5" aria-controls="t-case-panel-5" aria-selected="false" tabindex="-1">반대교합</button>
+              <button type="button" class="t-gal__tab" role="tab" id="t-case-tab-6" aria-controls="t-case-panel-6" aria-selected="false" tabindex="-1">부분·틈새교정</button>
+              <button type="button" class="t-gal__tab" role="tab" id="t-case-tab-7" aria-controls="t-case-panel-7" aria-selected="false" tabindex="-1">어린이 교정</button>
+            </div>
+            <div class="t-gal__progress" data-t-gal-progress></div>
+            <div class="t-gal__frame">
+              <div class="swiper t-gal__swiper" data-t-gal-swiper>
+                <div class="swiper-wrapper">
+                <div class="swiper-slide t-gal__slide" role="tabpanel" id="t-case-panel-1" aria-labelledby="t-case-tab-1"><div class="t-gal__card">
+                  <div class="t-gal__media"><div class="t-slot" style="aspect-ratio: 4/3" data-slot="treatment/orthodontics/ortho-case-crowding" data-slot-alt=""><span class="t-slot__ph" aria-hidden="true">ortho-case-crowding · 1200×900</span></div><span class="t-gal__ill">이미지는 이해를 돕기 위한 예시입니다</span></div>
+                  <div class="t-gal__body">
+                    <span class="t-gal__num">01</span>
+                    <h3 class="t-gal__title">치아가 겹치거나 튀어나와 있는 경우<span class="t-gal__sub">덧니교정</span></h3>
+                    <p class="t-gal__desc">덧니는 치아가 배열되는 턱뼈가 작거나 치아 사이 공간이 부족할 때 생길 수 있습니다. 가장 늦게 나는 송곳니가 덧니로 나기 쉽고, 앞니가 회전하여 서로 겹쳐 배열되기도 합니다. 치아가 겹친 부위는 플라크나 치석이 생기기 쉬워 관리가 어려울 수 있습니다.</p>
+                    <p class="t-gal__fits-title">이런 분이라면 상담해 보세요</p>
+                    <ul class="t-gal__fits"><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>송곳니가 튀어나와 보이는 경우</span></li><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>치아가 겹쳐 양치질이 어려운 경우</span></li><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>웃을 때 치아 배열이 신경 쓰이는 경우</span></li><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>발치가 필요한지 궁금한 경우</span></li></ul>
                     
-                    <a class="t-fold__cases" href="../community/cases.html?category=ortho-crowding">덧니교정 치료사례 보기 →</a>
-                  </div></div>
-                </div>
-                <div class="t-fold__card" role="tabpanel" id="t-case-panel-2" aria-labelledby="t-case-tab-2">
-                  <button type="button" class="t-fold__hit" aria-label="02 돌출입교정 보기"></button>
-                  <div class="t-fold__media"><div class="t-slot" style="aspect-ratio: 4/5" data-slot="treatment/orthodontics/ortho-case-protrusion" data-slot-alt=""><span class="t-slot__ph" aria-hidden="true">ortho-case-protrusion · 1080×1350</span></div><span class="t-fold__no" aria-hidden="true">02</span><span class="t-fold__ill">이미지는 이해를 돕기 위한 예시입니다</span></div>
-                  <div class="t-fold__body" aria-hidden="true"><div class="t-fold__inner">
-                    <span class="t-fold__num">02</span>
-                    <h3 class="t-fold__title">입이 앞으로 나와 보이는 경우<span class="t-fold__sub">돌출입교정</span></h3>
-                    <p class="t-fold__desc">위턱뼈가 앞으로 나와 있거나 앞니가 앞쪽으로 기울어져 입이 나와 보이는 경우입니다. 입술의 돌출은 코와 턱을 잇는 선을 기준으로 평가하며, 치아가 기울어진 정도에 따라 교정으로 개선할 수 있는지 검토합니다. 턱뼈의 영향이 큰 경우에는 교정만으로 가능한 범위를 따로 평가합니다.</p>
-                    <p class="t-fold__fits-title">이런 분이라면 상담해 보세요</p>
-                    <ul class="t-fold__fits"><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>입이 앞으로 나와 보이는 경우</span></li><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>입을 다물 때 입술에 힘이 들어가는 경우</span></li><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>옆모습이 신경 쓰이는 경우</span></li><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>치아 때문인지 턱 때문인지 궁금한 경우</span></li></ul>
+                    <a class="t-gal__cases" href="../community/cases.html?category=ortho-crowding">덧니교정 치료사례 보기 →</a>
+                  </div>
+                </div></div>
+                <div class="swiper-slide t-gal__slide" role="tabpanel" id="t-case-panel-2" aria-labelledby="t-case-tab-2"><div class="t-gal__card">
+                  <div class="t-gal__media"><div class="t-slot" style="aspect-ratio: 4/3" data-slot="treatment/orthodontics/ortho-case-protrusion" data-slot-alt=""><span class="t-slot__ph" aria-hidden="true">ortho-case-protrusion · 1200×900</span></div><span class="t-gal__ill">이미지는 이해를 돕기 위한 예시입니다</span></div>
+                  <div class="t-gal__body">
+                    <span class="t-gal__num">02</span>
+                    <h3 class="t-gal__title">입이 앞으로 나와 보이는 경우<span class="t-gal__sub">돌출입교정</span></h3>
+                    <p class="t-gal__desc">위턱뼈가 앞으로 나와 있거나 앞니가 앞쪽으로 기울어져 입이 나와 보이는 경우입니다. 입술의 돌출은 코와 턱을 잇는 선을 기준으로 평가하며, 치아가 기울어진 정도에 따라 교정으로 개선할 수 있는지 검토합니다. 턱뼈의 영향이 큰 경우에는 교정만으로 가능한 범위를 따로 평가합니다.</p>
+                    <p class="t-gal__fits-title">이런 분이라면 상담해 보세요</p>
+                    <ul class="t-gal__fits"><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>입이 앞으로 나와 보이는 경우</span></li><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>입을 다물 때 입술에 힘이 들어가는 경우</span></li><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>옆모습이 신경 쓰이는 경우</span></li><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>치아 때문인지 턱 때문인지 궁금한 경우</span></li></ul>
                     
-                    <a class="t-fold__cases" href="../community/cases.html?category=ortho-protrusion">돌출입교정 치료사례 보기 →</a>
-                  </div></div>
-                </div>
-                <div class="t-fold__card" role="tabpanel" id="t-case-panel-3" aria-labelledby="t-case-tab-3">
-                  <button type="button" class="t-fold__hit" aria-label="03 개방교합 보기"></button>
-                  <div class="t-fold__media"><div class="t-slot" style="aspect-ratio: 4/5" data-slot="treatment/orthodontics/ortho-case-openbite" data-slot-alt=""><span class="t-slot__ph" aria-hidden="true">ortho-case-openbite · 1080×1350</span></div><span class="t-fold__no" aria-hidden="true">03</span><span class="t-fold__ill">이미지는 이해를 돕기 위한 예시입니다</span></div>
-                  <div class="t-fold__body" aria-hidden="true"><div class="t-fold__inner">
-                    <span class="t-fold__num">03</span>
-                    <h3 class="t-fold__title">어금니는 닿는데 앞니가 닿지 않는 경우<span class="t-fold__sub">개방교합</span></h3>
-                    <p class="t-fold__desc">윗니와 아랫니가 서로 맞물리지 않고 틈이 벌어진 상태입니다. 앞니로 음식을 끊어 먹기 어렵거나 일부 발음이 샐 수 있으며, 치료 방법은 원인과 상태에 따라 다릅니다.</p>
-                    <p class="t-fold__fits-title">이런 분이라면 상담해 보세요</p>
-                    <ul class="t-fold__fits"><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>앞니로 음식을 끊기 어려운 경우</span></li><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>일부 발음이 새는 것 같은 경우</span></li><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>혀를 앞니 사이로 내미는 습관이 있는 경우</span></li><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>입을 다물어도 앞니 사이가 뜨는 경우</span></li></ul>
+                    <a class="t-gal__cases" href="../community/cases.html?category=ortho-protrusion">돌출입교정 치료사례 보기 →</a>
+                  </div>
+                </div></div>
+                <div class="swiper-slide t-gal__slide" role="tabpanel" id="t-case-panel-3" aria-labelledby="t-case-tab-3"><div class="t-gal__card">
+                  <div class="t-gal__media"><div class="t-slot" style="aspect-ratio: 4/3" data-slot="treatment/orthodontics/ortho-case-openbite" data-slot-alt=""><span class="t-slot__ph" aria-hidden="true">ortho-case-openbite · 1200×900</span></div><span class="t-gal__ill">이미지는 이해를 돕기 위한 예시입니다</span></div>
+                  <div class="t-gal__body">
+                    <span class="t-gal__num">03</span>
+                    <h3 class="t-gal__title">어금니는 닿는데 앞니가 닿지 않는 경우<span class="t-gal__sub">개방교합</span></h3>
+                    <p class="t-gal__desc">윗니와 아랫니가 서로 맞물리지 않고 틈이 벌어진 상태입니다. 앞니로 음식을 끊어 먹기 어렵거나 일부 발음이 샐 수 있으며, 치료 방법은 원인과 상태에 따라 다릅니다.</p>
+                    <p class="t-gal__fits-title">이런 분이라면 상담해 보세요</p>
+                    <ul class="t-gal__fits"><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>앞니로 음식을 끊기 어려운 경우</span></li><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>일부 발음이 새는 것 같은 경우</span></li><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>혀를 앞니 사이로 내미는 습관이 있는 경우</span></li><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>입을 다물어도 앞니 사이가 뜨는 경우</span></li></ul>
                     
-                    <a class="t-fold__cases" href="../community/cases.html?category=ortho-openbite">개방교합 치료사례 보기 →</a>
-                  </div></div>
-                </div>
-                <div class="t-fold__card" role="tabpanel" id="t-case-panel-4" aria-labelledby="t-case-tab-4">
-                  <button type="button" class="t-fold__hit" aria-label="04 과개교합 보기"></button>
-                  <div class="t-fold__media"><div class="t-slot" style="aspect-ratio: 4/5" data-slot="treatment/orthodontics/ortho-case-deepbite" data-slot-alt=""><span class="t-slot__ph" aria-hidden="true">ortho-case-deepbite · 1080×1350</span></div><span class="t-fold__no" aria-hidden="true">04</span><span class="t-fold__ill">이미지는 이해를 돕기 위한 예시입니다</span></div>
-                  <div class="t-fold__body" aria-hidden="true"><div class="t-fold__inner">
-                    <span class="t-fold__num">04</span>
-                    <h3 class="t-fold__title">아랫니가 윗니에 깊게 가려지는 경우<span class="t-fold__sub">과개교합</span></h3>
-                    <p class="t-fold__desc">어금니는 맞물려 있지만 윗니가 아랫니를 과도하게 덮고 있는 상태입니다. 아랫니가 윗니에 가려져 턱 끝이 들어가 보이는 &#39;무턱&#39;처럼 보이기도 합니다. 턱뼈의 영향이 큰 경우에는 교정만으로 가능한 범위를 따로 평가합니다.</p>
-                    <p class="t-fold__fits-title">이런 분이라면 상담해 보세요</p>
-                    <ul class="t-fold__fits"><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>아랫니가 윗니에 많이 가려지는 경우</span></li><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>아랫니가 입천장 쪽 잇몸에 닿는 경우</span></li><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>턱 끝이 들어가 보이는 경우</span></li><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>앞니가 안쪽으로 기울어져 보이는 경우</span></li></ul>
+                    <a class="t-gal__cases" href="../community/cases.html?category=ortho-openbite">개방교합 치료사례 보기 →</a>
+                  </div>
+                </div></div>
+                <div class="swiper-slide t-gal__slide" role="tabpanel" id="t-case-panel-4" aria-labelledby="t-case-tab-4"><div class="t-gal__card">
+                  <div class="t-gal__media"><div class="t-slot" style="aspect-ratio: 4/3" data-slot="treatment/orthodontics/ortho-case-deepbite" data-slot-alt=""><span class="t-slot__ph" aria-hidden="true">ortho-case-deepbite · 1200×900</span></div><span class="t-gal__ill">이미지는 이해를 돕기 위한 예시입니다</span></div>
+                  <div class="t-gal__body">
+                    <span class="t-gal__num">04</span>
+                    <h3 class="t-gal__title">아랫니가 윗니에 깊게 가려지는 경우<span class="t-gal__sub">과개교합</span></h3>
+                    <p class="t-gal__desc">어금니는 맞물려 있지만 윗니가 아랫니를 과도하게 덮고 있는 상태입니다. 아랫니가 윗니에 가려져 턱 끝이 들어가 보이는 &#39;무턱&#39;처럼 보이기도 합니다. 턱뼈의 영향이 큰 경우에는 교정만으로 가능한 범위를 따로 평가합니다.</p>
+                    <p class="t-gal__fits-title">이런 분이라면 상담해 보세요</p>
+                    <ul class="t-gal__fits"><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>아랫니가 윗니에 많이 가려지는 경우</span></li><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>아랫니가 입천장 쪽 잇몸에 닿는 경우</span></li><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>턱 끝이 들어가 보이는 경우</span></li><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>앞니가 안쪽으로 기울어져 보이는 경우</span></li></ul>
                     
-                    <a class="t-fold__cases" href="../community/cases.html?category=ortho-deepbite">과개교합 치료사례 보기 →</a>
-                  </div></div>
-                </div>
-                <div class="t-fold__card" role="tabpanel" id="t-case-panel-5" aria-labelledby="t-case-tab-5">
-                  <button type="button" class="t-fold__hit" aria-label="05 반대교합 보기"></button>
-                  <div class="t-fold__media"><div class="t-slot" style="aspect-ratio: 4/5" data-slot="treatment/orthodontics/ortho-case-crossbite" data-slot-alt=""><span class="t-slot__ph" aria-hidden="true">ortho-case-crossbite · 1080×1350</span></div><span class="t-fold__no" aria-hidden="true">05</span><span class="t-fold__ill">이미지는 이해를 돕기 위한 예시입니다</span></div>
-                  <div class="t-fold__body" aria-hidden="true"><div class="t-fold__inner">
-                    <span class="t-fold__num">05</span>
-                    <h3 class="t-fold__title">아랫니가 윗니보다 앞에 나와 있는 경우<span class="t-fold__sub">반대교합</span></h3>
-                    <p class="t-fold__desc">정상 교합과 반대로 아랫니가 윗니를 덮는 상태로, 골격적으로 주걱턱의 특징을 띠기도 합니다. 턱뼈의 영향이 큰 경우에는 교정만으로 가능한 범위를 따로 평가합니다.</p>
-                    <p class="t-fold__fits-title">이런 분이라면 상담해 보세요</p>
-                    <ul class="t-fold__fits"><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>아랫니가 윗니보다 앞에 있는 경우</span></li><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>앞니로 씹기 불편한 경우</span></li><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>아래턱이 나와 보이는 경우</span></li><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>자녀의 아래턱이 앞으로 나와 보이는 경우</span></li></ul>
+                    <a class="t-gal__cases" href="../community/cases.html?category=ortho-deepbite">과개교합 치료사례 보기 →</a>
+                  </div>
+                </div></div>
+                <div class="swiper-slide t-gal__slide" role="tabpanel" id="t-case-panel-5" aria-labelledby="t-case-tab-5"><div class="t-gal__card">
+                  <div class="t-gal__media"><div class="t-slot" style="aspect-ratio: 4/3" data-slot="treatment/orthodontics/ortho-case-crossbite" data-slot-alt=""><span class="t-slot__ph" aria-hidden="true">ortho-case-crossbite · 1200×900</span></div><span class="t-gal__ill">이미지는 이해를 돕기 위한 예시입니다</span></div>
+                  <div class="t-gal__body">
+                    <span class="t-gal__num">05</span>
+                    <h3 class="t-gal__title">아랫니가 윗니보다 앞에 나와 있는 경우<span class="t-gal__sub">반대교합</span></h3>
+                    <p class="t-gal__desc">정상 교합과 반대로 아랫니가 윗니를 덮는 상태로, 골격적으로 주걱턱의 특징을 띠기도 합니다. 턱뼈의 영향이 큰 경우에는 교정만으로 가능한 범위를 따로 평가합니다.</p>
+                    <p class="t-gal__fits-title">이런 분이라면 상담해 보세요</p>
+                    <ul class="t-gal__fits"><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>아랫니가 윗니보다 앞에 있는 경우</span></li><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>앞니로 씹기 불편한 경우</span></li><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>아래턱이 나와 보이는 경우</span></li><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>자녀의 아래턱이 앞으로 나와 보이는 경우</span></li></ul>
                     
-                    <a class="t-fold__cases" href="../community/cases.html?category=ortho-crossbite">반대교합 치료사례 보기 →</a>
-                  </div></div>
-                </div>
-                <div class="t-fold__card" role="tabpanel" id="t-case-panel-6" aria-labelledby="t-case-tab-6">
-                  <button type="button" class="t-fold__hit" aria-label="06 부분·틈새교정 보기"></button>
-                  <div class="t-fold__media"><div class="t-slot" style="aspect-ratio: 4/5" data-slot="treatment/orthodontics/ortho-case-partial" data-slot-alt=""><span class="t-slot__ph" aria-hidden="true">ortho-case-partial · 1080×1350</span></div><span class="t-fold__no" aria-hidden="true">06</span><span class="t-fold__ill">이미지는 이해를 돕기 위한 예시입니다</span></div>
-                  <div class="t-fold__body" aria-hidden="true"><div class="t-fold__inner">
-                    <span class="t-fold__num">06</span>
-                    <h3 class="t-fold__title">일부 치아만 고르거나 틈이 있는 경우<span class="t-fold__sub">부분·틈새교정</span></h3>
-                    <p class="t-fold__desc">치아 사이의 틈은 여러 이유로 생기며, 발음이 새는 등 불편할 수 있습니다. 앞니나 특정 어금니처럼 일부 치아에만 문제가 있는 경우 부분교정을 검토할 수 있으며, 가능 여부는 전체 맞물림 상태에 따라 다릅니다.</p>
-                    <p class="t-fold__fits-title">이런 분이라면 상담해 보세요</p>
-                    <ul class="t-fold__fits"><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>앞니에만 틈이 있거나 삐뚤어진 경우</span></li><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>어금니가 빠진 뒤 주위 치아가 움직인 경우</span></li><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>치아 개수가 선천적으로 모자란 경우(결손치)</span></li><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>성인이 되면서 잇몸이 나빠져 치아가 움직인 경우</span></li></ul>
+                    <a class="t-gal__cases" href="../community/cases.html?category=ortho-crossbite">반대교합 치료사례 보기 →</a>
+                  </div>
+                </div></div>
+                <div class="swiper-slide t-gal__slide" role="tabpanel" id="t-case-panel-6" aria-labelledby="t-case-tab-6"><div class="t-gal__card">
+                  <div class="t-gal__media"><div class="t-slot" style="aspect-ratio: 4/3" data-slot="treatment/orthodontics/ortho-case-partial" data-slot-alt=""><span class="t-slot__ph" aria-hidden="true">ortho-case-partial · 1200×900</span></div><span class="t-gal__ill">이미지는 이해를 돕기 위한 예시입니다</span></div>
+                  <div class="t-gal__body">
+                    <span class="t-gal__num">06</span>
+                    <h3 class="t-gal__title">일부 치아만 고르거나 틈이 있는 경우<span class="t-gal__sub">부분·틈새교정</span></h3>
+                    <p class="t-gal__desc">치아 사이의 틈은 여러 이유로 생기며, 발음이 새는 등 불편할 수 있습니다. 앞니나 특정 어금니처럼 일부 치아에만 문제가 있는 경우 부분교정을 검토할 수 있으며, 가능 여부는 전체 맞물림 상태에 따라 다릅니다.</p>
+                    <p class="t-gal__fits-title">이런 분이라면 상담해 보세요</p>
+                    <ul class="t-gal__fits"><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>앞니에만 틈이 있거나 삐뚤어진 경우</span></li><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>어금니가 빠진 뒤 주위 치아가 움직인 경우</span></li><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>치아 개수가 선천적으로 모자란 경우(결손치)</span></li><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>성인이 되면서 잇몸이 나빠져 치아가 움직인 경우</span></li></ul>
                     
-                    <a class="t-fold__cases" href="../community/cases.html?category=ortho-partial">부분·틈새교정 치료사례 보기 →</a>
-                  </div></div>
-                </div>
-                <div class="t-fold__card" role="tabpanel" id="t-case-panel-7" aria-labelledby="t-case-tab-7">
-                  <button type="button" class="t-fold__hit" aria-label="07 어린이 교정 보기"></button>
-                  <div class="t-fold__media"><div class="t-slot" style="aspect-ratio: 4/5" data-slot="treatment/orthodontics/ortho-case-child" data-slot-alt=""><span class="t-slot__ph" aria-hidden="true">ortho-case-child · 1080×1350</span></div><span class="t-fold__no" aria-hidden="true">07</span><span class="t-fold__ill">이미지는 이해를 돕기 위한 예시입니다</span></div>
-                  <div class="t-fold__body" aria-hidden="true"><div class="t-fold__inner">
-                    <span class="t-fold__num">07</span>
-                    <h3 class="t-fold__title">성장기 아이의 치아·턱 발달이 걱정되는 경우<span class="t-fold__sub">어린이 교정</span></h3>
-                    <p class="t-fold__desc">어린이 교정은 성장 과정에서 생길 수 있는 치아와 턱의 문제가 심해지지 않도록 미리 살펴보고, 기능과 모양을 함께 개선할 수 있도록 돕는 치료입니다.<br>성장 단계에 따라 필요한 치료와 시기가 달라지므로, 검사를 통해 지금 치료가 필요한지부터 평가합니다.</p>
-                    <p class="t-fold__fits-title">이런 분이라면 상담해 보세요</p>
-                    <ul class="t-fold__fits"><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>영구치가 나면서 배열이 고르지 않은 경우</span></li><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>아래턱이 앞으로 나오거나 뒤로 들어가 보이는 경우</span></li><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>입으로 숨 쉬거나 손가락을 빠는 습관이 있는 경우</span></li><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>교정을 언제 시작해야 하는지 궁금한 경우</span></li></ul>
+                    <a class="t-gal__cases" href="../community/cases.html?category=ortho-partial">부분·틈새교정 치료사례 보기 →</a>
+                  </div>
+                </div></div>
+                <div class="swiper-slide t-gal__slide" role="tabpanel" id="t-case-panel-7" aria-labelledby="t-case-tab-7"><div class="t-gal__card">
+                  <div class="t-gal__media"><div class="t-slot" style="aspect-ratio: 4/3" data-slot="treatment/orthodontics/ortho-case-child" data-slot-alt=""><span class="t-slot__ph" aria-hidden="true">ortho-case-child · 1200×900</span></div><span class="t-gal__ill">이미지는 이해를 돕기 위한 예시입니다</span></div>
+                  <div class="t-gal__body">
+                    <span class="t-gal__num">07</span>
+                    <h3 class="t-gal__title">성장기 아이의 치아·턱 발달이 걱정되는 경우<span class="t-gal__sub">어린이 교정</span></h3>
+                    <p class="t-gal__desc">어린이 교정은 성장 과정에서 생길 수 있는 치아와 턱의 문제가 심해지지 않도록 미리 살펴보고, 기능과 모양을 함께 개선할 수 있도록 돕는 치료입니다.<br>성장 단계에 따라 필요한 치료와 시기가 달라지므로, 검사를 통해 지금 치료가 필요한지부터 평가합니다.</p>
+                    <p class="t-gal__fits-title">이런 분이라면 상담해 보세요</p>
+                    <ul class="t-gal__fits"><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>영구치가 나면서 배열이 고르지 않은 경우</span></li><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>아래턱이 앞으로 나오거나 뒤로 들어가 보이는 경우</span></li><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>입으로 숨 쉬거나 손가락을 빠는 습관이 있는 경우</span></li><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>교정을 언제 시작해야 하는지 궁금한 경우</span></li></ul>
                     
-                    <a class="t-fold__cases" href="../community/cases.html?category=ortho-child">어린이 교정 치료사례 보기 →</a>
-                  </div></div>
+                    <a class="t-gal__cases" href="../community/cases.html?category=ortho-child">어린이 교정 치료사례 보기 →</a>
+                  </div>
+                </div></div>
                 </div>
               </div>
-            </div>
-            <div class="t-fold__tabs" role="tablist" aria-label="상담해 볼 경우 선택">
-              <button type="button" class="t-fold__tab" role="tab" id="t-case-tab-1" aria-controls="t-case-panel-1" aria-selected="true">덧니교정</button>
-              <button type="button" class="t-fold__tab" role="tab" id="t-case-tab-2" aria-controls="t-case-panel-2" aria-selected="false" tabindex="-1">돌출입교정</button>
-              <button type="button" class="t-fold__tab" role="tab" id="t-case-tab-3" aria-controls="t-case-panel-3" aria-selected="false" tabindex="-1">개방교합</button>
-              <button type="button" class="t-fold__tab" role="tab" id="t-case-tab-4" aria-controls="t-case-panel-4" aria-selected="false" tabindex="-1">과개교합</button>
-              <button type="button" class="t-fold__tab" role="tab" id="t-case-tab-5" aria-controls="t-case-panel-5" aria-selected="false" tabindex="-1">반대교합</button>
-              <button type="button" class="t-fold__tab" role="tab" id="t-case-tab-6" aria-controls="t-case-panel-6" aria-selected="false" tabindex="-1">부분·틈새교정</button>
-              <button type="button" class="t-fold__tab" role="tab" id="t-case-tab-7" aria-controls="t-case-panel-7" aria-selected="false" tabindex="-1">어린이 교정</button>
+              <button type="button" class="t-gal__arrow t-gal__arrow--prev" data-t-gal-prev aria-label="이전 항목"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></button>
+              <button type="button" class="t-gal__arrow t-gal__arrow--next" data-t-gal-next aria-label="다음 항목"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg></button>
             </div>
           </div>
         </section>
@@ -411,7 +405,6 @@
         <!-- 8. 하단 고지 (원고 공통 문구) — 의료진 검수일은 값이 있을 때만 -->
         <div class="t-notice">
           <p>치료 방법과 기간, 결과는 개인의 구강 상태에 따라 다를 수 있으며 부작용이 발생할 수 있습니다. 자세한 내용은 진료 시 담당 의료진과 상담해 주세요.</p>
-        </div>
         </div>
       </div>
     </div>

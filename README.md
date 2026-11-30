@@ -113,24 +113,23 @@ docs/                      배포·인수인계 문서
 | 버튼·탭·입력칸 모서리 | `assets/css/variables.css` 의 `--radius-btn` (지금 4px) — 한 곳만 바꾸면 전체 적용 |
 | 서브 본문 제목 아래 부제 (진료과목) | 각 진료과목 페이지 `.sub-head__desc` |
 | 메뉴 | `components/header.html` (데스크톱·모바일 두 군데) |
-| 서브페이지 왼쪽 하위 메뉴(LNB) 행·타이틀 블록(대메뉴 이름·영문) | 각 서브페이지 `<aside class="lnb">` (같은 메뉴 묶음 페이지 모두) · 스타일 `common.css` '서브 LNB' |
+| 서브페이지 가로 탭 줄(제목 아래 같은 묶음 메뉴 — 2026-11-30 왼쪽 사이드 메뉴 대신) · 단일 폭 컨테이너(최대 1200px) | 각 서브페이지 `<nav class="sub-tabs">` (같은 메뉴 묶음 페이지 모두 · 진료과목은 `scripts/content/build-treatments.js`) · 스타일 `common.css` '서브 레이아웃' |
 | 서브 배너 문구(영문 라벨·슬로건) · 본문 맨 위 경로·페이지 제목 | 각 서브페이지 `.sub-visual` (대메뉴 묶음마다 같은 문구) · `.sub-head` |
 | 서브 배너 사진 (공통 1장 + 병원소개·의료진 소개 예외) | `assets/images/banner-sub.jpg` 를 같은 이름으로 교체 (지정: `sub.css` `.sub-visual__bg`) · 어두운 막·위쪽 그라데이션도 한 값 · **병원소개** `assets/images/banner-clinic.jpg` · **의료진 소개** `banner-doctors.jpg` 만 예외 (`sub.css` `.sub-visual__bg--clinic` · `--doctors`) |
-| 서브 배너 높이 (PC 화면 높이 60%·520~680px, 모바일 45%·최소 320px) | `common.css` '.has-lnb .sub-visual' (모바일은 768px 이하 반응형 쪽) |
-| 서브페이지 시작 위치 (같은 대메뉴 안 이동 = 본문부터, 그 밖 = 배너 맨 위부터) | `assets/js/lnb-jump.js` (맨 위 설명에 규칙 정리) |
+| 서브 배너 높이 (PC 화면 높이 60%·520~680px, 모바일 45%·최소 320px) | `common.css` '.has-subnav .sub-visual' (모바일은 768px 이하 반응형 쪽) |
+| 서브페이지 시작 위치 (같은 대메뉴 안 이동 = 본문부터, 그 밖 = 배너 맨 위부터) | `assets/js/subnav-jump.js` (맨 위 설명에 규칙 정리) |
 | FAQ·공지 (시안) | `assets/data/*.json` |
 | 비급여 진료비용 금액·항목·기준일 | **`assets/data/fee.json` 만** — 한 줄 = 항목 하나 `{ code, name, category, unit, amountText, amount, min, max, note }`. 금액은 `amountText`(화면 표기, 예 `"150,000"`)와 `amount`(숫자 150000)를 같이 고치고, 범위 금액은 `min`·`max` 숫자(`amountText` 는 비움), 금액 없음은 `""`·`null`. 화면·인쇄에서 뺄 행은 지우지 말고 `"hidden": true` (지금 내부 관리용 7행). 기준일은 맨 위 `baseDate`(`2025-02`)·`baseDateLabel`(`2025년 2월`). 분류 칩 순서 = `categories` (새 상세구분을 쓰면 여기에도 추가). 화면 `fee.html` · `pages.js` `renderFeePage` · 스타일 `sub.css` '비급여 진료비용' |
 | 상담문의 폼 칸·검사(비밀번호 4자리·내용 5자·링크 막기) | 각 폼 HTML (`faq/contact-write.html` · `treatment/*.html` 빠른상담 · `index.html` 빠른 상담문의) + `common.js` `inquiryForm` |
-| 상담문의 목록(15개·지점 칩·모바일 카드형·내 문의) · 비밀번호 팝업 — 연결: 메뉴·LNB 상담문의 = 목록, 퀵메뉴·하단 바·FAQ 하단 상담문의 = 작성 | `assets/js/inquiry.js` · 스타일 `common.css` '상담 현황' · 팝업 `common.js` `UI.dialog` |
+| 상담문의 목록(15개·지점 칩·모바일 카드형·내 문의) · 비밀번호 팝업 — 연결: 메뉴·가로 탭 상담문의 = 목록, 퀵메뉴·하단 바·FAQ 하단 상담문의 = 작성 | `assets/js/inquiry.js` · 스타일 `common.css` '상담 현황' · 팝업 `common.js` `UI.dialog` |
 | 상담 데이터 저장 방식 (지금 더미 → 서버) | `assets/js/api.js` 상담문의 함수 8개 + `docs/API-SPEC.md` |
 | 치료사례 | `assets/data/cases.json` — 지금 0건. 기존 사이트 14건은 이관하지 않음(병원이 게시 동의를 받은 사례만 관리자에서 새로 등록, HOSPITAL-CHECK #20). 시안 미리보기 `?mock=N`, 로그인 상태 `?login=1`(`?login=0` 해제) |
-| 의료진 소개 페이지 사진 크롭(김영우 원장 구도 기준 — 얼굴 크기·정수리 높이 통일) | `assets/js/site-data.js` 각 원장 `staffCrop: { scale, x, y }` (scale = 사진 높이 ÷ 사진 칸 높이, x = 얼굴 가운데 가로 위치, y = 정수리 세로 위치 — 사진 대비 0~1). 메인 의료진 `photoScale`·`photoOffset*` 과 따로. 페이지 가로 배치(위쪽 [LNB | 소개 블록]·원장 목록이 같은 가운데·같은 폭, 최대 1600px, 좌우 여백 같음·퀵메뉴와 32px 이상)는 `pages.js` `setDocRight`(--doc-side) · `common.css` `.page-doctors .sub-layout`·`.doc-list`. 약력은 3개 이하 1열, 4개 이상 2열(왼쪽 열을 위→아래로 먼저, 열 사이 48px — `pages.js` `CAREER_2COL_MIN` · `careerOf`), 행 수로 글자·간격 3단계(`.rows-s`·`.rows-m`·`.rows-l`, `common.css`), 768px 이하 항상 1열 16px |
+| 의료진 소개 페이지 사진 크롭(김영우 원장 구도 기준 — 얼굴 크기·정수리 높이 통일) | `assets/js/site-data.js` 각 원장 `staffCrop: { scale, x, y }` (scale = 사진 높이 ÷ 사진 칸 높이, x = 얼굴 가운데 가로 위치, y = 정수리 세로 위치 — 사진 대비 0~1). 메인 의료진 `photoScale`·`photoOffset*` 과 따로. 페이지 가로 배치(위쪽 묶음·원장 목록이 같은 가운데 단일 폭 최대 1200px)는 `common.css` '서브 레이아웃' `:is(.sub-layout, .doc-list)`. 약력은 3개 이하 1열, 4개 이상 2열(왼쪽 열을 위→아래로 먼저, 열 사이 48px — `pages.js` `CAREER_2COL_MIN` · `careerOf`), 행 수로 글자·간격 3단계(`.rows-s`·`.rows-m`·`.rows-l`, `common.css`), 768px 이하 항상 1열 16px |
 | 의료진 나열 순서 | 의료진 소개 페이지 = `assets/js/site-data.js` 의 `doctorOrder`, 메인 의료진 = `mainDoctorOrder` (따로 관리) |
 | 메인 히어로 슬라이드별 사진 위치·확대·인물 이름표 (PC) | `assets/js/site-data.js` 의 `heroSlides` (`pos` · `scale` · `origin` · `caption {name, role, x, y}`) — `main.js` `initHero` 가 적용. 모바일 사진 위치는 `main.css` 768px 이하 |
 | 의료진 소개 지점 이동 버튼(화면 아래 [창원점 N][마산점 N]) · 지점별 묶음 | `assets/js/pages.js` `renderDoctorsPage` · `initDoctorBranchNav` (원장 수는 site-data.js 에서 자동) · 스타일 `common.css` '의료진 소개 — 소개 블록' · '의료진 소개 — 원장' · '지점 이동 버튼' |
 | 의료진 소개 위 소개 블록(네이비 문구 · 원형 배지 · 하단 바 · 오른쪽 흑백 사진) | `about/doctors.html` `.doc-intro` — 사진은 임시 `tour-masan-04.jpg` (CSS 로 흑백) |
 | 의료진 소개 약력 상자 색 | `variables.css` `--color-doctor-box` (지금 #F3F6FB 아주 옅은 파랑) |
-| 의료진 소개 본문 폭 (이 페이지만 폭 제한 없음 — LNB 오른쪽 ~ 플로팅 퀵메뉴 앞 32px) | `common.css` `.page-doctors .sub-layout` + `pages.js` `renderDoctorsPage` 의 `setDocRight` (퀵메뉴 위치를 재서 `--doc-right`) |
 | 의료진 소개 주요 진료 · 학회·학교 로고 | `assets/js/site-data.js` 각 원장 `focus` · `logos: [{ src, alt }]` (로고 파일은 `assets/images/`, 이름 줄 오른쪽 끝) |
 | 약력 분류(학력·경력·학회 활동 — 메인 팝업 · 의료진 소개 공통) | `assets/js/site-data.js` `SITE.classifyCareer` · `isTraining`(연수·세미나) · `splitSociety` |
 | 커뮤니티 게시판 목록·상세 (분류 칩·정렬·보기 방식·검색·페이지 번호·이전/다음글) | `assets/js/board.js` 맨 위 `BOARDS` (게시판별 분류·기본 보기·검색 대상) · 스타일 `common.css` '게시판 목록' — 한 페이지 12개(카드 4개 16개) |
@@ -143,11 +142,11 @@ docs/                      배포·인수인계 문서
 
 | 색 | 변수 | 쓰는 곳 |
 |---|---|---|
-| 딥 네이비 `#16233F` | `--color-point` (옅은 면 `--color-point-soft`) | **면** — 블록·버튼 배경·선택 행 (LNB 타이틀 블록·현재 행, 주요 버튼, 공지 태그) · 선(메가메뉴 열 위 선, 카드 hover 테두리)<br>**+ 고정된 라벨·번호·아이콘** — 섹션 라벨(NOTICE·STORY 포함), 분류 글자(치과소식 카드·글 보기), 선택 상태 글자(현재 LNB 행), 번호·불릿·화살표(흰 헤더 대메뉴 화살표, 치과소식 넘김 화살표) |
-| 파랑 `#194EBF` | `--color-accent` | **강조 글자** — 타이틀 강조(`.text-point`, 메인 FAQ 타이틀의 'FAQ')<br>**진행 표시** — 페이지 점 현재 막대, 히어로 진행 단계, 치과소식 진행 바, LNB 현재 행 왼쪽 세로 막대<br>**hover·링크·체크** — 헤더 메뉴·LNB hover, 약력 보기 hover, 선택 목록 체크 등 |
+| 딥 네이비 `#16233F` | `--color-point` (옅은 면 `--color-point-soft`) | **면** — 블록·버튼 배경·선택 행 (주요 버튼, 공지 태그, 하단 메뉴 선택바) · 선(메가메뉴 열 위 선, 카드 hover 테두리)<br>**+ 고정된 라벨·번호·아이콘** — 섹션 라벨(NOTICE·STORY 포함), 분류 글자(치과소식 카드·글 보기), 선택 상태 글자(서브 가로 탭 현재 탭), 번호·불릿·화살표(흰 헤더 대메뉴 화살표, 치과소식 넘김 화살표) |
+| 파랑 `#194EBF` | `--color-accent` | **강조 글자** — 타이틀 강조(`.text-point`, 메인 FAQ 타이틀의 'FAQ')<br>**진행 표시** — 페이지 점 현재 막대, 히어로 진행 단계, 치과소식 진행 바, 서브 가로 탭 현재 밑줄<br>**hover·링크·체크** — 헤더 메뉴 hover, 약력 보기 hover, 선택 목록 체크 등 |
 | 창원 핑크 `#FD5B9B` · 마산 주황 `#FE6D33` · 지점 그라데이션 | `--color-changwon` · `--color-masan` · `--color-point-gradient(-v)` | **창원·마산 구분용만** — 지점 탭(메인 의료진·병원소개), 지점 카드, 의료진 진료과·지점 태그, 지점 바로가기, 퀵메뉴 지점 버튼, 지점 선택 토글, 선택 목록 지점 점 |
 
-- **클릭해서 고르는 선택 상태(칩·보기 토글·탭·페이지 번호)는 `--color-accent` 면** — 선택 = 파랑 면 + 흰 글자·아이콘, hover = 옅은 파랑 테두리·글자, 눌림 = `--color-accent-hover` (게시판 분류 칩·보기 토글·페이지 번호, FAQ 카테고리). 고정 표시(공지 태그, LNB 타이틀 블록·현재 행)는 네이비 그대로
+- **클릭해서 고르는 선택 상태(칩·보기 토글·탭·페이지 번호)는 `--color-accent` 면** — 선택 = 파랑 면 + 흰 글자·아이콘, hover = 옅은 파랑 테두리·글자, 눌림 = `--color-accent-hover` (게시판 분류 칩·보기 토글·페이지 번호, FAQ 카테고리). 고정 표시(공지 태그, 서브 가로 탭 현재 글자)는 네이비 그대로
 - **예외: 플로팅 퀵메뉴 상담문의 버튼은 `--color-accent` 면 사용** — 파랑 면·테두리 + 흰 아이콘·글자, hover `--color-accent-hover` (페이지 점 현재 막대와 같은 파랑으로 맞춤, `common.css` `.quick__sns-btn--consult`)
 - 사이트 강조는 중립색인 파랑으로 통일 — 지점 색을 강조에 쓰면 한 지점에 치우쳐 보인다
 - 어두운 배경 위에서는 네이비·파랑 대신 흰색(+밑줄) — 예: 히어로 '49만원'

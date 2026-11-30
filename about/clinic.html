@@ -27,22 +27,12 @@
   <script src="../assets/js/common.js" defer></script>
   <script src="../assets/js/pages.js" defer></script>
 </head>
-<body class="is-sub has-lnb no-hero" data-page="clinic"> <!-- no-hero: 상단 배너 없음 → 처음부터 흰 헤더, 본문은 헤더 아래 56px (common.css) -->
+<body class="is-sub has-subnav no-hero" data-page="clinic"> <!-- no-hero: 상단 배너 없음 → 처음부터 흰 헤더, 본문은 헤더 아래 56px (common.css) -->
   <div data-include="header"></div>
 
   <main id="main">
-    <!-- 서브 레이아웃: 왼쪽 LNB(하위 메뉴) + 오른쪽 본문 — 1024px 이하는 본문 위 가로 탭 (common.css '서브 LNB') -->
+    <!-- 서브 레이아웃: 가운데 단일 폭(최대 1200px) — 경로 · 제목 · 설명 → 같은 묶음 가로 탭(.sub-tabs) → 본문 (common.css '서브 레이아웃') -->
     <div class="sub-layout container">
-      <aside class="lnb">
-        <nav class="lnb__nav" aria-label="화이트e치과 하위 메뉴">
-          <div class="lnb__head"><p class="lnb__title">화이트e치과</p><p class="lnb__en">ABOUT</p></div>
-          <ul class="lnb__list">
-            <li><a href="intro.html">치과소개</a></li>
-            <li><a href="doctors.html">의료진 소개</a></li>
-            <li><a href="clinic.html" aria-current="page">병원 오시는길</a></li>
-          </ul>
-        </nav>
-      </aside>
       <div class="sub-body">
         <div class="sub-head">
           <ol class="breadcrumb" aria-label="현재 위치">
@@ -52,6 +42,13 @@
           </ol>
           <h1 class="sub-head__title">병원 오시는길</h1>
         </div>
+        <nav class="sub-tabs" aria-label="화이트e치과 하위 메뉴" data-group="화이트e치과">
+          <ul class="sub-tabs__list">
+            <li><a href="intro.html">치과소개</a></li>
+            <li><a href="doctors.html">의료진 소개</a></li>
+            <li><a href="clinic.html" aria-current="page">병원 오시는길</a></li>
+          </ul>
+        </nav>
 
     <!-- 병원소개 = 예전 '병원 둘러보기'(about/tour.html) + '오시는길'(about/location.html) — 두 주소는 이 페이지로 자동 이동
          지점 탭: 선택한 지점 내용만 표시, 주소 #changwon / #masan 으로 바로 열 수 있다 (pages.js renderClinic)

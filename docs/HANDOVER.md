@@ -86,6 +86,7 @@
 | 아이콘 (인라인 SVG) | 메뉴·진료 아이콘·SNS | 이 프로젝트에서 직접 그림 | — |
 | uiverse.io — [elijahgummer/bright-chicken-11](https://uiverse.io/elijahgummer/bright-chicken-11) | 오른쪽 플로팅 퀵메뉴 [인스타그램][블로그] 버튼 hover 효과(빛 지나가기·바깥 링) — Tailwind 를 순수 CSS 로 바꿔 `assets/css/common.css` 퀵메뉴 부분에 적용 | MIT License (상업 사용·수정 가능, 저작권·라이선스 고지 유지) | 없음 |
 | uiverse.io — [doniaskima/nervous-wombat-2](https://uiverse.io/doniaskima/nervous-wombat-2) | 하단 지점 바로가기 바(창원점·마산점 칸) hover 줄무늬 채우기 — 지점 색 4칸 줄무늬가 위·아래에서 맞물림, mix-blend-mode 제외하고 순수 CSS 로 `assets/css/common.css` 에 적용 | MIT License (상업 사용·수정 가능, 저작권·라이선스 고지 유지) | 없음 |
+| [Swiper](https://swiperjs.com) **14.5.0** (2026-11-27 배포, npm `swiper@14.5.0`) — 저장소에 직접 보관 `assets/vendor/swiper/` (`swiper-bundle.min.js` · `swiper-bundle.min.css` · `LICENSE`, 파일은 손대지 않음) | 진료과목 '이런 경우에도 상담해 보세요' 가로형 카드 갤러리(임플란트·치아교정·심미치료·일반진료) — 'Pagination progress' 방식(진행 막대 + 좌우 화살표 · 키보드 · a11y). 갤러리가 있는 페이지만 불러옴(`build-treatments.js` 가 head 에 넣음). 설정: `pages.js` `initTreatmentGallery`, 모양: `sub.css` '.t-gal' | MIT License (상업 사용·수정 가능, `LICENSE` 파일 함께 보관) | 없음 |
 
 ## 이미지 출처 (작업하며 계속 기록)
 
@@ -224,3 +225,8 @@
 - 커밋 전 개인 계정 이름·개인 이메일이 코드에 들어가지 않았는지 검색
 - 메인 의료진 순서(`site-data.js` `mainDoctorOrder`)와 의료진 소개 페이지 순서(`doctorOrder`)는 **따로 관리**한다 (2026-11-10 — 의료진 소개는 대표원장 → 김영우 → …, 메인은 대표원장 가운데 배치)
 - 진료과목 페이지 '지점 안내'(원고 '진료 연결')에는 **담당 의료진을 표시하지 않는다** — 의료진 변동 가능성 때문(2026-11-10). 원고의 관련 진료과(`treatments.json` `specialties`)는 데이터로만 남겨 두고 화면에서는 쓰지 않음. 지도·전화하기 버튼도 뺐다(전화는 하단 바·퀵메뉴·카드 안 전화번호 링크로)
+- **서브페이지 레이아웃(2026-11-30): 사이드 메뉴 없이 가운데 단일 폭(최대 1200px) + 제목 아래 가로 탭** — 진료과목·의료진 소개·병원 오시는길·커뮤니티(목록·상세)·FAQ·상담문의(목록·작성) 모두 같은 틀. 치과소개(`about/intro.html`)는 풀스크린이라 제외
+  - 구조: `.sub-layout`(컨테이너) > `.sub-body` > [`.sub-head` 경로 · 제목 52px · 설명 18px(왼쪽 정렬)] → [`.sub-tabs` 같은 묶음 가로 탭(가운데)] → 본문 섹션. 모든 섹션이 이 한 컨테이너 안(페이지별로 화면 가운데로 옮기거나 폭을 따로 계산하지 않음)
+  - 컨테이너 좌우 여백 40px(768px 이하 20px). PC 에서 플로팅 퀵메뉴에 글이 가리지 않게, 화면이 좁으면(1280px 근처) 여백이 퀵메뉴 폭만큼 늘어남(왼쪽 = 오른쪽)
+  - 가로 탭은 HTML 에 직접 쓴다(진료과목은 `build-treatments.js` 가 만듦). 탭 줄이 화면 위로 사라지면 하단 메뉴 선택바(`.subnav-bar`, common.js `initSubnavBar`)가 나타남
+  - 왼쪽 사이드 메뉴(`.lnb`)를 다시 만들지 않는다 — 넓은 화면에서 본문 폭을 줄이고, 진료 페이지 위·아래 영역 폭이 달라지는 문제가 있었음
