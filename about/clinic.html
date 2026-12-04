@@ -55,7 +55,7 @@
          숨긴 지점도 화면 밖에서 같은 너비로 그려 두어 카카오맵이 처음부터 제 크기로 그려진다(탭 전환 시 깨지지 않게) -->
     <section class="sec">
       <div class="container">
-        <div class="branch-tabs" role="tablist" aria-label="지점 선택">
+        <div class="branch-tabs" role="tablist" aria-label="지점 선택" data-reveal="fade-up">
           <button type="button" role="tab" id="clinic-tab-changwon" aria-selected="true" aria-controls="panel-changwon" data-branch="changwon">창원점</button>
           <button type="button" role="tab" id="clinic-tab-masan" aria-selected="false" aria-controls="panel-masan" data-branch="masan" tabindex="-1">마산점</button>
         </div>
@@ -63,18 +63,18 @@
         <div class="clinic-panels">
         <!-- ===================== 창원점 ===================== -->
         <section class="clinic-panel loc--changwon" id="panel-changwon" role="tabpanel" aria-labelledby="clinic-tab-changwon" data-branch="changwon">
-          <header class="clinic-panel__head">
+          <header class="clinic-panel__head" data-reveal="fade-up" data-reveal-delay="200">
             <h2 class="loc__head"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 21s7-6.2 7-11.5A7 7 0 005 9.5C5 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>화이트e치과 <em>창원점</em></h2>
           </header>
 
           <section class="clinic-block" aria-labelledby="tour-title-changwon">
-            <h3 class="clinic-block__title" id="tour-title-changwon">내부 둘러보기</h3>
-            <div class="gallery" data-tour-gallery="changwon"></div>
+            <h3 class="clinic-block__title" id="tour-title-changwon" data-reveal="fade-up">내부 둘러보기</h3>
+            <div class="gallery" data-tour-gallery="changwon" data-reveal="fade-up" data-reveal-delay="200"></div>
           </section>
 
           <section class="clinic-block" aria-labelledby="loc-title-changwon">
-            <h3 class="clinic-block__title" id="loc-title-changwon">오시는길</h3>
-            <div class="loc__body">
+            <h3 class="clinic-block__title" id="loc-title-changwon" data-reveal="fade-up">오시는길</h3>
+            <div class="loc__body" data-reveal="fade-up" data-reveal-delay="200">
               <div class="loc__map">
                 <!-- ▼▼▼ [창원점] 카카오맵 '지도 퍼가기' 코드를 이 줄 아래에 붙여넣으세요 ▼▼▼
                      카카오맵 → 창원점 검색 → 공유 → 지도 퍼가기 → '소스 생성하기' → HTML 코드 복사
@@ -100,25 +100,25 @@
           </section>
 
           <section class="clinic-block" aria-labelledby="traffic-title-changwon">
-            <h3 class="clinic-block__title" id="traffic-title-changwon">교통·주차 안내</h3>
-            <div data-loc-transit="changwon"></div>
+            <h3 class="clinic-block__title" id="traffic-title-changwon" data-reveal="fade-up">교통·주차 안내</h3>
+            <div data-loc-transit="changwon" data-reveal="fade-up" data-reveal-delay="200"></div>
           </section>
         </section>
 
         <!-- ===================== 마산점 ===================== -->
         <section class="clinic-panel loc--masan" id="panel-masan" role="tabpanel" aria-labelledby="clinic-tab-masan" data-branch="masan">
-          <header class="clinic-panel__head">
+          <header class="clinic-panel__head" data-reveal="fade-up" data-reveal-delay="200">
             <h2 class="loc__head"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 21s7-6.2 7-11.5A7 7 0 005 9.5C5 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>화이트e치과 <em>마산점</em></h2>
           </header>
 
           <section class="clinic-block" aria-labelledby="tour-title-masan">
-            <h3 class="clinic-block__title" id="tour-title-masan">내부 둘러보기</h3>
-            <div class="gallery" data-tour-gallery="masan"></div>
+            <h3 class="clinic-block__title" id="tour-title-masan" data-reveal="fade-up">내부 둘러보기</h3>
+            <div class="gallery" data-tour-gallery="masan" data-reveal="fade-up" data-reveal-delay="200"></div>
           </section>
 
           <section class="clinic-block" aria-labelledby="loc-title-masan">
-            <h3 class="clinic-block__title" id="loc-title-masan">오시는길</h3>
-            <div class="loc__body">
+            <h3 class="clinic-block__title" id="loc-title-masan" data-reveal="fade-up">오시는길</h3>
+            <div class="loc__body" data-reveal="fade-up" data-reveal-delay="200">
               <div class="loc__map">
                 <!-- ▼▼▼ [마산점] 카카오맵 '지도 퍼가기' 코드를 이 줄 아래에 붙여넣으세요 ▼▼▼
                      카카오맵 → 마산점 검색 → 공유 → 지도 퍼가기 → '소스 생성하기' → HTML 코드 복사
@@ -144,8 +144,8 @@
           </section>
 
           <section class="clinic-block" aria-labelledby="traffic-title-masan">
-            <h3 class="clinic-block__title" id="traffic-title-masan">교통·주차 안내</h3>
-            <div data-loc-transit="masan"></div>
+            <h3 class="clinic-block__title" id="traffic-title-masan" data-reveal="fade-up">교통·주차 안내</h3>
+            <div data-loc-transit="masan" data-reveal="fade-up" data-reveal-delay="200"></div>
           </section>
         </section>
         </div>

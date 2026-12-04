@@ -104,6 +104,25 @@
     return { post: rows[i], html, prev: rows[i + 1] || null, next: rows[i - 1] || null };
   }
 
+  /** 치과 활동 — assets/data/activities.json (2026-12-04) — 화면: community/activities.html(목록 + 사진 크게 보기), 치과소개 OUR COMMUNITY(대표 3개)
+      [{ id, title, date(선택), summary(선택), points[](선택 — 설명 아래 활동 목록), images[](1장 이상), featured, order }] order 오름차순. featured: true = 대표만, limit = 그 개수만
+      images = assets/images/ 기준 파일 이름(확장자 없이 — activities/activity-{원본번호}-{순서}, webp) 또는 전체 URL. 사진이 0장인 활동은 뺀다
+      기본 = 실제 활동만(2026-12-04 병원 자료 8개 — '_dummy' 는 뺌, 0건이면 화면 빈 상태). 시안 미리보기 ?mock=N = 예시 활동 N개('활동 1'… 회색 자리표시 사진)
+      TODO(서버): 활동 목록 order 순 (docs/API-SPEC.md '치과 활동') */
+  async function getActivities({ featured, limit } = {}) {
+    const all = (await fetchJson('activities')) || [];
+    const n = mockCount('mock');
+    const dummies = all.filter((r) => r._dummy);
+    const src = n === null ? all.filter((r) => !r._dummy)
+      : Array.from({ length: n }, (_, i) => dummies[i] ? { ...dummies[i] } : { id: String(i + 1), title: `활동 ${i + 1}`, date: '', summary: '', images: [`community-activity-${i + 1}-1`], featured: false, order: i + 1, _dummy: true });
+    let rows = src
+      .map((r) => ({ ...r, images: (r.images || []).filter(Boolean), featured: !!r.featured }))
+      .filter((r) => r.images.length)
+      .sort((a, b) => (Number(a.order) || 1e9) - (Number(b.order) || 1e9));
+    if (featured) rows = rows.filter((r) => r.featured);
+    return limit ? rows.slice(0, limit) : rows;
+  }
+
   /** 치료사례 — assets/data/cases.json (지금 0건)
       기존 사이트 '시술 전후' 14건은 이관하지 않음 — 병원이 환자 게시 동의를 받은 사례만 관리자에서 새로 등록 (2026-11-10, HOSPITAL-CHECK #20)
       [{ id, no, title, categories[], category, date, branch, beforeImage, afterImage, period, extraction, consentChecked, body }] 최신순
@@ -478,7 +497,7 @@
   }
 
   window.API = {
-    getNotices, getNotice, getNews, getNewsPost, mockQuery, getCases, getCase, CASE_CATEGORIES, adminListCases, getFaqs, getFees,
+    getNotices, getNotice, getNews, getNewsPost, mockQuery, getActivities, getCases, getCase, CASE_CATEGORIES, adminListCases, getFaqs, getFees,
     listInquiries, getInquiry, createInquiry, isDeliveryReady, adminListInquiries, adminGetInquiry, answerInquiry, updateInquiryStatus, deleteInquiry,
     isLoggedIn, getCurrentUser, isAdmin, signInWithKakao, signOut,
   };

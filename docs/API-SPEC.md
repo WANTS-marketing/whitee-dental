@@ -345,6 +345,27 @@ api.js 안에서 HTTP 상태 코드를 위 오류 코드로 바꿔 주면 됩니
 - 치료 전·후 사진은 환자 동의서가 있는 사진만 (의료광고 심의 기준도 확인). 기존 홈페이지 교정 상세의 전후 사진 14쌍은 저장소 밖 `자료/기존상세/orthodontics/before-after/` 보관 — 동의된 것만 등록(HOSPITAL-CHECK #18)
 - 예전 데이터 필드(`originalTitle` · `afterBlur` · `afterOriginal` · `images` · `legacy`)는 쓰지 않는다 — 기존 14건 이관을 취소하면서 데이터와 가져오기 스크립트를 삭제(2026-11-10)
 
+### 4-3-1. 치과 활동 — `getActivities({ featured, limit })` (2026-12-04)
+
+- 데이터: `assets/data/activities.json`(2026-12-04 병원 자료 8개 — 자료/지역공헌/whitee-activities.zip, 대표 3개) · 화면: `community/activities.html`(사진 카드 목록 + 사진 크게 보기), 치과소개 `about/intro.html` OUR COMMUNITY(대표 3개 + 활동 더보기), 관리자 '치과 활동' 탭
+- 반환: 배열 — `order` 오름차순. `featured: true` 를 주면 대표만, `limit` 이 있으면 그 개수만(치과소개 = `{ featured: true, limit: 3 }`). 사진이 0장인 활동은 빠짐
+
+| 필드 | 타입 | 필수 | 설명 |
+|---|---|---|---|
+| `id` | string | 필수 | 활동 id |
+| `title` | string | 필수 | 활동명 |
+| `date` | 날짜(`YYYY-MM-DD`) | 선택 | 활동 날짜 — 없으면 화면에 표시 안 함 |
+| `summary` | string | 선택 | 설명 — 없으면 표시 안 함 |
+| `points` | string[] | 선택 | 설명 아래 활동 목록(예: 온가족실버연합회 3줄) — 없으면 표시 안 함 |
+| `images` | string[] | 필수(1장 이상) | 사진. 첫 장 = 카드 사진. 지금은 `assets/images/` 기준 파일 이름(확장자 없이 `activities/activity-02-1`, webp). 카드는 4:3 가운데 기준으로 잘라 보이고 크게 보기는 원본 비율 — 서버는 전체 URL 을 주면 됨 |
+| `featured` | boolean | 필수 | 대표 활동(치과소개에 순서대로 앞 3개) |
+| `order` | number | 필수 | 표시 순서(작을수록 앞) — 관리자 목록 ↑↓ 로 바꿈 |
+
+- **공지사항과 같은 규칙**: 더미(`_dummy`)는 기본 화면에 나오지 않음 → 실제 활동이 0건이면 치과 활동 페이지 빈 상태('등록된 활동이 없습니다.'), 치과소개는 대표 3개가 안 되면 남는 칸에 자리표시 카드('활동명'). **`?mock=N`** = 예시 활동 N개 미리보기('활동 1'… 회색 자리표시 사진, 페이지 번호 확인용) — `community/activities.html?mock=9`, `about/intro.html?mock=9`, `admin/index.html?mock=9`
+- 목록은 한 페이지 12개(넘으면 페이지 번호, 주소 `?page=N`)
+- 관리자(시안): 등록·수정(활동명·날짜·설명·활동 목록·사진 여러 장·대표)·삭제·순서·대표 변경은 화면 안에서만. 서버에서 필요한 것: 목록/등록/수정/삭제, 순서 일괄 저장, 사진 업로드(여러 장), 관리자 권한 확인
+- 사람이 나오는 사진은 게시 동의 확인 후 등록
+
 ### 4-4. FAQ — `getFaqs({ featured })`
 
 - 더미: `assets/data/faq.json` · 화면: 메인 FAQ 5개(`featured`), `faq/index.html`

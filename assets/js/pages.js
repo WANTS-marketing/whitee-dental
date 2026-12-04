@@ -18,6 +18,7 @@ document.addEventListener('DOMContentLoaded', () => {
     fee: renderFeePage,
     contact: () => window.InquiryBoard?.init(), // 상담문의 목록 (inquiry.js)
     intro: renderIntroPage, // 치과소개 브랜드 페이지 (2026-11-10)
+    activities: renderActivitiesPage, // 커뮤니티 > 치과 활동 (2026-12-04)
   }[page];
   run?.();
   document.querySelectorAll('[data-inquiry-form]').forEach((f) => window.UI.inquiryForm(f)); // common.js
@@ -55,6 +56,138 @@ function fillSlots(scope = document) {
     el.appendChild(img);
     el.classList.add('is-loaded');
   });
+}
+
+/* ---------- 치과 활동 카드 + 사진 크게 보기 (2026-12-04) — community/activities.html 목록 · 치과소개 OUR COMMUNITY 대표 3개 공용 ----------
+   데이터 = API.getActivities (api.js). 카드 = 사진 4:3(첫 장, 세로 사진은 가운데 기준으로 잘라 보임) + 활동명 + 날짜·설명·활동 목록(points — 있을 때만). 크게 보기는 원본 비율 그대로. 스타일 sub.css '.act-*'
+   카드를 누르면 그 활동의 사진들을 크게 보기: 좌우 버튼·키보드 ←→·밀기로 넘김, 활동명·설명·몇 번째 사진, Esc·바깥 클릭·닫기 버튼으로 닫고 누른 카드로 포커스 복귀
+   사진 = 파일 이름(확장자 없음 → assets/images/ 에서 webp·jpg·png 순서로 찾고 없으면 회색 자리표시) 또는 전체 URL */
+const ACT_SIZE = '1200×900';
+const actIsUrl = (s) => /^(https?:|data:|blob:|\/)/.test(s) || /\.(jpe?g|png|webp|gif|avif)$/i.test(s);
+const actUrl = (s) => (/^(https?:|data:|blob:|\/)/.test(s) ? s : `${document.documentElement.dataset.root || '.'}/assets/images/${s}`);
+const actDate = (iso) => { if (!iso) return ''; const d = new Date(iso); if (Number.isNaN(d.getTime())) return ''; const p = (n) => String(n).padStart(2, '0'); return `${d.getFullYear()}.${p(d.getMonth() + 1)}.${p(d.getDate())}`; };
+function activityCard(a, i) {
+  const { esc } = window.UI;
+  const src = a.images[0];
+  const photo = actIsUrl(src)
+    ? `<span class="act-card__photo t-slot is-loaded"><img src="${esc(actUrl(src))}" alt="" loading="lazy" decoding="async"></span>`
+    : `<span class="act-card__photo t-slot" data-slot="${esc(src)}"><span class="t-slot__ph" aria-hidden="true">${esc(src)} · ${ACT_SIZE}</span></span>`;
+  const date = actDate(a.date);
+  return `<li class="act-card">
+    <button type="button" class="act-card__btn" data-act="${i}" aria-haspopup="dialog" aria-label="${esc(a.title)} — 사진 ${a.images.length}장 크게 보기">
+      ${photo}
+      <span class="act-card__body">
+        <span class="act-card__title">${esc(a.title)}</span>
+        ${date ? `<span class="act-card__meta"><time datetime="${esc(a.date)}">${date}</time></span>` : ''}
+        ${a.summary ? `<span class="act-card__meta">${esc(a.summary)}</span>` : ''}
+        ${a.points?.length ? `<span class="act-card__points">${a.points.map((t) => `<span class="act-card__point">${esc(t)}</span>`).join('')}</span>` : ''}
+      </span>
+    </button>
+  </li>`;
+}
+/** list 를 카드 목록(ul)으로 그려 넣고 카드 클릭 → 사진 크게 보기 연결 */
+function mountActivityCards(ul, list) {
+  ul.innerHTML = list.map(activityCard).join('');
+  fillSlots(ul);
+  ul.onclick = (e) => { const b = e.target.closest('[data-act]'); if (b) openActivityViewer(list[Number(b.dataset.act)], b); };
+}
+let actViewer = null;
+function openActivityViewer(act, opener) {
+  const { esc } = window.UI;
+  if (!actViewer) {
+    const box = document.createElement('div');
+    box.className = 'lightbox act-lb';
+    box.setAttribute('role', 'dialog');
+    box.setAttribute('aria-modal', 'true');
+    box.tabIndex = -1;
+    box.innerHTML = `
+      <figure class="lightbox__figure act-lb__figure"><div class="act-lb__frame"><div class="act-lb__media"></div>
+        <button type="button" class="lightbox__btn lightbox__prev" aria-label="이전 사진"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 5l-7 7 7 7"/></svg></button>
+        <button type="button" class="lightbox__btn lightbox__next" aria-label="다음 사진"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 5l7 7-7 7"/></svg></button></div>
+        <figcaption class="act-lb__cap"><strong class="act-lb__title"></strong><span class="act-lb__sum"></span><span class="act-lb__points"></span><span class="act-lb__count" aria-live="polite"></span></figcaption></figure>
+      <button type="button" class="lightbox__btn lightbox__close" aria-label="닫기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 5l14 14M19 5L5 19"/></svg></button>`;
+    document.body.appendChild(box);
+    const v = { box, act: null, k: 0, opener: null, token: 0 };
+    const media = box.querySelector('.act-lb__media');
+    v.show = async (k) => {
+      const imgs = v.act.images;
+      v.k = (k + imgs.length) % imgs.length;
+      const name = imgs[v.k];
+      const t = ++v.token;
+      box.querySelector('.act-lb__count').textContent = imgs.length > 1 ? `${v.k + 1} / ${imgs.length}` : '';
+      const src = actIsUrl(name) ? actUrl(name) : await findSlotImage(name);
+      if (t !== v.token) return; // 그 사이 다른 사진으로 넘김
+      media.innerHTML = src
+        ? `<img class="lightbox__img" src="${esc(src)}" alt="${esc(`${v.act.title} 사진 ${v.k + 1}`)}">`
+        : `<div class="act-lb__ph" role="img" aria-label="${esc(`${v.act.title} 사진 ${v.k + 1} (준비 중)`)}">${esc(name)} · ${ACT_SIZE}</div>`;
+    };
+    v.close = () => {
+      box.classList.remove('is-open');
+      document.body.classList.remove('is-locked');
+      v.opener?.focus({ preventScroll: true });
+    };
+    box.querySelector('.lightbox__close').addEventListener('click', v.close);
+    box.querySelector('.lightbox__prev').addEventListener('click', () => v.show(v.k - 1));
+    box.querySelector('.lightbox__next').addEventListener('click', () => v.show(v.k + 1));
+    box.addEventListener('click', (e) => { if (e.target === box || e.target === box.querySelector('.act-lb__figure')) v.close(); });
+    document.addEventListener('keydown', (e) => {
+      if (!box.classList.contains('is-open')) return;
+      if (e.key === 'Escape') v.close();
+      else if (e.key === 'ArrowLeft' && v.act.images.length > 1) v.show(v.k - 1);
+      else if (e.key === 'ArrowRight' && v.act.images.length > 1) v.show(v.k + 1);
+    });
+    // 터치: 좌우로 밀어 넘기기
+    let sx = null;
+    media.addEventListener('pointerdown', (e) => { sx = e.clientX; });
+    media.addEventListener('pointerup', (e) => { if (sx === null) return; const dx = e.clientX - sx; sx = null; if (Math.abs(dx) > 40 && v.act.images.length > 1) v.show(v.k + (dx < 0 ? 1 : -1)); });
+    actViewer = v;
+  }
+  const v = actViewer;
+  v.act = act;
+  v.opener = opener;
+  v.box.setAttribute('aria-label', `${act.title} 사진 크게 보기`);
+  v.box.querySelector('.act-lb__title').textContent = act.title;
+  const sum = [actDate(act.date), act.summary].filter(Boolean).join(' · ');
+  v.box.querySelector('.act-lb__sum').textContent = sum;
+  v.box.querySelector('.act-lb__sum').hidden = !sum;
+  const pts = v.box.querySelector('.act-lb__points');
+  pts.innerHTML = (act.points || []).map((t) => `<span>${esc(t)}</span>`).join('');
+  pts.hidden = !act.points?.length;
+  v.box.classList.toggle('is-single', act.images.length < 2);
+  v.show(0);
+  v.box.classList.add('is-open');
+  document.body.classList.add('is-locked');
+  v.box.focus({ preventScroll: true });
+}
+
+/* 커뮤니티 > 치과 활동 (community/activities.html) — 사진 카드 그리드(데스크톱 3열 · 태블릿 2열 · 모바일 1열), 12개 넘으면 페이지 번호(?page=N), 0건 = 빈 상태 */
+async function renderActivitiesPage() {
+  const box = document.querySelector('[data-activities]');
+  if (!box) return;
+  const PER = 12;
+  let list = [];
+  try { list = await window.API.getActivities(); } catch (err) { console.error(err); }
+  if (!list.length) { box.innerHTML = '<p class="board-list__empty act-empty">등록된 활동이 없습니다.</p>'; return; }
+  box.innerHTML = '<ul class="act-grid" aria-label="치과 활동 목록"></ul><nav class="pager" aria-label="페이지" data-act-pager></nav>';
+  const ul = box.querySelector('.act-grid');
+  const pager = box.querySelector('[data-act-pager]');
+  const pages = Math.ceil(list.length / PER);
+  const draw = (page, scroll) => {
+    page = Math.min(Math.max(1, page), pages);
+    const start = (page - 1) * PER;
+    const slice = list.slice(start, start + PER);
+    mountActivityCards(ul, slice);
+    pager.innerHTML = pages > 1 ? Array.from({ length: pages }, (_, i) => `<button type="button" class="pager__btn${i + 1 === page ? ' is-current' : ''}" data-act-page="${i + 1}"${i + 1 === page ? ' aria-current="page"' : ''}>${i + 1}</button>`).join('') : '';
+    const u = new URL(location.href);
+    if (page > 1) u.searchParams.set('page', page); else u.searchParams.delete('page');
+    history.replaceState(null, '', u);
+    if (scroll) {
+      const headerH = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--header-h')) || 0;
+      window.scrollTo({ top: Math.max(0, box.getBoundingClientRect().top + window.scrollY - headerH - 24) });
+    }
+  };
+  pager.addEventListener('click', (e) => { const b = e.target.closest('[data-act-page]'); if (b) draw(Number(b.dataset.actPage), true); });
+  draw(parseInt(new URLSearchParams(location.search).get('page'), 10) || 1, false);
 }
 
 /* ---------- 진료과목 6개 (treatment/*.html — scripts/content/build-treatments.js 가 만든 정적 HTML) ----------
@@ -288,7 +421,7 @@ function renderDoctorsPage() {
   const rowsClass = (rows) => (rows <= 3 ? 'rows-s' : rows <= 5 ? 'rows-m' : 'rows-l');
   box.innerHTML = groups.map(({ b, docs }) => `
     <section class="doctor-group" id="${b.id}" data-branch="${b.id}" aria-labelledby="doctor-group-${b.id}">
-      <div class="doctor-group__head">
+      <div class="doctor-group__head" data-reveal="fade-up">
         <p class="doctor-group__label" aria-hidden="true">${EN[b.id] || ''}</p>
         <h2 class="doctor-group__title" id="doctor-group-${b.id}"><span class="text-${b.id}">${esc(b.name)}</span> 의료진</h2>
       </div>
@@ -303,7 +436,7 @@ function renderDoctorsPage() {
           const logos = (d.logos || []).filter((l) => l && l.src);
           const car = (d.career || []).length ? careerOf(d) : null;
           return `
-          <article class="doctor-profile ${rowsClass(car ? car.rows : 0)}" id="${b.id}-${S.doctorSlug(d)}" style="${fix}">
+          <article data-reveal="fade-up" class="doctor-profile ${rowsClass(car ? car.rows : 0)}" id="${b.id}-${S.doctorSlug(d)}" style="${fix}">
             <div class="doctor-profile__box">
             <div class="doctor-profile__head">
               <div class="doctor-profile__id">
@@ -320,6 +453,7 @@ function renderDoctorsPage() {
       </div>
     </section>`).join('');
   box.querySelectorAll('.doctor-profile__img').forEach((im) => im.addEventListener('error', () => im.classList.add('is-missing'), { once: true }));
+  window.UI.reveal(box); // 지점 제목·원장 블록 등장 효과(common.js data-reveal — 치과소개와 같은 fade-up)
   /* 가로 배치: 위쪽 묶음(.sub-layout)과 원장 목록(.doc-list)이 같은 가운데 단일 폭(최대 1200px) — CSS 만으로(common.css '서브 레이아웃', 2026-11-30 예전 1600px 폭 계산 삭제)
      약력이 길면 상자는 내용대로 길어지고 사진 칸도 따라 길어지지만, 사진은 크기 고정(--ph0 기준) + 칸 아래 끝에 붙음 — 늘어난 만큼 위가 빈다 (common.css) */
   initDoctorBranchNav(groups);
@@ -797,15 +931,17 @@ function renderFeeOrigin(root, data) {
 
 /* ---------- 치과소개 브랜드 페이지 (about/intro.html, 2026-11-10) ----------
    한 화면씩 넘기기 · 섹션 점은 fullpage.js(메인과 공용, data-fp-section)가 맡고, 여기서는 데이터로 그리는 부분만
-   2 숫자(3칸 — 개원 · 전문의 · 평일 야간진료, 2026-11-30 지점 칸 삭제): 전문의 수 = SITE.doctors 중 보류·퇴사(hidden · status pending/retired) 제외, 평일 마감 = 진료시간 '평일'
+   3 숫자(3칸 — 개원 · 전문의 · 평일 야간진료, 2026-11-30 지점 칸 삭제): 전문의 수 = SITE.doctors 중 보류·퇴사(hidden · status pending/retired) 제외, 평일 마감 = 진료시간 '평일'
      화면에 들어오면 0 → 값으로 올라감(1.2s) — 움직임 줄이기면 바로 값
-   7 병원 둘러보기: SITE.introTour[지점] 사진 이름 목록(assets/images/ 안, 없으면 자리표시) — 탭(지점) + 큰 사진 1장 + 썸네일(누르면 큰 사진 교체)
-   8 디지털 장비: assets/data/treatments.json 치아교정 extras.digital(3D 모르페우스 · 3D CT · 3D 스캐너) — 교정 페이지와 같은 데이터 · 이미지 */
+   5 병원 둘러보기: SITE.tour[지점](병원소개·오시는길과 같은 내부 사진 + 공간 이름, 2026-12-04) — 탭(지점) + 큰 사진 1장 + 썸네일(누르면 큰 사진 교체)
+   6 OUR COMMUNITY: 대표 활동 3개(API.getActivities featured — 치과 활동 페이지와 같은 카드·사진 크게 보기) + 활동 더보기 + 협약 기관 띠 SITE.partners.list(메인과 같음) — 왼쪽 문구 + 한 줄 흐르는 로고
+   7 디지털 장비: assets/data/treatments.json 치아교정 extras.digital(3D 모르페우스 · 3D CT · 3D 스캐너) — 교정 페이지와 같은 데이터 · 이미지
+     (치과소개에서만 3D 스캐너 → 구강카메라, 아래 INTRO_DIGITAL_SWAP) */
 function renderIntroPage() {
   const S = window.SITE;
   const { esc } = window.UI;
   const root = document.documentElement.dataset.root || '.';
-  // 2. 숫자
+  // 3. 숫자
   if (S) {
     const active = (d) => !d.hidden && !['pending', 'retired'].includes(d.status);
     const set = (sel, v) => document.querySelectorAll(sel).forEach((el) => { el.dataset.count = v; });
@@ -818,11 +954,24 @@ function renderIntroPage() {
   const show = (el, v) => { el.textContent = `${v}${el.dataset.suffix || ''}`; };
   counts.forEach((el) => show(el, el.dataset.count));
   // 0 → 값으로 올라가는 효과 = 공통 함수(common.js UI.countOnView — 메인 협약 기관 숫자와 같음, 2400ms ease-out, 한 번만, 움직임 줄이기면 바로 값)
-  window.UI.countOnView(document.querySelector('[data-intro-stats]'), 0.4, (k) => counts.forEach((el) => show(el, Math.round(Number(el.dataset.count) * k))));
-  // 7. 병원 둘러보기
+  const statList = document.querySelector('[data-intro-stats]');
+  window.UI.countOnView(statList, 0.4, (k) => counts.forEach((el) => show(el, Math.round(Number(el.dataset.count) * k))), { after: window.UI.revealed(statList) }); // 칸이 차례로 다 나타난 뒤 카운트 시작(common.js data-reveal)
+  // 4. 4가지 약속 — 일반 스크롤(1024px 이하·낮은 화면): 약속 한 칸씩 화면에 들어오면 아래에서 올라오며 등장(sub.css .is-wait → .is-in, 한 번만)
+  //    PC 한 화면 넘기기에서는 섹션 안 단계(fullpage.js)가 보이기를 맡고 이 클래스는 CSS 가 무시. 움직임 줄이기면 효과 없음
+  const prSteps = document.querySelectorAll('.intro-pr__step');
+  if (prSteps.length && 'IntersectionObserver' in window && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    const io = new IntersectionObserver((es) => es.forEach((e) => {
+      if (!e.isIntersecting) return;
+      e.target.classList.replace('is-wait', 'is-in');
+      io.unobserve(e.target);
+    }), { threshold: 0.2 });
+    prSteps.forEach((el) => { el.classList.add('is-wait'); io.observe(el); });
+  }
+  // 5. 병원 둘러보기 — 사진 = 병원소개(오시는길, about/clinic.html) 내부 사진과 같은 데이터 SITE.tour[지점] { file, caption }
+  //    큰 사진은 사진 전체가 보이게(세로 사진은 양옆 여백 — sub.css .intro-tour__main), 썸네일은 칸에 꽉 채움. 큰 사진 아래 공간 이름
   const tabsBox = document.querySelector('[data-intro-tour-tabs]');
   const view = document.querySelector('[data-intro-tour]');
-  const tour = S?.introTour || {};
+  const tour = Object.fromEntries(Object.entries(S?.tour || {}).map(([id, list]) => [id, list.map((x) => ({ name: x.file.replace(/\.[a-z]+$/i, ''), caption: x.caption || '' }))]));
   const B = (S?.branches || []).filter((b) => (tour[b.id] || []).length);
   const slot = (name, ratio, size, alt = '') => `<div class="t-slot" style="aspect-ratio: ${ratio}" data-slot="${esc(name)}" data-slot-alt="${esc(alt)}"><span class="t-slot__ph" aria-hidden="true">${esc(name.split('/').pop())}${size ? ` · ${size}` : ''}</span></div>`; // 자리표시 글자 = 파일 이름만
   if (tabsBox && view && B.length) {
@@ -831,8 +980,10 @@ function renderIntroPage() {
     const draw = () => {
       const list = tour[branch];
       const b = B.find((x) => x.id === branch);
-      view.innerHTML = `<div class="intro-tour__main" role="tabpanel" aria-label="${esc(b.name)} 사진">${slot(list[pick], '3/2', '1500×1000', `${b.name} 내부 사진 ${pick + 1}`)}</div>
-        <div class="intro-tour__thumbs">${list.map((n, i) => `<button type="button" class="intro-tour__thumb" data-tour-pick="${i}" aria-label="${esc(b.name)} 사진 ${i + 1} 크게 보기" aria-current="${i === pick}">${slot(n, '3/2', '')}</button>`).join('')}</div>`;
+      const cur = list[pick];
+      const label = (x, i) => x.caption || `사진 ${i + 1}`;
+      view.innerHTML = `<figure class="intro-tour__main" role="tabpanel" aria-label="${esc(b.name)} 사진">${slot(cur.name, '3/2', '', `${b.name} ${label(cur, pick)}`)}${cur.caption ? `<figcaption class="intro-tour__cap">${esc(cur.caption)}</figcaption>` : ''}</figure>
+        <div class="intro-tour__thumbs">${list.map((x, i) => `<button type="button" class="intro-tour__thumb" data-tour-pick="${i}" aria-label="${esc(b.name)} ${esc(label(x, i))} 크게 보기" aria-current="${i === pick}">${slot(x.name, '3/2', '')}</button>`).join('')}</div>`;
       fillSlots(view);
     };
     tabsBox.innerHTML = B.map((b, i) => `<button type="button" class="t-connect__tab" role="tab" aria-selected="${i === 0}" data-tour-branch="${b.id}"><i class="t-connect__dot t-connect__dot--${b.id}" aria-hidden="true"></i>${esc(b.name)}</button>`).join('');
@@ -851,14 +1002,70 @@ function renderIntroPage() {
     });
     draw();
   }
-  // 8. 디지털 장비 (치아교정 3D 디지털 시스템과 같은 데이터)
+  // 6. OUR COMMUNITY 대표 활동 3개 — 치과 활동 데이터(API.getActivities featured, order 순) · 카드·사진 크게 보기는 치과 활동 페이지와 같은 것(activityCard)
+  //    대표 활동이 3개보다 적으면 남는 칸은 자리표시 카드(회색 4:3 + '활동명', 누를 수 없음·화면낭독기 숨김) — 대표 활동이 들어오면 자동으로 바뀜. 시안 미리보기 ?mock=9
+  const cWrap = document.querySelector('[data-intro-community]');
+  if (cWrap) {
+    const ul = cWrap.querySelector('.act-grid');
+    const phCard = '<li class="act-card is-ph" aria-hidden="true"><span class="act-card__btn"><span class="act-card__photo t-slot"></span><span class="act-card__body"><span class="act-card__title">활동명</span></span></span></li>';
+    const draw = (list) => {
+      if (list.length) mountActivityCards(ul, list); else ul.innerHTML = '';
+      ul.insertAdjacentHTML('beforeend', phCard.repeat(Math.max(0, 3 - list.length)));
+    };
+    draw([]);
+    window.API.getActivities({ featured: true, limit: 3 }).then(draw).catch((err) => console.error(err));
+  }
+  // 6. 협약 기관 로고 띠(OUR COMMUNITY 섹션 아래쪽) — 메인과 같은 데이터(SITE.partners.list). 한 줄 흐르는 띠: 같은 묶음 2번 이어 붙여 왼쪽으로 계속 흐름(두 번째는 화면낭독기에서 숨김)
+  //    속도 26px/s, 포인터를 올리면 속도가 0 으로 미끄러지듯 줄고 내리면 다시 올라감. 화면 밖·탭 숨김이면 멈춤. 움직임 줄이기면 흐르지 않고 줄바꿈 목록(sub.css)
+  const pBox = document.querySelector('[data-intro-partners]');
+  const plist = S?.partners?.list || [];
+  if (pBox && plist.length) {
+    const SPEED = 26; // px/s
+    const track = pBox.querySelector('.u421-track');
+    pBox.querySelector('[data-intro-partner-count]').textContent = plist.length;
+    const item = (x) => `<li class="u421-lg${x.logo ? ' has-logo' : ''}">${x.logo ? `<img src="${root}/assets/images/partners/${esc(x.logo)}" alt="${esc(x.name)}" loading="lazy" decoding="async" draggable="false">` : `<span>${esc(x.name)}</span>`}</li>`;
+    const lis = plist.map(item).join('');
+    track.innerHTML = `<div class="u421-row"><ul class="u421-list" aria-label="협약 기관 목록">${lis}</ul><ul class="u421-list" aria-hidden="true">${lis}</ul></div>`;
+    pBox.hidden = false;
+    const row = track.firstElementChild;
+    const first = row.firstElementChild;
+    const still = window.matchMedia('(prefers-reduced-motion: reduce)');
+    let loopW = 0; // 한 묶음 폭 + 묶음 사이 간격
+    const measure = () => { loopW = first.getBoundingClientRect().width + parseFloat(getComputedStyle(row).columnGap || 0); };
+    if ('ResizeObserver' in window) new ResizeObserver(measure).observe(first); else measure();
+    let x = 0, v = SPEED, target = SPEED, last = 0, raf = 0, onScreen = true;
+    const frame = (now) => {
+      const dt = last ? Math.min(0.05, (now - last) / 1000) : 0;
+      last = now;
+      v += (target - v) * Math.min(1, dt * 4); // 미끄러지듯 멈춤·출발
+      x -= v * dt;
+      if (loopW && -x >= loopW) x += loopW;
+      row.style.transform = `translate3d(${x}px,0,0)`;
+      raf = requestAnimationFrame(frame);
+    };
+    const run = () => { if (!raf && onScreen && !document.hidden && !still.matches) { last = 0; raf = requestAnimationFrame(frame); } };
+    const stop = () => { cancelAnimationFrame(raf); raf = 0; };
+    track.addEventListener('pointerenter', () => { target = 0; pBox.classList.add('is-hover'); });
+    track.addEventListener('pointerleave', () => { target = SPEED; pBox.classList.remove('is-hover'); });
+    document.addEventListener('visibilitychange', () => (document.hidden ? stop() : run()));
+    still.addEventListener?.('change', () => { if (still.matches) { stop(); row.style.transform = ''; } else run(); });
+    if ('IntersectionObserver' in window) new IntersectionObserver(([e]) => { onScreen = e.isIntersecting; onScreen ? run() : stop(); }).observe(track);
+    run();
+  }
+  // 7. 디지털 장비 (치아교정 3D 디지털 시스템과 같은 데이터)
+  //    치과소개에서만 바꿔 보이는 장비(2026-12-04 병원 요청): 3D 스캐너 → 구강카메라. 사진 칸도 따로(스캐너 사진이 구강카메라로 나오지 않게)
+  //    설명 글은 아직 교정 데이터 그대로 — 구강카메라 설명을 받으면 text 를 넣는다
+  const INTRO_DIGITAL_SWAP = {
+    '3D 스캐너': { name: '구강카메라', image: { file: 'intro-digital-oral-camera', ratio: '4/3', size: '800×600' } },
+  };
   const dig = document.querySelector('[data-intro-digital]');
   if (dig) {
     fetch(`${root}/assets/data/treatments.json`, { cache: 'no-cache' }).then((r) => r.json()).then((d) => {
       const G = (d.treatments || []).find((t) => t.slug === 'orthodontics')?.extras?.digital;
       if (!G) return;
-      dig.style.setProperty('--cols', G.items.length);
-      dig.innerHTML = G.items.map((x) => `<li class="t-digital__item">${slot(x.image.file, x.image.ratio || '4/3', x.image.size || '', x.name)}<h3 class="t-digital__name">${esc(x.name)}</h3><p class="t-digital__text">${esc(x.text)}</p></li>`).join('');
+      const items = G.items.map((x) => ({ ...x, ...(INTRO_DIGITAL_SWAP[x.name] || {}) }));
+      dig.style.setProperty('--cols', items.length);
+      dig.innerHTML = items.map((x) => `<li class="t-digital__item">${slot(x.image.file, x.image.ratio || '4/3', x.image.size || '', x.name)}<h3 class="t-digital__name">${esc(x.name)}</h3><p class="t-digital__text">${esc(x.text)}</p></li>`).join('');
       fillSlots(dig);
     }).catch(() => {});
   }

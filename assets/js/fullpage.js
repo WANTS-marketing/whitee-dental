@@ -16,6 +16,13 @@
    다른 페이지에서 재사용(2026-11-10 치과소개): 섹션 요소에 data-fp-section + data-fp-hash="주소 해시" + data-fp-label="점 이름" 을 붙이면
      그 목록을 쓴다(없으면 아래 메인 목록). 켜지는 최소 화면 높이는 <body data-fp-min-height="720"> 로 바꿀 수 있다(기본 700)
      마지막 섹션 뒤에 푸터가 있으면 마지막 섹션에서 아래로는 보통 스크롤(푸터까지)
+   섹션 안 단계(2026-12-04 치과소개 4가지 약속): 섹션에 data-fp-steps="해시1 해시2 …" + 안쪽 단계 요소마다 data-fp-step 을 붙이면
+     점은 1개, 휠·키 한 번에 한 단계(0단계 = 단계 요소 없음 → 1 … n), 끝 단계에서 한 번 더 = 다음 섹션. 위로는 역순, 아래 섹션에서 올라오면 마지막 단계로 도착
+     섹션 data-fp-at="지금 단계" · data-fp-dir="next|back", 단계 요소 .is-current(보임) · .is-out(방금 나감) → 효과는 CSS. 안쪽 [data-fp-step-to="k"] 버튼 = 그 단계로
+     주소 해시: 0단계 = data-fp-hash, k단계 = data-fp-steps 의 k번째(#promise-2 로 들어오면 그 단계 바로)
+   여기부터 일반 스크롤(2026-12-04 치과소개 병원 둘러보기): 섹션에 data-fp-free 를 붙이면 그 섹션부터 페이지 끝까지는 보통 스크롤(높이도 내용만큼 — fullpage.css)
+     바로 앞 섹션에서 아래로 = 그 섹션 맨 위로 넘김, 그 뒤로는 보통 스크롤. 위로 올라가 그 섹션 맨 위를 지나면 = 앞 섹션으로 넘김(단계가 있으면 마지막 단계)
+     점은 모든 섹션에 그대로, 보통 스크롤 구간에서는 지금 보이는 섹션(화면 위 40% 선을 지난 마지막 섹션)에 맞춰 바뀜. 점을 누르면 그 섹션 맨 위로
    ========================================================================== */
 (function () {
   const MAIN_SECTIONS = [
@@ -30,12 +37,13 @@
     { sel: '.branch-bar', hash: 'location', label: '지점·오시는길' }, // 푸터 include 가 들어오면 자리 요소가 바뀌므로 지점 바로가기 바 기준
   ];
   // 페이지가 직접 정한 섹션(data-fp-section)이 있으면 그 목록, 없으면 메인 목록
-  const pageSections = [...document.querySelectorAll('[data-fp-section]')].map((el) => ({ sel: `#${el.id}`, hash: el.dataset.fpHash || el.id, label: el.dataset.fpLabel || '' }));
+  const pageSections = [...document.querySelectorAll('[data-fp-section]')].map((el) => ({ sel: `#${el.id}`, hash: el.dataset.fpHash || el.id, label: el.dataset.fpLabel || '', steps: (el.dataset.fpSteps || '').split(/\s+/).filter(Boolean) }));
   const ALL_SECTIONS = pageSections.length ? pageSections : MAIN_SECTIONS;
   let SECTIONS = ALL_SECTIONS; // 실제 쓰는 목록 = 숨김(hidden) 아닌 섹션만 (enable 에서 다시 고름 — 공지·소식이 모두 0개면 공지·소식 섹션 빠짐)
   const DURATION = 800;
   const LOCK_MS = 1000;
   const GESTURE_GAP = 200;
+  const STEP_LOCK = 700; // 섹션 안 단계 전환(CSS 0.5s) 중·직후 입력 무시
   const mq = window.matchMedia(`(min-width: 1025px) and (min-height: ${parseInt(document.body.dataset.fpMinHeight, 10) || 700}px)`);
   const reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
   const root = document.documentElement;
@@ -105,10 +113,52 @@
     return el.dataset.headerTheme || 'light';
   }
 
+  /* 여기부터 일반 스크롤 (data-fp-free): free = 그 섹션 번호(없으면 -1) */
+  let free = -1;
+  const freeTop = () => (free < 0 ? Infinity : topOf(free));
+  const inFree = () => free >= 0 && window.scrollY >= freeTop() - 2;
+  // 일반 스크롤 구간에 있는 동안 html.is-fp-free → 흰 헤더(fullpage.css — 내용이 투명 헤더 뒤로 겹쳐 지나가지 않게)
+  const syncFree = () => root.classList.toggle('is-fp-free', active && inFree());
+
+  /* 섹션 안 단계 (data-fp-steps): 단계 요소 목록 · 지금 단계 · 단계 바꾸기 */
+  const stepsOf = (i) => (els[i]?.hasAttribute('data-fp-steps') ? [...els[i].querySelectorAll('[data-fp-step]')] : null);
+  const stepAt = (i) => Number(els[i]?.dataset.fpAt || 0);
+  function setStep(i, k, { instant = false } = {}) {
+    const el = els[i];
+    const steps = stepsOf(i);
+    if (!steps) return;
+    k = Math.max(0, Math.min(steps.length, k));
+    const prev = el.hasAttribute('data-fp-at') ? stepAt(i) : k;
+    const still = instant || reduce.matches;
+    if (still) el.classList.add('is-fp-instant'); // 전환 효과 없이 바로
+    el.dataset.fpDir = k >= prev ? 'next' : 'back';
+    steps.forEach((s, n) => {
+      s.classList.toggle('is-current', n === k - 1);
+      s.classList.toggle('is-out', !still && k !== prev && n === prev - 1);
+    });
+    el.dataset.fpAt = String(k);
+    el.querySelectorAll('[data-fp-step-to]').forEach((b) => b.setAttribute('aria-current', String(Number(b.dataset.fpStepTo) === k)));
+    if (still) { void el.offsetWidth; requestAnimationFrame(() => requestAnimationFrame(() => el.classList.remove('is-fp-instant'))); }
+    if (active && i === index) setIndex(i); // 주소 해시를 단계에 맞게
+  }
+  // 주소 해시 → { i: 섹션, step: 단계(없으면 undefined) }
+  function findHash(h) {
+    h = (h || '').replace(/^#/, '');
+    if (!h) return null;
+    for (let i = 0; i < SECTIONS.length; i++) {
+      if (SECTIONS[i].hash === h) return { i };
+      const k = SECTIONS[i].steps?.indexOf(h) ?? -1;
+      if (k >= 0) return { i, step: k + 1 };
+    }
+    return null;
+  }
+
   function setIndex(i) {
     index = i;
     root.dataset.headerTheme = themeOf(i); // 투명 헤더 글자색 (넘김 시작 시점에 다음 섹션 값)
-    const hash = i === 0 ? '' : `#${SECTIONS[i].hash}`;
+    const k = stepsOf(i) ? stepAt(i) : 0;
+    const stepHash = k > 0 ? SECTIONS[i].steps?.[k - 1] : '';
+    const hash = i === 0 ? '' : `#${stepHash || SECTIONS[i].hash}`;
     if (location.hash !== hash) history.replaceState(null, '', hash || location.pathname + location.search);
     nav?.querySelectorAll('button').forEach((b, k) => b.setAttribute('aria-current', String(k === i)));
   }
@@ -120,8 +170,14 @@
     window.dispatchEvent(new CustomEvent('fullpage:arrive', { detail: { index: i, el: els[i] } }));
   }
 
-  function go(i, { instant = false } = {}) {
+  // step: 단계가 있는 섹션에서 도착할 단계 (없으면 위에서 오면 0단계, 아래에서 올라오면 마지막 단계, 같은 섹션이면 그대로)
+  function go(i, { instant = false, step } = {}) {
     i = Math.max(0, Math.min(els.length - 1, i));
+    const steps = stepsOf(i);
+    if (steps) {
+      const k = step ?? (i === index && els[i].hasAttribute('data-fp-at') ? stepAt(i) : i < index ? steps.length : 0);
+      setStep(i, k, { instant: instant || i !== index }); // 다른 섹션에서 올 때는 화면에 보이기 전이라 바로
+    }
     lockedUntil = performance.now() + (instant || reduce.matches ? 300 : LOCK_MS);
     setIndex(i);
     return scrollTo(topOf(i), instant).then(() => { if (index === i) arrive(i); });
@@ -129,6 +185,11 @@
 
   /* 휠·키 한 번(d = +1 아래 / -1 위): 히어로에서는 슬라이드 먼저, 끝나면 섹션 */
   function move(d) {
+    const steps = stepsOf(index);
+    if (steps) { // 섹션 안 단계: 범위 안이면 한 단계만, 끝이면 아래 섹션 넘김으로
+      const k = stepAt(index) + d;
+      if (k >= 0 && k <= steps.length) { setStep(index, k); lockedUntil = performance.now() + (reduce.matches ? 300 : STEP_LOCK); return; }
+    }
     const hero = window.HeroSlider;
     if (hero && index === 0) {
       if (hero.step(d)) { lockedUntil = performance.now() + (reduce.matches ? 300 : LOCK_MS); return; }
@@ -166,6 +227,14 @@
     lastWheel = now;
     const dy = Math.abs(e.deltaY) >= Math.abs(e.deltaX) ? e.deltaY : 0;
     if (!dy) return;
+    if (inFree()) { // 일반 스크롤 구간: 넘김 직후 관성만 막고 보통 스크롤. 위로 그 구간 맨 위를 지나려 하면 앞 섹션으로 넘김
+      if (animating || now < lockedUntil) { e.preventDefault(); return; }
+      if (dy < 0 && window.scrollY + dy < freeTop() - 1) {
+        e.preventDefault();
+        if (!blocked()) go(free - 1);
+      }
+      return;
+    }
     if (innerScrollable(e.target, dy) || lastSectionNative(dy)) return;
     e.preventDefault();
     if (blocked() || animating || now < lockedUntil || gap < GESTURE_GAP) return;
@@ -180,6 +249,15 @@
     if (!(e.key in map)) return;
     if (e.key === ' ' && t.closest?.('button, a')) return; // 버튼·링크 위 Space 는 그 동작
     const d = map[e.key];
+    if (inFree()) { // 일반 스크롤 구간: 아래·End 는 보통 스크롤, 위로 그 구간 맨 위를 지나면 앞 섹션으로, Home 은 첫 섹션
+      if (d === 1 || d === 'last') return;
+      const step = e.key === 'ArrowUp' ? 40 : window.innerHeight * 0.85;
+      if (d === -1 && window.scrollY - step >= freeTop() - 1) return;
+      e.preventDefault();
+      if (holdOnly() || animating || performance.now() < lockedUntil) return;
+      go(d === 'first' ? 0 : free - 1);
+      return;
+    }
     if (typeof d === 'number' && (innerScrollable(t, d) || lastSectionNative(d))) return;
     e.preventDefault();
     if (holdOnly() || animating || performance.now() < lockedUntil) return;
@@ -188,14 +266,24 @@
   }
 
   function onHashLink(e) {
+    if (!active) return;
+    // 섹션 안 단계 표시(01~04) 버튼 → 그 단계로 (지금 섹션일 때만)
+    const b = e.target.closest?.('[data-fp-step-to]');
+    if (b) {
+      const i = els.findIndex((el) => el.contains(b));
+      if (i !== index || animating || blocked()) return;
+      setStep(i, Number(b.dataset.fpStepTo));
+      lockedUntil = performance.now() + (reduce.matches ? 300 : STEP_LOCK);
+      return;
+    }
     const a = e.target.closest?.('a[href*="#"]');
-    if (!a || !active) return;
+    if (!a) return;
     const url = new URL(a.href, location.href);
     if (url.pathname !== location.pathname) return;
-    const i = SECTIONS.findIndex((s) => s.hash === url.hash.slice(1));
-    if (i < 0) return;
+    const f = findHash(url.hash);
+    if (!f) return;
     e.preventDefault();
-    go(i);
+    go(f.i, { step: f.step });
   }
 
   /* 섹션 점 7개 — 오른쪽 플로팅 퀵메뉴 묶음 맨 위(점 → 구분선 → 인스타·블로그·상담문의·TOP)에 넣는다
@@ -226,6 +314,11 @@
 
   // 현재 스크롤 위치에서 가장 가까운 섹션 (창 크기 변경·직접 스크롤 후 맞추기)
   const nearest = () => {
+    if (inFree()) { // 일반 스크롤 구간: 화면 위 40% 선을 지난 마지막 섹션
+      let cur = free;
+      for (let i = free; i < els.length; i++) if (els[i].getBoundingClientRect().top <= window.innerHeight * 0.4) cur = i;
+      return cur;
+    }
     let best = 0;
     els.forEach((_, i) => { if (Math.abs(topOf(i) - window.scrollY) < Math.abs(topOf(best) - window.scrollY)) best = i; });
     return best;
@@ -237,20 +330,21 @@
     els = SECTIONS.map((s) => document.querySelector(s.sel));
     if (els.some((el) => !el)) return;
     active = true;
+    free = els.findIndex((el) => el.hasAttribute('data-fp-free'));
     root.classList.add('is-fullpage');
     if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
     if (!nav) buildNav();
     fitTail();
     nav.hidden = false;
-    const start = SECTIONS.findIndex((s) => `#${s.hash}` === location.hash);
+    const start = findHash(location.hash);
     window.dispatchEvent(new Event('resize')); // 섹션 높이가 100vh 로 바뀌었으니 의료진 사진 높이 등 다시 계산
-    requestAnimationFrame(() => go(start > 0 ? start : 0, { instant: true }));
+    requestAnimationFrame(() => go(start?.i > 0 ? start.i : 0, { instant: true, step: start?.step }));
   }
   function disable() {
     if (!active) return;
     active = false;
     arrived = -1;
-    root.classList.remove('is-fullpage');
+    root.classList.remove('is-fullpage', 'is-fp-free');
     delete root.dataset.headerTheme;
     if (nav) nav.hidden = true;
     root.style.removeProperty('--fp-tail');
@@ -260,15 +354,15 @@
   window.addEventListener('wheel', onWheel, { passive: false });
   window.addEventListener('keydown', onKey);
   document.addEventListener('click', onHashLink);
-  window.addEventListener('resize', () => { if (active) { fitTail(); setIndex(nearest()); window.scrollTo(0, topOf(index)); } });
-  window.addEventListener('scroll', () => { if (active && !animating && performance.now() > lockedUntil) { setIndex(nearest()); arrive(index); } }, { passive: true });
+  window.addEventListener('resize', () => { if (active) { fitTail(); setIndex(nearest()); if (!inFree()) window.scrollTo(0, topOf(index)); } }); // 일반 스크롤 구간에서는 위치를 맞추지 않음
+  window.addEventListener('scroll', () => { syncFree(); if (active && !animating && performance.now() > lockedUntil) { setIndex(nearest()); arrive(index); } }, { passive: true });
   mq.addEventListener('change', sync);
-  new MutationObserver(() => { if (active) { fitTail(); window.scrollTo(0, topOf(index)); } }).observe(root, { attributes: true, attributeFilter: ['data-fs'] }); // 글자 크기 단계 → 푸터 높이
+  new MutationObserver(() => { if (active) { fitTail(); if (!inFree()) window.scrollTo(0, topOf(index)); } }).observe(root, { attributes: true, attributeFilter: ['data-fs'] }); // 글자 크기 단계 → 푸터 높이
   // 주소창에서 해시만 바꿨을 때(#doctors 등)도 그 섹션으로
   window.addEventListener('hashchange', () => {
     if (!active) return;
-    const i = SECTIONS.findIndex((s) => `#${s.hash}` === location.hash);
-    go(i < 0 ? 0 : i);
+    const f = findHash(location.hash);
+    go(f ? f.i : 0, { step: f?.step });
   });
 
   // 다른 스크립트(플로팅 TOP 버튼 등)가 쓰는 입구

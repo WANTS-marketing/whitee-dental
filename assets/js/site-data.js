@@ -163,12 +163,7 @@ window.SITE = {
       icon: '<path d="M20 14.5A8.5 8.5 0 019.5 4a8.5 8.5 0 1010.5 10.5z"/>' },
   ],
 
-  /* 치과소개 '병원 둘러보기' 사진 (about/intro.html, 2026-11-10) — 지점별 assets/images/ 안 파일 이름(확장자 없이 — webp·jpg·png 순서로 찾고 없으면 자리표시)
-     사진을 받으면 이름을 늘리면 된다(intro-tour-changwon-01 ~ 06, intro-tour-masan-01 ~ 06 · 3:2 1500×1000 — docs/IMAGE-SLOTS.md) */
-  introTour: {
-    changwon: ['intro-tour-changwon-01', 'intro-tour-changwon-02', 'intro-tour-changwon-03'],
-    masan: ['intro-tour-masan-01', 'intro-tour-masan-02', 'intro-tour-masan-03'],
-  },
+  /* 치과소개 '병원 둘러보기' 사진 (about/intro.html) — 2026-12-04 부터 위 tour(병원소개·오시는길 내부 사진)를 그대로 씀. 따로 목록 없음 */
 
   /* 협약 기관 — 메인 'WHITE e PARTNERS' (common.js renderSiteBlocks)
        출처: 병원 제공 협약처 리스트(xlsx)·협약업체 로고 시트(pdf), 2026-11-11 — 원본 docs/content/partners-2026.csv (69곳, CSV 순서 그대로)

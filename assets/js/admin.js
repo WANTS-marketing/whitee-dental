@@ -8,6 +8,7 @@
      '게시 동의 확인' 체크 → 확인 팝업('환자의 게시 동의서를 확인하셨나요?') 후 consentChecked 변경 — 시안은 이 화면 안에서만(새로고침하면 처음대로), 저장은 API 연결 후
      사진(전·후)이 비어 있으면 '사진 등록 필요'
      2026-11-10: 기존 사이트 14건은 이관하지 않음 → 0건이면 빈 상태 문구('환자 게시 동의를 받은 사례만 등록해 주세요') + 글쓰기 버튼 강조
+   치과 활동 탭(2026-12-04): 목록(순서 ↑↓ · 대표 체크 · 사진 수) + 글쓰기/수정 팝업(활동명·날짜·한 줄 설명·사진 여러 장·대표) + 삭제 — 시안은 이 화면 안에서만, 저장은 API 연결 후
    ========================================================================== */
 document.addEventListener('DOMContentLoaded', () => {
   const { esc, formatDate, branchBadge } = window.UI;
@@ -46,6 +47,17 @@ document.addEventListener('DOMContentLoaded', () => {
         ['분류', (r) => esc([r.categoryName, r.categoryLabel].filter(Boolean).join(' · '))], ['지점', (r) => branchBadge(r.branch)], ['제목', (r) => esc(r.title), 'is-wrap'],
         ['사진', (r) => (r.beforeImage && r.afterImage ? '전·후 등록' : '<span class="case-consent case-consent--need">사진 등록 필요</span>')],
         ['작성일', (r) => formatDate(r.date)], ['관리', () => actions],
+      ],
+    },
+    activities: {
+      title: '치과 활동', load: () => window.API.getActivities(), noBranch: true, // 기본 0건(더미 숨김) — 주소에 ?mock=9 이면 더미 9개 (api.js)
+      empty: "등록된 활동이 없습니다. '글쓰기'로 첫 활동을 등록해 보세요.",
+      cols: [
+        ['순서', (r, i, n) => `<span class="act-order"><b>${i + 1}</b><button type="button" data-act-move="-1" data-act-id="${esc(r.id)}" aria-label="${esc(r.title)} 위로"${i === 0 ? ' disabled' : ''}>↑</button><button type="button" data-act-move="1" data-act-id="${esc(r.id)}" aria-label="${esc(r.title)} 아래로"${i === n - 1 ? ' disabled' : ''}>↓</button></span>`],
+        ['대표', (r) => `<label class="act-feat"><input type="checkbox" data-act-featured="${esc(r.id)}"${r.featured ? ' checked' : ''}> 대표</label>`],
+        ['사진', (r) => `<span class="act-thumb"><img src="${esc(actSrc(r.images[0]))}" alt="" onerror="this.remove()"></span> ${r.images.length}장`],
+        ['활동명', (r) => esc(r.title), 'is-wrap'], ['날짜', (r) => (r.date ? esc(r.date) : '-')], ['설명', (r) => esc(short(r.summary, 30)) || '-', 'is-wrap'],
+        ['관리', (r) => `<div class="admin__actions"><button type="button" data-act-edit="${esc(r.id)}">수정</button><button type="button" data-act-del="${esc(r.id)}">삭제</button></div>`],
       ],
     },
     faq: {
@@ -149,13 +161,13 @@ document.addEventListener('DOMContentLoaded', () => {
     const filtered = rows.filter((r) =>
       (!branch || !r.branch || r.branch === branch || r.branch === 'both') &&
       (!q || JSON.stringify(r).includes(q)));
-    countEl.innerHTML = `총 <b>${filtered.length}</b>건${current === 'cases' ? ` · 동의 확인 <b>${filtered.filter((r) => r.consentChecked).length}</b> · 동의 미확인 <b>${filtered.filter((r) => !r.consentChecked).length}</b> <span class="admin__demo">(시안: 동의 체크는 이 화면 안에서만 바뀝니다)</span>` : ''}`;
+    countEl.innerHTML = `총 <b>${filtered.length}</b>건${current === 'cases' ? ` · 동의 확인 <b>${filtered.filter((r) => r.consentChecked).length}</b> · 동의 미확인 <b>${filtered.filter((r) => !r.consentChecked).length}</b> <span class="admin__demo">(시안: 동의 체크는 이 화면 안에서만 바뀝니다)</span>` : ''}${current === 'activities' && rows.length ? ` · 대표 <b>${rows.filter((r) => r.featured).length}</b>개 (치과소개에는 순서대로 앞 3개) <span class="admin__demo">(시안: 등록·수정·삭제·순서·대표는 이 화면 안에서만 바뀝니다)</span>` : ''}`;
     pagerEl.innerHTML = '';
     thead.innerHTML = `<tr>${tab.cols.map(([h]) => `<th scope="col">${h}</th>`).join('')}</tr>`;
     const none = !rows.length && tab.empty; // 글이 하나도 없음(검색·지점 결과 0개와 구분)
     newBtn.classList.toggle('is-attention', !!none); // 글쓰기 버튼 강조
     tbody.innerHTML = filtered.length
-      ? filtered.map((r) => `<tr>${tab.cols.map(([, fn, cls]) => `<td${cls ? ` class="${cls}"` : ''}>${fn(r)}</td>`).join('')}</tr>`).join('')
+      ? filtered.map((r) => `<tr>${tab.cols.map(([, fn, cls]) => `<td${cls ? ` class="${cls}"` : ''}>${fn(r, rows.indexOf(r), rows.length)}</td>`).join('')}</tr>`).join('')
       : none
         ? `<tr><td colspan="${tab.cols.length}" class="empty admin__empty"><p>${esc(tab.empty)}</p><button class="btn btn--point admin__empty-btn" type="button" data-admin-new>+ 글쓰기</button></td></tr>`
         : `<tr><td colspan="${tab.cols.length}" class="empty">데이터가 없습니다.</td></tr>`;
@@ -168,6 +180,7 @@ document.addEventListener('DOMContentLoaded', () => {
     titleEl.textContent = key === 'inquiries' ? '상담문의' : TABS[key].title;
     document.querySelectorAll('[data-tab]').forEach((b) => b.classList.toggle('is-active', b.dataset.tab === key));
     statusSel.hidden = key !== 'inquiries';
+    branchSel.hidden = !!TABS[key]?.noBranch;
     newBtn.hidden = key === 'inquiries'; // 상담은 홈페이지 폼으로만 들어온다
     newBtn.classList.remove('is-attention');
     searchInput.placeholder = key === 'inquiries' ? '이름·연락처 검색' : '검색';
@@ -197,7 +210,88 @@ document.addEventListener('DOMContentLoaded', () => {
   });
   tbody.addEventListener('keydown', (e) => { const tr = e.target.closest('[data-inq]'); if (tr && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); openInquiry(Number(tr.dataset.inq)); } });
   document.addEventListener('click', (e) => {
+    if (current === 'activities' && e.target.closest('[data-admin-new]')) { openActivityForm(); return; }
     if (e.target.closest('[data-todo], [data-admin-new]')) window.UI.alert('등록·수정·삭제는 서버 연결 후 제공됩니다. (docs/API-SPEC.md)');
+  });
+
+  /* ---------- 치과 활동 (2026-12-04) — 목록(순서 ↑↓ · 대표 체크) + 등록·수정 팝업(활동명·날짜·설명·사진 여러 장·대표) + 삭제
+     시안: 모두 이 화면의 목록만 바꾼다(새로고침하면 처음대로). 새 사진은 이 브라우저 안 미리보기 주소(blob:)로만 들고 있음
+     TODO(서버): 활동 등록·수정·삭제·순서·대표 API + 사진 업로드 (docs/API-SPEC.md '치과 활동') */
+  // 사진 미리보기 주소 — 새로 고른 사진(blob:)·전체 URL 은 그대로, 사이트 안 파일 이름(activities/activity-02-1)은 assets/images/ 의 .webp
+  const actSrc = (p) => (/^(blob:|data:|https?:|\/)/.test(p) ? p : `${document.documentElement.dataset.root || '..'}/assets/images/${p}.webp`);
+  const renumber = () => rows.forEach((r, i) => { r.order = i + 1; });
+  function openActivityForm(id) {
+    const old = id ? rows.find((r) => r.id === id) : null;
+    let photos = old ? old.images.slice() : [];
+    const photoList = () => photos.map((p, i) => `<li class="act-form__ph"><span>${esc(p.split('/').pop())}</span><img src="${esc(actSrc(p))}" alt="" onerror="this.remove()"><button type="button" data-ph-del="${i}" aria-label="사진 ${i + 1} 빼기">×</button></li>`).join('');
+    const body = `
+      <form class="act-form" novalidate>
+        <div class="form__row"><label class="form__label" for="act-title">활동명<span class="req">*</span></label><input class="form__input" id="act-title" name="title" maxlength="60" required value="${esc(old?.title || '')}"></div>
+        <div class="form__row"><label class="form__label" for="act-date">날짜<span class="form__label-sub">선택</span></label><input class="form__input" type="date" id="act-date" name="date" value="${esc(old?.date || '')}"></div>
+        <div class="form__row"><label class="form__label" for="act-sum">한 줄 설명<span class="form__label-sub">선택 · 카드와 사진 크게 보기에 표시</span></label><input class="form__input" id="act-sum" name="summary" maxlength="80" value="${esc(old?.summary || '')}"></div>
+        <div class="form__row"><label class="form__label" for="act-points">활동 목록<span class="form__label-sub">선택 · 한 줄에 하나 — 설명 아래 목록으로 표시</span></label><textarea class="form__textarea" id="act-points" name="points" rows="3">${esc((old?.points || []).join('\n'))}</textarea></div>
+        <div class="form__row"><span class="form__label">사진<span class="req">*</span><span class="form__label-sub">1장 이상 · 첫 장이 카드 사진 · 4:3 권장(1200×900) · 사람이 나오면 게시 동의 확인</span></span>
+          <ul class="act-form__phs" data-phs>${photoList()}</ul>
+          <label class="btn btn--line act-form__add">사진 추가<input type="file" accept="image/*" multiple class="sr-only" data-ph-add></label></div>
+        <label class="act-form__feat"><input type="checkbox" name="featured"${old?.featured ? ' checked' : ''}> 대표 활동 (치과소개 OUR COMMUNITY에 순서대로 앞 3개)</label>
+        <p class="form__msg" role="status" data-act-msg></p>
+        <div class="adm-inq__bar"><button class="btn btn--point" type="submit">${old ? '수정' : '등록'}</button><button class="btn btn--line" type="button" data-dialog-close>취소</button></div>
+      </form>`;
+    window.UI.dialog({
+      title: old ? '치과 활동 수정' : '치과 활동 등록', body, wide: true,
+      onOpen: ({ panel, close }) => {
+        const form = panel.querySelector('form');
+        const list = panel.querySelector('[data-phs]');
+        const msg = panel.querySelector('[data-act-msg]');
+        panel.querySelector('[data-ph-add]').addEventListener('change', (e) => {
+          photos = photos.concat([...e.target.files].map((f) => URL.createObjectURL(f)));
+          e.target.value = '';
+          list.innerHTML = photoList();
+          if (photos.length) { msg.textContent = ''; msg.className = 'form__msg'; }
+        });
+        list.addEventListener('click', (e) => { const b = e.target.closest('[data-ph-del]'); if (b) { photos.splice(Number(b.dataset.phDel), 1); list.innerHTML = photoList(); } });
+        form.addEventListener('submit', (e) => {
+          e.preventDefault();
+          const title = form.elements.title.value.trim();
+          if (!title) { msg.textContent = '활동명을 입력해 주세요.'; msg.className = 'form__msg is-error'; form.elements.title.focus(); return; }
+          if (!photos.length) { msg.textContent = '사진을 1장 이상 넣어 주세요.'; msg.className = 'form__msg is-error'; return; }
+          const data = { title, date: form.elements.date.value, summary: form.elements.summary.value.trim(), points: form.elements.points.value.split('\n').map((t) => t.trim()).filter(Boolean), images: photos, featured: form.elements.featured.checked };
+          if (old) Object.assign(old, data);
+          else rows.push({ id: `new-${Date.now()}`, ...data, order: rows.length + 1 });
+          renumber();
+          close(true);
+          drawList();
+        });
+        form.elements.title.focus({ preventScroll: true });
+      },
+    });
+  }
+  tbody.addEventListener('click', async (e) => {
+    if (current !== 'activities') return;
+    const mv = e.target.closest('[data-act-move]');
+    const ed = e.target.closest('[data-act-edit]');
+    const del = e.target.closest('[data-act-del]');
+    if (mv) {
+      const i = rows.findIndex((r) => r.id === mv.dataset.actId);
+      const j = i + Number(mv.dataset.actMove);
+      if (i < 0 || j < 0 || j >= rows.length) return;
+      [rows[i], rows[j]] = [rows[j], rows[i]];
+      renumber();
+      drawList();
+      tbody.querySelector(`[data-act-id="${CSS.escape(rows[j].id)}"][data-act-move="${mv.dataset.actMove}"]:not(:disabled)`)?.focus();
+    } else if (ed) openActivityForm(ed.dataset.actEdit);
+    else if (del) {
+      const r = rows.find((x) => x.id === del.dataset.actDel);
+      if (!r || !(await window.UI.confirm(`'${r.title}' 활동을 삭제할까요?`, { title: '활동 삭제', okLabel: '삭제', danger: true }))) return;
+      rows.splice(rows.indexOf(r), 1);
+      renumber();
+      drawList();
+    }
+  });
+  tbody.addEventListener('change', (e) => {
+    const box = e.target.closest('[data-act-featured]');
+    const r = box && rows.find((x) => x.id === box.dataset.actFeatured);
+    if (r) { r.featured = box.checked; drawList(); }
   });
 
   select(current);

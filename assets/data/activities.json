@@ -1,0 +1,106 @@
+[
+  {
+    "id": "1",
+    "title": "온가족실버연합회",
+    "date": "",
+    "summary": "온가족실버연합회와 지역 어르신들의 구강건강 증진과 삶의 질 향상을 위한 업무협약을 체결했습니다.",
+    "images": [
+      "activities/activity-02-1",
+      "activities/activity-02-2"
+    ],
+    "featured": true,
+    "order": 1
+  },
+  {
+    "id": "2",
+    "title": "경남 이주민센터",
+    "date": "",
+    "summary": "경남에 해외 이주민들이 한국에 정착하는 데 도움을 주는 센터로, 기부금과 함께 현재 이사로 꾸준히 활동하고 있습니다.",
+    "images": [
+      "activities/activity-01-2",
+      "activities/activity-01-1"
+    ],
+    "featured": true,
+    "order": 2
+  },
+  {
+    "id": "3",
+    "title": "창원시자원봉사단체협의회",
+    "date": "",
+    "summary": "봉사단 소속으로 정기적인 지역 내 봉사 활동을 이어가고 있습니다.",
+    "images": [
+      "activities/activity-05-1",
+      "activities/activity-05-3",
+      "activities/activity-05-4",
+      "activities/activity-05-2",
+      "activities/activity-05-5"
+    ],
+    "featured": true,
+    "order": 3
+  },
+  {
+    "id": "4",
+    "title": "내서위드봉사단",
+    "date": "",
+    "summary": "내서위드 봉사단에 소속되어 각종 봉사활동 및 지역 내 취약계층을 대상으로 사회공헌 활동을 하고 있습니다.",
+    "images": [
+      "activities/activity-03-1",
+      "activities/activity-03-2"
+    ],
+    "featured": false,
+    "order": 4
+  },
+  {
+    "id": "5",
+    "title": "디딤돌봉사단",
+    "date": "",
+    "summary": "디딤돌봉사단의 자문위원으로 활동하고 있습니다.",
+    "images": [
+      "activities/activity-04-1",
+      "activities/activity-04-2",
+      "activities/activity-04-3"
+    ],
+    "featured": false,
+    "order": 5
+  },
+  {
+    "id": "6",
+    "title": "마산회원노인종합복지관",
+    "date": "",
+    "summary": "구강건강상담 행사를 진행했습니다.",
+    "images": [
+      "activities/activity-06-1",
+      "activities/activity-06-2",
+      "activities/activity-06-3"
+    ],
+    "featured": false,
+    "order": 6
+  },
+  {
+    "id": "7",
+    "title": "진동종합복지관",
+    "date": "",
+    "summary": "진동종합복지관에서 구강상담 및 행사를 진행했습니다.",
+    "images": [
+      "activities/activity-07-1",
+      "activities/activity-07-2"
+    ],
+    "featured": false,
+    "order": 7
+  },
+  {
+    "id": "8",
+    "title": "창원 내 아파트 행사 참여",
+    "date": "",
+    "summary": "지역 내 아파트 행사에 참여하여 다양한 치과용품 나눔과 간단한 상담을 진행했습니다.",
+    "images": [
+      "activities/activity-08-1",
+      "activities/activity-08-3",
+      "activities/activity-08-4",
+      "activities/activity-08-5",
+      "activities/activity-08-2"
+    ],
+    "featured": false,
+    "order": 8
+  }
+]

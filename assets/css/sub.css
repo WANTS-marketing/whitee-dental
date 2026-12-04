@@ -814,7 +814,7 @@
    치과소개 브랜드 페이지 (about/intro.html, 2026-11-10) — 사이드 메뉴·브레드크럼 없이 화면 전체 폭
    PC(1025px 이상 · 높이 720px 이상) = 메인과 같은 한 화면씩 넘기기(fullpage.js · fullpage.css, html.is-fullpage .screen = 100vh)
    그 밖에는 일반 스크롤, 각 화면은 내용만큼 높이(위아래 --space-4xl). 헤더 = 메인과 같은 투명 헤더(fullpage.css)
-   1 슬로건(남색 덮개) · 2 숫자 · 3~6 약속(사진 50% + 글 50%, 좌우 번갈아) · 7 병원 둘러보기 · 8 디지털 장비 + 바로가기 → 푸터
+   1 슬로건(남색 덮개) · 2 인사말 · 3 숫자 · 4 약속(OUR PROMISE + 약속 01~04 섹션 안 단계) · 5 병원 둘러보기 · 6 OUR COMMUNITY(대표 활동 3개 + 협약 기관 띠) · 7 디지털 장비 + 바로가기 → 푸터
    ========================================================================== */
 .intro-scr { position: relative; display: flex; flex-direction: column; justify-content: center; padding: var(--space-4xl) 0; }
 .intro-scr > .container { width: 100%; }
@@ -827,8 +827,20 @@
 .intro-hero__media { position: absolute; inset: 0; }
 .intro-hero__media .t-slot { width: 100%; height: 100%; aspect-ratio: auto !important; border-radius: 0; background: #2b3854; }
 .intro-hero__media .t-slot__ph { position: absolute; right: 16px; bottom: 12px; color: rgba(255, 255, 255, 0.45); }
-.intro-hero__media::after { content: ""; position: absolute; inset: 0; background: rgba(22, 35, 63, 0.72); } /* 남색 반투명 덮개 */
-.intro-hero__inner { position: relative; z-index: 1; }
+/* 덮개(2026-12-04): 글자가 있는 오른쪽만 남색으로 어둡게 — 왼쪽 사진(거울 속 미소)은 그대로 보이게. 위·아래 끝은 흰 헤더 글자·SCROLL 용으로 살짝 */
+.intro-hero__media::after { content: ""; position: absolute; inset: 0; background:
+  linear-gradient(180deg, rgba(22, 35, 63, 0.45) 0, rgba(22, 35, 63, 0) 160px),
+  linear-gradient(0deg, rgba(22, 35, 63, 0.45) 0, rgba(22, 35, 63, 0) 140px),
+  linear-gradient(90deg, rgba(22, 35, 63, 0) 0%, rgba(22, 35, 63, 0) 38%, rgba(22, 35, 63, 0.6) 58%, rgba(22, 35, 63, 0.85) 80%, rgba(22, 35, 63, 0.9) 100%); }
+@media (max-width: 1024px) { /* 좁은 화면은 글자가 가로로 넓게 걸쳐서 글자 줄(세로 가운데 아래쪽)만 띠처럼 어둡게 */
+  .intro-hero__media::after { background:
+    linear-gradient(180deg, rgba(22, 35, 63, 0.45) 0, rgba(22, 35, 63, 0) 120px),
+    linear-gradient(0deg, rgba(22, 35, 63, 0.45) 0, rgba(22, 35, 63, 0) 140px),
+    linear-gradient(180deg, rgba(22, 35, 63, 0) 30%, rgba(22, 35, 63, 0.75) 42%, rgba(22, 35, 63, 0.75) 62%, rgba(22, 35, 63, 0) 76%); }
+}
+.intro-hero__inner { position: relative; z-index: 1; text-align: right; } /* 2026-12-04 사진(왼쪽 거울 속 미소)을 가리지 않게 글자는 오른쪽 정렬 */
+@media (min-width: 1025px) { .intro-hero__inner { padding-right: calc(var(--gutter, 40px) + 40px); } } /* 오른쪽 섹션 점·퀵메뉴와 겹치지 않게 */
+.intro-hero__media img { object-position: 30% 50%; } /* 좁은 화면에서도 왼쪽 거울 쪽이 남게 */
 .intro-hero__label { font-size: 0.9375rem; font-weight: 700; letter-spacing: 0.24em; color: var(--color-accent-light); }
 .intro-hero__title { margin-top: 16px; font-size: var(--fs-display); font-weight: 800; line-height: 1.25; letter-spacing: 0; color: #fff; word-break: keep-all; text-shadow: 0 2px 12px rgba(0, 0, 0, 0.25); }
 @media (min-width: 1025px) { .intro-hero__title { font-size: min(clamp(3.2rem, 3.75vw, 4.5rem), 5.4vw); line-height: 1.2; } } /* 메인 히어로 제목과 같은 크기 */
@@ -839,7 +851,35 @@
 @media (prefers-reduced-motion: reduce) { .intro-hero__cue svg { animation: none; } }
 html.is-fullpage .intro-hero.screen { padding: 0; } /* 배경이 헤더 뒤까지 — 글은 가운데 */
 
-/* 2. 숫자로 보는 화이트e치과 — 3칸 같은 폭(모바일도 3칸, 2026-11-30 지점 칸 삭제), 숫자 파랑 크게 + 설명, 화면에 들어오면 숫자가 올라감(pages.js, 움직임 줄이기면 없음) */
+/* 2. 인사말(약속) — 시안 Group 51: 사진 50%(왼쪽 화면 끝까지, 섹션 높이 꽉) + 글 50%(왼쪽 정렬). 제목 = .intro-scr__title, 본문 = .intro-promise__text */
+.intro-message { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); padding: 0; }
+html.is-fullpage .intro-message.screen { padding: 0; } /* 사진이 헤더 뒤 맨 위까지 */
+.intro-message__media { position: relative; min-height: 100%; background: #eef0f2; }
+.intro-message__media img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 30%; }
+.intro-message__content { align-self: center; padding: calc(var(--header-h) + 40px) var(--quick-edge, var(--gutter)) 60px clamp(40px, 6vw, 112px); } /* 오른쪽 = 퀵메뉴에 안 가리게 */
+.intro-message .intro-scr__title { margin-top: 0; }
+.intro-message .intro-scr__title em,
+.intro-message__em { font-style: normal; color: var(--color-masan); }
+.intro-message .intro-promise__text { max-width: none; font-size: 1.0625rem; }
+.intro-message__body { margin-top: 40px; }
+.intro-message__body .intro-promise__text { margin-top: 0; }
+.intro-message__body .intro-promise__text + .intro-promise__text { margin-top: 10px; }
+.intro-message__em { margin-top: 40px; font-size: clamp(1.25rem, 1.5vw, 1.5rem); font-weight: 800; line-height: 1.5; letter-spacing: -0.01em; word-break: keep-all; }
+.intro-message__last.intro-promise__text { margin-top: 32px; }
+@media (max-width: 1024px) {
+  .intro-message { grid-template-columns: minmax(0, 1fr); }
+  .intro-message__media { aspect-ratio: 4 / 3; min-height: 0; }
+  .intro-message__content { padding: var(--space-3xl) var(--gutter) var(--space-4xl); }
+}
+@media (max-width: 768px) {
+  .intro-message__media { aspect-ratio: 1 / 1; }
+  .intro-message .intro-promise__text { font-size: 1rem; }
+  .intro-message__body { margin-top: 28px; }
+  .intro-message__em { margin-top: 28px; }
+  .intro-message__last.intro-promise__text { margin-top: 20px; }
+}
+
+/* 3. 숫자로 보는 화이트e치과 — 3칸 같은 폭(모바일도 3칸, 2026-11-30 지점 칸 삭제), 숫자 파랑 크게 + 설명, 화면에 들어오면 숫자가 올라감(pages.js, 움직임 줄이기면 없음) */
 .intro-stats__list { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin-top: 48px; border-top: 2px solid var(--color-point); border-bottom: 1px solid #e3e8f0; }
 .intro-stat { padding: 48px 24px; text-align: center; }
 .intro-stat + .intro-stat { border-left: 1px solid #e3e8f0; }
@@ -848,21 +888,70 @@ html.is-fullpage .intro-hero.screen { padding: 0; } /* 배경이 헤더 뒤까�
 .intro-stat__label { margin-top: 16px; font-size: 1.125rem; font-weight: 700; color: var(--color-text); }
 .intro-stat__desc { margin-top: 6px; font-size: 0.9375rem; color: var(--color-text-sub); word-break: keep-all; }
 
-/* 3~6. 약속 — 사진 50% + 글 50%, --rev 는 사진 오른쪽 */
+/* 4. 4가지 약속 — 한 섹션(.intro-pr): OUR PROMISE 타이틀 + 약속 01~04(.intro-pr__step). 약속 한 칸 = 사진 50% + 글 50%, --rev 는 사진 오른쪽
+   기본(1024px 이하·낮은 화면) = 차례로 쌓기 + 화면에 들어오면 등장(pages.js .is-wait → .is-in)
+   PC 한 화면 넘기기 = 섹션 안 단계(fullpage.js data-fp-at 0~4): 0 타이틀만 가운데 → 1~4 타이틀 위로 작게 + 약속 같은 자리 교체(0.5s)
+   안 보이는 약속은 opacity 0 으로만 숨김(화면낭독기는 01~04 모두 읽음) */
+.intro-pr__head { text-align: center; }
+.intro-pr__desc, .intro-community__desc { margin-top: 12px; font-size: 1.125rem; color: var(--color-text-sub); }
+.intro-pr__nav { display: none; }
+.intro-pr__stage { margin-top: 64px; }
+.intro-pr__step { scroll-margin-top: calc(var(--header-h) + 16px); } /* 주소 #promise-1~4 로 들어올 때 고정 헤더에 가리지 않게 */
+.intro-pr__step + .intro-pr__step { margin-top: 96px; }
+html:not(.is-fullpage) .intro-pr__step.is-wait { opacity: 0; translate: 0 28px; }
+html:not(.is-fullpage) .intro-pr__step.is-in { opacity: 1; translate: none; transition: opacity 0.8s var(--ease), translate 0.8s var(--ease); }
+
+html.is-fullpage .intro-pr { --pr-head: 108px; } /* 위로 올라가 작아진 타이틀 묶음 자리 */
+html.is-fullpage .intro-pr > .container, html.is-fullpage .intro-pr__wrap { position: relative; height: 100%; }
+html.is-fullpage .intro-pr__head { position: absolute; left: 0; right: 0; top: 50%; transform: translateY(-50%); transform-origin: 50% 0; transition: top 0.5s var(--ease), transform 0.5s var(--ease); }
+html.is-fullpage .intro-pr:not([data-fp-at="0"]) .intro-pr__head { top: 0; transform: translateY(0) scale(0.72); }
+/* 0단계(타이틀만) 제목 = 기본 섹션 제목의 1.3배. 위로 올라간 뒤에는 기본 크기로 돌아와 작게(scale 0.72) */
+html.is-fullpage .intro-pr__head .intro-scr__title { transition: font-size 0.5s var(--ease); }
+html.is-fullpage .intro-pr[data-fp-at="0"] .intro-pr__head .intro-scr__title { font-size: calc(clamp(1.75rem, 2.4vw, 2.5rem) * 1.3); }
+html.is-fullpage .intro-pr__stage { position: absolute; top: var(--pr-head); bottom: 0; left: 0; right: 72px; display: grid; margin: 0; }
+html.is-fullpage .intro-pr__step { grid-area: 1 / 1; align-self: center; margin: 0; opacity: 0; transform: translateY(40px); pointer-events: none; transition: opacity 0.5s var(--ease), transform 0.5s var(--ease); }
+html.is-fullpage .intro-pr__step.is-out { transform: translateY(-40px); }                 /* 나가는 약속: 위로 살짝 */
+html.is-fullpage .intro-pr[data-fp-dir="back"] .intro-pr__step { transform: translateY(-40px); } /* 위로 되돌아갈 때는 반대 방향 */
+html.is-fullpage .intro-pr[data-fp-dir="back"] .intro-pr__step.is-out { transform: translateY(40px); }
+html.is-fullpage .intro-pr .intro-pr__step.is-current { opacity: 1; transform: none; pointer-events: auto; }
+html.is-fullpage .intro-pr .intro-promise__media .t-slot { max-height: calc(100vh - var(--header-h) - var(--pr-head) - 64px); }
+/* 단계 표시 01~04 — 약속 오른쪽 세로, 지금 단계 accent. 0단계엔 숨김 */
+html.is-fullpage .intro-pr__nav { position: absolute; right: 0; top: calc(var(--pr-head) + (100% - var(--pr-head)) / 2); display: grid; gap: 4px; transform: translateY(-50%); opacity: 1; transition: opacity 0.5s var(--ease), visibility 0.5s; }
+html.is-fullpage .intro-pr[data-fp-at="0"] .intro-pr__nav { opacity: 0; visibility: hidden; }
+.intro-pr__nav button { display: flex; align-items: center; gap: 8px; padding: 6px 0; font-size: 0.875rem; font-weight: 700; letter-spacing: 0.08em; color: #a3acba; font-variant-numeric: tabular-nums; transition: color var(--dur); }
+.intro-pr__nav button::before { content: ""; width: 14px; height: 2px; background: currentColor; transition: width var(--dur); }
+.intro-pr__nav button:hover { color: var(--color-text); }
+.intro-pr__nav button[aria-current="true"] { color: var(--color-accent); }
+.intro-pr__nav button[aria-current="true"]::before { width: 28px; }
+html.is-fullpage .intro-pr.is-fp-instant :is(.intro-pr__head, .intro-pr__head .intro-scr__title, .intro-pr__step, .intro-pr__nav) { transition: none; }
+@media (prefers-reduced-motion: reduce) {
+  .intro-pr :is(.intro-pr__head, .intro-pr__head .intro-scr__title, .intro-pr__step, .intro-pr__nav) { transition: none !important; }
+}
+@media (max-width: 768px) {
+  .intro-pr__desc, .intro-community__desc { font-size: 1rem; }
+  .intro-pr__stage { margin-top: 40px; }
+  .intro-pr__step + .intro-pr__step { margin-top: 64px; }
+}
+
 .intro-promise__grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: clamp(40px, 5vw, 80px); }
 .intro-promise--rev .intro-promise__media { order: 2; }
 .intro-promise__media .t-slot { border-radius: 20px; }
 .intro-promise__no { font-size: 0.9375rem; font-weight: 700; letter-spacing: 0.14em; color: var(--color-accent); }
-.intro-promise__title { margin-top: 12px; font-size: clamp(1.75rem, 2.6vw, 2.625rem); font-weight: 800; line-height: 1.3; letter-spacing: -0.02em; color: var(--color-text); word-break: keep-all; }
+.intro-promise__lead { margin-top: 14px; font-size: 1.25rem; font-weight: 600; line-height: 1.4; color: var(--color-text); word-break: keep-all; } /* 약속 한 줄 소개(제목 위) */
+.intro-promise__title { margin-top: 6px; font-size: clamp(1.75rem, 2.6vw, 2.625rem); font-weight: 800; line-height: 1.3; letter-spacing: -0.02em; color: var(--color-text); word-break: keep-all; }
 .intro-promise__text { max-width: 34em; margin-top: 20px; font-size: 1.125rem; line-height: 1.8; color: var(--color-text-sub); word-break: keep-all; }
 html.is-fullpage .intro-promise__media .t-slot { max-height: calc(100vh - var(--header-h) - 96px); margin-inline: auto; } /* 낮은 화면에서도 한 화면 안에 */
 
-/* 7. 병원 둘러보기 — 탭은 진료과목 '지점 안내' 탭(.t-connect__tab) 재사용 */
+/* 5. 병원 둘러보기 — 탭은 진료과목 '지점 안내' 탭(.t-connect__tab) 재사용 */
 .intro-tour__head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px 32px; flex-wrap: wrap; }
 .intro-tour__tabs { margin: 0; }
 .intro-tour__view { margin-top: 28px; }
-.intro-tour__main { width: min(100%, calc((100vh - var(--header-h) - 300px) * 1.5)); min-width: min(100%, 560px); margin-inline: auto; }
+.intro-tour__main { width: min(100%, calc((100vh - var(--header-h) - 336px) * 1.5)); min-width: min(100%, 560px); margin: 0 auto; } /* 336 = 제목·탭·썸네일 + 아래 공간 이름 */
+@media (min-width: 1025px) { .intro-tour, .intro-community, .intro-digital, html.is-fullpage .intro-tour.screen, html.is-fullpage .intro-community.screen, html.is-fullpage .intro-digital.screen { padding: 120px 0; } } /* 둘러보기·OUR COMMUNITY·마지막 섹션 = 일반 스크롤 구간(data-fp-free) — 높이 내용만큼, 위아래 120 */
 .intro-tour__main .t-slot { border-radius: 16px; }
+.intro-tour__main .t-slot.is-loaded { background: #eef1f5; }
+.intro-tour__main .t-slot > img { object-fit: contain; } /* 병원소개 내부 사진(가로 3:2 · 세로 2:3 섞임) — 세로 사진도 잘리지 않게 전체, 양옆 여백 */
+.intro-tour__cap { margin-top: 10px; font-size: 0.9375rem; font-weight: 600; color: var(--color-text-sub); text-align: center; }
 .intro-tour__thumbs { display: flex; justify-content: center; gap: 12px; margin-top: 16px; }
 .intro-tour__thumb { width: 120px; padding: 0; border: 2px solid transparent; border-radius: 10px; overflow: hidden; background: none; cursor: pointer; transition: border-color var(--dur); }
 .intro-tour__thumb .t-slot { border-radius: 8px; }
@@ -871,7 +960,96 @@ html.is-fullpage .intro-promise__media .t-slot { max-height: calc(100vh - var(--
 .intro-tour__thumb:hover { border-color: rgba(var(--color-accent-rgb), 0.4); }
 @media (max-width: 1024px) { .intro-tour__main { width: 100%; } }
 
-/* 8. 디지털 장비(치아교정 3D 디지털 시스템 블록 재사용) + 바로가기 */
+/* 6. OUR COMMUNITY — 가운데 라벨·제목·설명 → 대표 치과 활동 3개(48px, 3열 · 모바일 1열) → (32px) 가운데 '활동 더보기 →' → 협약 기관 로고 띠(56px)
+   카드 = 치과 활동 페이지와 같은 컴포넌트(.act-grid / .act-card, 아래 '치과 활동'). 대표 활동이 3개보다 적으면 남는 칸은 자리표시 카드(.is-ph, pages.js renderIntroPage) */
+.intro-community { background: #fff; }
+.intro-community__head { text-align: center; }
+.intro-community__acts { margin-top: 48px; }
+.intro-community .act-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.intro-community .act-card__points { display: none; } /* 치과소개 카드는 활동명 + 설명만(카드 높이 맞춤) — 활동 목록은 치과 활동 페이지 카드·사진 크게 보기에서 */
+.intro-community__more { margin-top: 32px; text-align: center; }
+.intro-community__more .btn { height: 48px; padding: 0 28px; font-size: 15px; font-weight: 600; }
+.intro-community .u421 { margin-top: 56px; padding-block: 0; border-block: 0; }
+.act-card.is-ph .act-card__btn { cursor: default; }
+.act-card.is-ph .act-card__title { color: #9AA1AD; font-weight: 600; } /* 자리표시 카드 — 대표 활동이 들어오면 자동으로 바뀜 */
+@media (max-width: 768px) {
+  .intro-community .act-grid { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* 치과 활동 카드 (2026-12-04) — community/activities.html 목록 · 치과소개 OUR COMMUNITY 공용 (pages.js activityCard)
+   그리드: 데스크톱 3열 · 태블릿(1024 이하) 2열 · 모바일(768 이하) 1열, 간격 24px
+   카드: 사진 4:3(둥근 12px, 마우스를 올리면 1.03배) + 활동명 17px 굵게 + 날짜·한 줄 설명(있을 때만) 14px 회색 */
+.act-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; margin: 0; padding: 0; list-style: none; }
+.act-card { min-width: 0; }
+.act-card__btn { display: block; width: 100%; padding: 0; border: 0; background: none; text-align: left; color: inherit; cursor: pointer; }
+.act-card__photo { aspect-ratio: 4 / 3; border-radius: 12px; }
+.act-card__photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: transform 0.4s var(--ease); }
+.act-card__btn:is(:hover, :focus-visible) .act-card__photo img { transform: scale(1.03); }
+.act-card__btn:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 4px; border-radius: 12px; }
+.act-card__body { display: block; margin-top: 16px; }
+.act-card__title { display: block; font-size: 17px; font-weight: 700; line-height: 1.45; color: var(--color-text); word-break: keep-all; }
+.act-card__meta { display: block; margin-top: 4px; font-size: 14px; line-height: 1.5; color: #6B7280; word-break: keep-all; }
+.act-empty { padding: 96px 0; }
+.act-card__points { display: grid; gap: 2px; margin-top: 8px; }
+.act-card__point { position: relative; padding-left: 12px; font-size: 14px; line-height: 1.5; color: #6B7280; word-break: keep-all; }
+.act-card__point::before { content: ""; position: absolute; left: 2px; top: 0.7em; width: 4px; height: 4px; border-radius: 50%; background: #B4BAC4; }
+@media (max-width: 1024px) { .act-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 768px) { .act-grid { grid-template-columns: minmax(0, 1fr); } }
+@media (prefers-reduced-motion: reduce) { .act-card__photo img { transition: none; } }
+/* 치과 활동 사진 크게 보기 — 공용 .lightbox 위에 활동명·설명·몇 번째. 사진이 1장이면 좌우 버튼 없음 */
+.act-lb__figure { width: min(1100px, 100%); }
+.act-lb__frame { position: relative; max-width: 100%; } /* 사진 크기만큼만 — 좌우 버튼이 사진 바로 옆(12px)에 붙음 */
+.act-lb__media { display: grid; place-items: center; touch-action: pan-y; }
+.act-lb .act-lb__frame .lightbox__prev { left: auto; right: calc(100% + 12px); }
+.act-lb .act-lb__frame .lightbox__next { right: auto; left: calc(100% + 12px); }
+@media (max-width: 768px) { /* 화면 옆 여백이 없어 사진 안쪽 양끝에 어두운 원으로 */
+  .act-lb .act-lb__frame :is(.lightbox__prev, .lightbox__next) { top: 50%; bottom: auto; width: 40px; height: 40px; transform: translateY(-50%); background: rgba(0, 0, 0, 0.45); }
+  .act-lb .act-lb__frame .lightbox__prev { right: auto; left: 8px; }
+  .act-lb .act-lb__frame .lightbox__next { left: auto; right: 8px; }
+  .act-lb .act-lb__frame .lightbox__img { max-width: 100%; }
+  .act-lb .act-lb__ph { width: min(calc(100vw - 16px), calc((100vh - 240px) * 4 / 3)); }
+}
+.act-lb__ph { display: grid; place-items: center; width: min(960px, calc(100vw - 280px), calc((100vh - 240px) * 4 / 3)); aspect-ratio: 4 / 3; border-radius: var(--radius-sm); background: #2a2f38; color: rgba(255, 255, 255, 0.55); font-size: 14px; }
+.act-lb__cap { display: flex; flex-wrap: wrap; justify-content: center; align-items: baseline; gap: 4px 12px; max-width: 760px; text-align: center; color: rgba(255, 255, 255, 0.85); font-size: 14px; line-height: 1.5; }
+.act-lb__title { font-size: 17px; font-weight: 700; color: #fff; }
+.act-lb__sum { flex-basis: 100%; }
+.act-lb__points { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px 14px; flex-basis: 100%; color: rgba(255, 255, 255, 0.7); font-size: 13px; }
+.act-lb__points span::before { content: "· "; }
+.act-lb__points[hidden], .act-lb__sum[hidden] { display: none; }
+.act-lb__count { color: rgba(255, 255, 255, 0.6); font-variant-numeric: tabular-nums; }
+.act-lb.is-single :is(.lightbox__prev, .lightbox__next) { display: none; }
+body.is-locked:has(.lightbox.is-open) .subnav-bar { visibility: hidden; } /* 사진 크게 보기 중에는 하단 메뉴 선택바가 어두운 막 너머로 비치지 않게 */
+.act-lb .lightbox__img { max-width: min(100%, calc(100vw - 280px)); max-height: calc(100vh - 240px); } /* 원본 비율 그대로(잘라내지 않음) — 아래 활동명·설명·목록 자리만큼 줄임 */
+
+/* 협약 기관 로고 띠(.u421) — OUR COMMUNITY 섹션 아래쪽(2026-12-04 독립 띠 → 섹션 안). 화면 폭 전체 한 줄: 왼쪽 문구 + 40px + 흐르는 로고. 데이터·움직임 = pages.js renderIntroPage
+   색은 이 띠 안에서만(--ux-*, 라이트만). 로고 사이 34px, 양 끝 흐려짐(mask)은 로고 줄(.u421-track) 안에서만
+   평소 .8 → 포인터를 올리면 나머지 .35, 가리킨 로고만 1 + 1.06배 */
+.u421 { --ux-ink: #1A1F2B; --ux-ink-2: #4A5160; --ux-ink-3: #6B7280; --ux-accent: var(--color-accent); --u421-gap: 34px; --u421-h: 32px;
+  display: flex; align-items: center; gap: 40px; width: 100%; padding: 32px 0 32px 40px; border-block: 1px solid #E3E8F0; background: #fff; color: var(--ux-ink); }
+.u421-cap { flex: none; margin: 0; font-size: 13px; font-weight: 700; line-height: 1.4; color: var(--ux-ink-3); white-space: nowrap; }
+.u421-cap strong { font-weight: 700; font-variant-numeric: tabular-nums; }
+.u421-track { flex: 1; min-width: 0; overflow: hidden; -webkit-mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent); mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent); }
+.u421-row { display: flex; width: max-content; column-gap: var(--u421-gap); padding: 4px 0; will-change: transform; }
+.u421-list { display: flex; align-items: center; gap: var(--u421-gap); margin: 0; padding: 0; list-style: none; }
+.u421-lg { flex: none; display: flex; align-items: center; height: var(--u421-h); opacity: 0.8; transition: opacity 0.35s var(--ease), transform 0.35s var(--ease); }
+.u421-lg img { display: block; width: auto; height: 100%; }
+.u421-lg span { font-size: 17px; font-weight: 700; color: var(--ux-ink); white-space: nowrap; letter-spacing: -0.01em; }
+.u421.is-hover .u421-lg { opacity: 0.35; }
+.u421.is-hover .u421-lg:hover { opacity: 1; transform: scale(1.06); }
+@media (max-width: 1024px) { .u421 { padding-left: var(--gutter); gap: 24px; } }
+@media (max-width: 768px) {
+  .u421 { --u421-h: 26px; gap: 16px; }
+  .u421-cap { max-width: 10em; white-space: normal; word-break: keep-all; text-wrap: balance; } /* 좁은 화면: 문구 두 줄로 — 로고 줄 자리 확보 */
+}
+@media (prefers-reduced-motion: reduce) { /* 흐르지 않고 줄바꿈 목록, 두 번째 묶음 숨김 */
+  .u421 { flex-wrap: wrap; }
+  .u421-track { flex-basis: 100%; -webkit-mask-image: none; mask-image: none; padding-right: var(--gutter); }
+  .u421-row { width: auto; transform: none !important; }
+  .u421-list { flex-wrap: wrap; row-gap: 14px; }
+  .u421-list[aria-hidden="true"] { display: none; }
+}
+
+/* 7. 디지털 장비(치아교정 3D 디지털 시스템 블록 재사용) + 바로가기 */
 .intro-digital .t-digital { text-align: center; }
 .intro-digital .t-digital__list { background: #fff; }
 html.is-fullpage .intro-digital .t-digital__item { padding-block: 28px; }
@@ -893,6 +1071,7 @@ html.is-fullpage .intro-digital .t-digital__item .t-slot { width: 64%; }
   .intro-stat__label { margin-top: 12px; font-size: 0.9375rem; }
   .intro-stat__desc { font-size: 0.8125rem; }
   .intro-promise__text { font-size: 1rem; }
+  .intro-promise__lead { font-size: 1.0625rem; }
   .intro-tour__thumb { width: 88px; }
   .intro-links .t-btn { flex: 1 1 0; min-width: 0; }
 }

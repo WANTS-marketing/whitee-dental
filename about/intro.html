@@ -35,27 +35,43 @@
   <main id="main">
     <h1 class="sr-only">치과소개</h1>
 
-    <!-- 1. 슬로건 — 배경 intro-01-hero(16:9) + 남색 반투명 덮개 -->
+    <!-- 1. 슬로건 — 배경 intro-01-hero(16:9) + 남색 반투명 덮개, 글자 오른쪽 정렬(사진 속 거울이 왼쪽) -->
     <section class="intro-scr intro-hero screen" id="intro-slogan" data-fp-section data-fp-hash="slogan" data-fp-label="치과소개" data-header-theme="dark" aria-labelledby="intro-slogan-title">
       <div class="intro-hero__media">
         <div class="t-slot" style="aspect-ratio: 16/9" data-slot="intro-01-hero" data-slot-alt=""><span class="t-slot__ph" aria-hidden="true">intro-01-hero · 2400×1350</span></div>
       </div>
       <div class="container intro-hero__inner">
-        <p class="intro-hero__label">SINCE 2003</p>
-        <h2 class="intro-hero__title" id="intro-slogan-title">믿음을 심고 미소를 빚는<br>환자를 위한 치과</h2>
+        <p class="intro-hero__label" data-reveal="fade-up">SINCE 2003</p>
+        <h2 class="intro-hero__title" id="intro-slogan-title" data-reveal="fade-up" data-reveal-delay="200">믿음을 심고 미소를 빚는<br>화이트e치과</h2>
       </div>
-      <a class="intro-hero__cue" href="#intro-stats" aria-label="아래로 — 숫자로 보는 화이트e치과">
+      <a class="intro-hero__cue" href="#intro-message" aria-label="아래로 — 환자와의 약속">
         <span aria-hidden="true">SCROLL</span>
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
       </a>
     </section>
 
-    <!-- 2. 숫자로 보는 화이트e치과 — 값은 site-data.js 에서(pages.js renderIntroPage): 전문의 수 = 보류·퇴사 제외, 평일 마감 = 진료시간 데이터 -->
+    <!-- 2. 인사말(약속) — 시안 Group 51(2026-12-04): 왼쪽 절반 사진(화면 끝까지 꽉) + 오른쪽 절반 글(왼쪽 정렬), 강조 = 마산점 오렌지.
+         1024px 이하는 사진 위 · 글 아래. 문구는 병원 제공 그대로, 줄 나눔 = .t-line(768px 초과만, common.css) -->
+    <section class="intro-scr intro-message screen" id="intro-message" data-fp-section data-fp-hash="message" data-fp-label="환자와의 약속" data-header-theme="light" aria-labelledby="intro-message-title">
+      <div class="intro-message__media"><img src="../assets/images/intro-message.jpg" alt="임플란트 치아 모형을 들고 환하게 웃는 어르신" width="1200" height="1800" loading="lazy"></div>
+      <div class="intro-message__content" data-reveal="fade-up">
+        <h2 class="intro-scr__title" id="intro-message-title">환자에게는 <em>믿음</em>을,<br>일상에는 건강한 <em>미소</em>를.</h2>
+        <div class="intro-message__body">
+          <p class="intro-promise__text"><span class="t-line">화이트e치과는 환자와의 신뢰에서 진료를 시작합니다.</span> <span class="t-line">환자의 이야기에 귀 기울이고 충분한 소통과 설명을 통해 개개인의 구강 상태에 맞는 진료를 지향합니다.</span></p>
+          <p class="intro-promise__text"><span class="t-line">진단부터 치료, 사후관리까지 환자의 구강 건강을 함께 고민하며,</span> <span class="t-line">평일 야간진료와 토요일 및 공휴일 진료를 통해 환자의 소중한 시간과 일상까지 생각합니다.</span></p>
+          <p class="intro-promise__text"><span class="t-line">또한 지역사회와의 지속적인 교류와 협력, 다양한 사회공헌 활동을 통해</span> <span class="t-line">창원과 마산의 지역주민과 함께 성장하는 치과가 되겠습니다.</span></p>
+        </div>
+        <p class="intro-message__em">믿음으로 시작하여 미소로 이어지는 진료.</p>
+        <p class="intro-promise__text intro-message__last">화이트e치과가 지켜나갈 가치이자 환자분들과의 약속입니다.</p>
+      </div>
+    </section>
+
+    <!-- 3. 숫자로 보는 화이트e치과 — 값은 site-data.js 에서(pages.js renderIntroPage): 전문의 수 = 보류·퇴사 제외, 평일 마감 = 진료시간 데이터 -->
     <section class="intro-scr intro-stats screen" id="intro-stats" data-fp-section data-fp-hash="numbers" data-fp-label="숫자로 보는 화이트e치과" data-header-theme="light" aria-labelledby="intro-stats-title">
       <div class="container">
-        <span class="sec-label">WHITE e IN NUMBERS</span>
-        <h2 class="intro-scr__title" id="intro-stats-title">숫자로 보는 화이트e치과</h2>
-        <ul class="intro-stats__list" data-intro-stats>
+        <span class="sec-label" data-reveal="fade-up">WHITE e IN NUMBERS</span>
+        <h2 class="intro-scr__title" id="intro-stats-title" data-reveal="fade-up">숫자로 보는 화이트e치과</h2>
+        <ul class="intro-stats__list" data-intro-stats data-reveal-group="fade-up" data-reveal-stagger="200" data-reveal-delay="200">
           <li class="intro-stat"><p class="intro-stat__num"><span data-count="2003">2003</span></p><p class="intro-stat__label">개원</p><p class="intro-stat__desc">2003년부터 한자리에서</p></li>
           <li class="intro-stat"><p class="intro-stat__num"><span data-count="8" data-intro-doctors>8</span><small class="intro-stat__unit">명</small></p><p class="intro-stat__label">분야별 전문의</p><p class="intro-stat__desc">창원점 · 마산점 의료진</p></li>
           <li class="intro-stat"><p class="intro-stat__num"><span data-count="21" data-suffix=":00" data-intro-close>21:00</span></p><p class="intro-stat__label">평일 야간진료</p><p class="intro-stat__desc">창원점 · 마산점 모두</p></li>
@@ -63,75 +79,120 @@
       </div>
     </section>
 
-    <!-- 3~6. 4가지 약속 — 한 화면에 하나씩, 사진 50% + 글 50% 좌우 번갈아. 메인 WHY 카드 → #promise-1~4 -->
-    <section class="intro-scr intro-promise screen" id="promise-1" data-fp-section data-fp-hash="promise-1" data-fp-label="약속 01 분야별 협진" data-header-theme="light" aria-labelledby="promise-1-title">
-      <div class="container intro-promise__grid">
-        <div class="intro-promise__media"><div class="t-slot" style="aspect-ratio: 4/3" data-slot="intro-promise-collab" data-slot-alt="분야별 전문의가 함께 진료하는 모습"><span class="t-slot__ph" aria-hidden="true">intro-promise-collab · 1200×900</span></div></div>
-        <div class="intro-promise__body">
-          <p class="intro-promise__no">약속 01</p>
-          <h2 class="intro-promise__title" id="promise-1-title">분야별 협진 진료시스템</h2>
-          <p class="intro-promise__text"><span data-specialty-text=" · ">치과교정과 · 치과보철과 · 치과보존과 · 구강악안면외과 · 통합치의학과</span> 전문의가 함께 진료합니다. 한 분야의 치료가 다른 분야와 연결될 때에도 각 분야 전문의가 함께 진단하고 치료 계획을 세웁니다.</p>
-        </div>
-      </div>
-    </section>
-
-    <section class="intro-scr intro-promise intro-promise--rev intro-scr--soft screen" id="promise-2" data-fp-section data-fp-hash="promise-2" data-fp-label="약속 02 기공센터" data-header-theme="light" aria-labelledby="promise-2-title">
-      <div class="container intro-promise__grid">
-        <div class="intro-promise__media"><div class="t-slot" style="aspect-ratio: 4/3" data-slot="treatment/implant/implant-lab" data-slot-alt="기공센터에서 보철물을 제작하는 모습"><span class="t-slot__ph" aria-hidden="true">implant-lab · 1200×800 (임플란트 기공센터와 공용)</span></div></div>
-        <div class="intro-promise__body">
-          <p class="intro-promise__no">약속 02</p>
-          <h2 class="intro-promise__title" id="promise-2-title">전지점 공동운영 기공센터</h2>
-          <p class="intro-promise__text">창원점과 마산점이 함께 운영하는 기공센터에서 의료진과 기공사가 충분히 소통하며 보철물을 제작합니다. 치아 상태를 진단하고 분석한 내용을 바탕으로 보철물의 형태와 맞물림을 함께 검토합니다.</p>
-        </div>
-      </div>
-    </section>
-
-    <section class="intro-scr intro-promise screen" id="promise-3" data-fp-section data-fp-hash="promise-3" data-fp-label="약속 03 치료비용" data-header-theme="light" aria-labelledby="promise-3-title">
-      <div class="container intro-promise__grid">
-        <div class="intro-promise__media"><div class="t-slot" style="aspect-ratio: 4/3" data-slot="intro-promise-price" data-slot-alt="상담실에서 치료 계획과 비용을 설명하는 모습"><span class="t-slot__ph" aria-hidden="true">intro-promise-price · 1200×900</span></div></div>
-        <div class="intro-promise__body">
-          <p class="intro-promise__no">약속 03</p>
-          <h2 class="intro-promise__title" id="promise-3-title">합리적인 치료비용</h2>
-          <p class="intro-promise__text">상담과 진단을 바탕으로 꼭 필요한 치료를 계획합니다. 치료를 시작하기 전에 치료 방법과 예상 비용을 먼저 설명해 드립니다.</p>
-        </div>
-      </div>
-    </section>
-
-    <section class="intro-scr intro-promise intro-promise--rev intro-scr--soft screen" id="promise-4" data-fp-section data-fp-hash="promise-4" data-fp-label="약속 04 평일 야간진료" data-header-theme="light" aria-labelledby="promise-4-title">
-      <div class="container intro-promise__grid">
-        <div class="intro-promise__media"><div class="t-slot" style="aspect-ratio: 4/3" data-slot="intro-promise-night" data-slot-alt="저녁 시간 화이트e치과 입구"><span class="t-slot__ph" aria-hidden="true">intro-promise-night · 1200×900</span></div></div>
-        <div class="intro-promise__body">
-          <p class="intro-promise__no">약속 04</p>
-          <h2 class="intro-promise__title" id="promise-4-title">전지점 평일 야간진료</h2>
-          <p class="intro-promise__text">창원점·마산점 모두 평일 저녁 9시까지 진료합니다. 퇴근 후나 학교를 마친 뒤에도 진료를 받으실 수 있으며, 토요일과 공휴일에도 진료합니다(일요일·명절 휴진).</p>
-        </div>
-      </div>
-    </section>
-
-    <!-- 7. 병원 둘러보기 — 지점 탭(지점색은 탭 점에만) + 큰 사진 1장 + 썸네일 줄. 사진 목록 = site-data.js introTour (pages.js renderIntroPage) -->
-    <section class="intro-scr intro-tour screen" id="intro-tour" data-fp-section data-fp-hash="tour" data-fp-label="병원 둘러보기" data-header-theme="light" aria-labelledby="intro-tour-title">
+    <!-- 4. 4가지 약속(2026-12-04 한 섹션으로 합침) — OUR PROMISE 타이틀 + 약속 01~04(사진 50% + 글 50%, 02·04 는 사진 오른쪽)
+         PC 한 화면 넘기기: 섹션 안 단계(fullpage.js data-fp-steps) — 0단계 타이틀 가운데 → 휠 한 번마다 타이틀은 위로 작게, 약속 01→02→03→04 같은 자리 교체
+         오른쪽 점은 1개, 단계 표시 01~04(0단계엔 숨김). 주소 #promise-1~4(메인 WHY 카드) = 그 약속 단계로 바로
+         1024px 이하·낮은 화면: 타이틀 → 약속 01~04 차례로 쌓고, 화면에 들어오면 등장(pages.js). 화면낭독기는 단계와 상관없이 01~04 모두 읽음(시각적으로만 숨김) -->
+    <section class="intro-scr intro-pr screen" id="intro-promise" data-fp-section data-fp-hash="promise" data-fp-label="4가지 약속" data-fp-steps="promise-1 promise-2 promise-3 promise-4" data-header-theme="light" aria-labelledby="intro-promise-title">
       <div class="container">
-        <div class="intro-tour__head">
+        <div class="intro-pr__wrap">
+          <div class="intro-pr__head" data-reveal="fade-up">
+            <span class="sec-label">OUR PROMISE</span>
+            <h2 class="intro-scr__title" id="intro-promise-title">화이트e치과의 4가지 약속</h2>
+            <p class="intro-pr__desc">since 2003, 20년 이상 지켜온 약속</p>
+          </div>
+          <ol class="intro-pr__nav" aria-label="약속 바로가기">
+            <li><button type="button" data-fp-step-to="1" aria-label="약속 01 분야별 협진 진료 시스템" aria-current="false">01</button></li>
+            <li><button type="button" data-fp-step-to="2" aria-label="약속 02 지속적인 구강 건강 관리" aria-current="false">02</button></li>
+            <li><button type="button" data-fp-step-to="3" aria-label="약속 03 환자를 생각하는 치료 계획과 비용" aria-current="false">03</button></li>
+            <li><button type="button" data-fp-step-to="4" aria-label="약속 04 평일 야간·토요일·공휴일 진료" aria-current="false">04</button></li>
+          </ol>
+          <div class="intro-pr__stage">
+            <article class="intro-promise intro-pr__step" id="promise-1" data-fp-step aria-labelledby="promise-1-title">
+              <div class="intro-promise__grid">
+                <div class="intro-promise__media"><div class="t-slot" style="aspect-ratio: 4/3" data-slot="intro-promise-collab" data-slot-alt="파노라마 엑스레이를 보며 환자에게 진단 내용을 설명하는 의료진"><span class="t-slot__ph" aria-hidden="true">intro-promise-collab · 1200×900</span></div></div>
+                <div class="intro-promise__body">
+                  <p class="intro-promise__no">약속 01</p>
+                  <p class="intro-promise__lead">함께 고민하는 진료</p>
+                  <h3 class="intro-promise__title" id="promise-1-title">분야별 협진 진료 시스템</h3>
+                  <p class="intro-promise__text">분야별 의료진의 협진을 통해 환자 개개인의 구강 상태를 살피고, 환자에게 적합한 치료 방향을 함께 고민합니다.</p>
+                </div>
+              </div>
+            </article>
+            <article class="intro-promise intro-promise--rev intro-pr__step" id="promise-2" data-fp-step aria-labelledby="promise-2-title">
+              <div class="intro-promise__grid">
+                <div class="intro-promise__media"><div class="t-slot" style="aspect-ratio: 4/3" data-slot="intro-promise-care" data-slot-alt="치아 모형을 짚으며 구강 관리를 설명하는 의료진"><span class="t-slot__ph" aria-hidden="true">intro-promise-care · 1200×900</span></div></div>
+                <div class="intro-promise__body">
+                  <p class="intro-promise__no">약속 02</p>
+                  <p class="intro-promise__lead">치료 이후까지 생각하는 진료</p>
+                  <h3 class="intro-promise__title" id="promise-2-title">지속적인 구강 건강 관리</h3>
+                  <p class="intro-promise__text">치료의 마무리가 구강 건강 관리의 끝은 아닙니다. 진단부터 치료, 사후관리까지 환자의 건강한 미소가 오래 이어질 수 있도록 노력합니다.</p>
+                </div>
+              </div>
+            </article>
+            <article class="intro-promise intro-pr__step" id="promise-3" data-fp-step aria-labelledby="promise-3-title">
+              <div class="intro-promise__grid">
+                <div class="intro-promise__media"><div class="t-slot" style="aspect-ratio: 4/3" data-slot="intro-promise-price" data-slot-alt="치아 모양 저금통에 동전을 넣는 손과 계산기"><span class="t-slot__ph" aria-hidden="true">intro-promise-price · 1200×900</span></div></div>
+                <div class="intro-promise__body">
+                  <p class="intro-promise__no">약속 03</p>
+                  <p class="intro-promise__lead">충분한 설명에서 시작되는 신뢰</p>
+                  <h3 class="intro-promise__title" id="promise-3-title">환자를 생각하는 치료 계획과 비용</h3>
+                  <p class="intro-promise__text">치료의 필요성과 과정, 비용을 충분히 설명하고 환자가 자신의 치료를 이해하고 결정할 수 있도록 돕겠습니다.</p>
+                </div>
+              </div>
+            </article>
+            <article class="intro-promise intro-promise--rev intro-pr__step" id="promise-4" data-fp-step aria-labelledby="promise-4-title">
+              <div class="intro-promise__grid">
+                <div class="intro-promise__media"><div class="t-slot" style="aspect-ratio: 4/3" data-slot="intro-promise-night" data-slot-alt="달력에 진료 일정을 표시하는 손"><span class="t-slot__ph" aria-hidden="true">intro-promise-night · 1200×900</span></div></div>
+                <div class="intro-promise__body">
+                  <p class="intro-promise__no">약속 04</p>
+                  <p class="intro-promise__lead">환자의 시간과 일상까지</p>
+                  <h3 class="intro-promise__title" id="promise-4-title">평일 야간·토요일·공휴일 진료</h3>
+                  <p class="intro-promise__text">바쁜 일상 속에서도 구강 건강을 돌볼 수 있도록 환자의 시간과 편의를 생각하는 진료 환경을 마련합니다.</p>
+                </div>
+              </div>
+            </article>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. 병원 둘러보기 — 지점 탭(지점색은 탭 점에만) + 큰 사진 1장 + 썸네일 줄. PC 한 화면 넘기기에서도 여기부터 페이지 끝까지는 일반 스크롤(data-fp-free). 사진 = site-data.js tour(병원소개·오시는길 내부 사진과 같음, pages.js renderIntroPage) -->
+    <section class="intro-scr intro-tour screen" id="intro-tour" data-fp-section data-fp-free data-fp-hash="tour" data-fp-label="병원 둘러보기" data-header-theme="light" aria-labelledby="intro-tour-title">
+      <div class="container">
+        <div class="intro-tour__head" data-reveal="fade-up">
           <div>
             <span class="sec-label">TOUR</span>
             <h2 class="intro-scr__title" id="intro-tour-title">병원 둘러보기</h2>
           </div>
           <div class="t-connect__tabs intro-tour__tabs" role="tablist" aria-label="지점 선택" data-intro-tour-tabs></div>
         </div>
-        <div class="intro-tour__view" data-intro-tour></div>
+        <div class="intro-tour__view" data-intro-tour data-reveal-group="fade-up" data-reveal-stagger="200" data-reveal-delay="200"></div>
       </div>
     </section>
 
-    <!-- 8. 디지털 장비 + 바로가기 — 치아교정 '3D 디지털 시스템'과 같은 데이터·이미지(assets/data/treatments.json) -->
+    <!-- 6. OUR COMMUNITY (2026-12-04) — 일반 스크롤 구간(둘러보기부터, data-fp-free)이라 높이 내용만큼, 위아래 여백 = 둘러보기와 같음
+         가운데 라벨·제목·설명 → 대표 치과 활동 3개(api.js getActivities featured — 커뮤니티 > 치과 활동과 같은 카드·사진 크게 보기, 3개보다 적으면 남는 칸은 자리표시 카드) + 활동 더보기
+         → 협약 기관 흐르는 로고 띠(메인 협약 기관과 같은 데이터 site-data.js partners.list — 왼쪽 문구 + 로고 줄, 포인터를 올리면 멈추고 가리킨 로고만 또렷)
+         (pages.js renderIntroPage · sub.css .intro-community · .u421) -->
+    <section class="intro-scr intro-community screen" id="intro-community" data-fp-section data-fp-hash="community" data-fp-label="지역사회" data-header-theme="light" aria-labelledby="intro-community-title">
+      <div class="container">
+        <div class="intro-community__head" data-reveal="fade-up">
+          <span class="sec-label">OUR COMMUNITY</span>
+          <h2 class="intro-scr__title" id="intro-community-title">지역사회와 함께하는 화이트e치과</h2>
+          <p class="intro-community__desc">지역사회 교류, 협력 및 사회공헌 활동</p>
+        </div>
+        <div class="intro-community__acts" data-intro-community>
+          <ul class="act-grid" aria-label="대표 치과 활동" data-reveal-group="fade-up" data-reveal-stagger="200" data-reveal-delay="200"></ul>
+          <p class="intro-community__more" data-reveal="fade-up" data-reveal-delay="800"><a class="btn btn--line" href="../community/activities.html">활동 더보기 <span aria-hidden="true">→</span></a></p>
+        </div>
+      </div>
+      <div class="u421" data-intro-partners hidden>
+        <p class="u421-cap">화이트e치과와 함께하는 협약 기관 <strong data-intro-partner-count></strong>곳</p>
+        <div class="u421-track"></div>
+      </div>
+    </section>
+
+    <!-- 7. 디지털 장비 + 바로가기 — 치아교정 '3D 디지털 시스템'과 같은 데이터·이미지(assets/data/treatments.json) -->
     <section class="intro-scr intro-digital intro-scr--soft screen" id="intro-digital" data-fp-section data-fp-hash="digital" data-fp-label="디지털 장비" data-header-theme="light" aria-labelledby="intro-digital-title">
       <div class="container">
         <div class="t-digital">
-          <span class="t-digital__label">3D DIGITAL SYSTEM</span>
-          <h2 class="intro-scr__title t-digital__title" id="intro-digital-title">3D 디지털 시스템</h2>
-          <ul class="t-digital__list" data-intro-digital></ul>
-          <p class="intro-digital__more"><a href="../treatment/orthodontics.html#t-digital-title">치아교정에서 자세히 보기 <span aria-hidden="true">→</span></a></p>
+          <span class="t-digital__label" data-reveal="fade-up">3D DIGITAL SYSTEM</span>
+          <h2 class="intro-scr__title t-digital__title" id="intro-digital-title" data-reveal="fade-up">3D 디지털 시스템</h2>
+          <ul class="t-digital__list" data-intro-digital data-reveal-group="fade-up" data-reveal-stagger="200" data-reveal-delay="200"></ul>
+          <p class="intro-digital__more" data-reveal="fade-up" data-reveal-delay="800"><a href="../treatment/orthodontics.html#t-digital-title">치아교정에서 자세히 보기 <span aria-hidden="true">→</span></a></p>
         </div>
-        <p class="intro-links">
+        <p class="intro-links" data-reveal="fade-up" data-reveal-delay="800">
           <a class="t-btn t-btn--fill" href="doctors.html">의료진 소개</a>
           <a class="t-btn" href="clinic.html">오시는길</a>
         </p>
