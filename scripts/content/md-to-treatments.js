@@ -77,7 +77,7 @@ const treatments = blocks.map((b) => {
   const lineOf = (sec, label) => (sec.match(new RegExp(`^- ${label}: (.+)$`, 'm')) || [])[1]?.trim() || '';
   const extras = {};
   const photoSec = optSection('추가 블록 — 사진 띠');
-  if (photoSec) extras.photos = photoSec.split('\n').filter((l) => /^- [\w/-]+ \(/.test(l)).map((l) => { const [slot, caption] = l.slice(2).split(/\):\s*/); return { ...slotOf(`${slot})`), caption: caption.trim() }; });
+  if (photoSec) extras.photos = photoSec.split('\n').filter((l) => /^- [\w/-]+ \(/.test(l)).map((l) => { const [slot, caption] = l.slice(2).split(/\):\s*/); return { ...slotOf(`${slot})`), caption: (caption || '').trim() }; });
   const stepImgSec = optSection('추가 블록 — 단계 이미지');
   if (stepImgSec) {
     const [stepPart, slot, altPart] = stepImgSec.replace(/^- /, '').split(/\s+\/\s+/);

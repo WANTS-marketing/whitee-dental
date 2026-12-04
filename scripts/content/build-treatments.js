@@ -72,8 +72,8 @@ function page(t) {
   const slot = (s, alt = '', cls = '') => `<div class="t-slot${cls ? ` ${cls}` : ''}" style="aspect-ratio: ${s.ratio}" data-slot="${esc(s.file)}" data-slot-alt="${esc(alt)}"><span class="t-slot__ph" aria-hidden="true">${esc(s.name)} · ${esc(s.size)}</span></div>`;
   const photoStrip = X.photos ? `
         <!-- 추가 · 사진 띠 (기존 상세 기반, 원고 '추가 블록 — 사진 띠') -->
-        <div class="t-photos">
-${X.photos.map((p) => `          <figure class="t-photo">${slot(p, "")}<figcaption class="t-photo__cap">${esc(p.caption)}</figcaption></figure>`).join('\n')}
+        <div class="t-photos"${X.photos.length > 2 ? ` style="--cols: ${X.photos.length}"` : ''}>
+${X.photos.map((p) => `          <figure class="t-photo">${slot(p, "")}${p.caption ? `<figcaption class="t-photo__cap">${esc(p.caption)}</figcaption>` : ''}</figure>`).join('\n')}
         </div>
 ` : '';
   /* 이런 경우에도 상담해 보세요 — 가로형 카드 갤러리 (2026-11-30, Swiper 'Pagination progress' 방식 — assets/vendor/swiper/)

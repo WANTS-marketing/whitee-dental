@@ -152,9 +152,9 @@ window.SITE = {
     { title: '분야별 협진 진료시스템', text: '{spec} 전문의가 함께 진료합니다.', short: '분야별 전문의가 함께 진단하고 계획합니다',
       image: 'banner-clinic.jpg', href: 'about/intro.html#promise-1',
       icon: '<circle cx="8" cy="8" r="3"/><circle cx="16" cy="8" r="3"/><path d="M2 20c0-3.3 2.7-6 6-6 1.5 0 2.9.6 4 1.5A6 6 0 0122 20"/>' },
-    { title: '전지점 공동운영 기공센터', text: '창원점·마산점이 기공센터를 함께 운영합니다.', short: '창원점·마산점이 기공센터를 함께 운영합니다', // TODO: 기공센터 설명 병원 확인
-      image: 'promise-lab.jpg', imagePos: '34% center', href: 'about/intro.html#promise-2', // 기공 작업 손·세라믹 치아 (자료/메인페이지/pc0040586614.jpg → 1600px)
-      icon: '<path d="M3 21h18M5 21V10l7-5 7 5v11M9 21v-6h6v6"/>' },
+    { title: '지속적인 구강 건강 관리', text: '진단부터 치료, 사후관리까지 건강한 미소가 오래 이어지도록 노력합니다.', short: '진단부터 사후관리까지 함께합니다', // 2026-12-04 기공센터 카드 삭제(병원 정정: 기공은 외주) → 치과소개 약속 02 와 같은 내용
+      image: 'intro-promise-care.jpg', href: 'about/intro.html#promise-2', // 치아 모형을 짚으며 설명하는 의료진 (치과소개 약속 02 사진)
+      icon: '<path d="M12 21s-7-4.4-9.3-9A5.2 5.2 0 0112 6.6 5.2 5.2 0 0121.3 12C19 16.6 12 21 12 21z"/>' },
     { title: '합리적인 치료비용', text: '상담과 정확한 진단을 바탕으로 합리적인 비용의 치료를 계획합니다.', short: '정확한 진단으로 꼭 필요한 치료만 계획합니다',
       image: 'promise-cost.jpg', imagePos: '64% center', href: 'about/intro.html#promise-3', // 치아 저금통·동전 (자료/메인페이지/cm080938973.jpg → 1600px)
       icon: '<circle cx="12" cy="12" r="9"/><path d="M8 9l2 6 2-4 2 4 2-6M7 12h10"/>' },

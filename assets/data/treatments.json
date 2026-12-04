@@ -272,16 +272,7 @@
             "caseKey": "",
             "illustrative": true
           }
-        ],
-        "lab": {
-          "label": "DENTAL LAB",
-          "title": "전지점 공동운영 기공센터",
-          "file": "treatment/implant/implant-lab",
-          "name": "implant-lab",
-          "ratio": "3/2",
-          "size": "1200×800",
-          "text": "창원점과 마산점이 함께 운영하는 기공센터에서 의료진과 기공사가 충분히 소통하며 보철물을 제작합니다. 치아 상태를 진단하고 분석한 내용을 바탕으로 보철물의 형태와 맞물림을 함께 검토합니다."
-        }
+        ]
       }
     },
     {
@@ -781,14 +772,21 @@
             "name": "aes-photo-01",
             "ratio": "4/3",
             "size": "1200×900",
-            "caption": "치아 색과 모양을 함께 확인하며 치료 방법을 설명합니다"
+            "caption": ""
           },
           {
             "file": "treatment/aesthetic/aes-photo-02",
             "name": "aes-photo-02",
             "ratio": "4/3",
             "size": "1200×900",
-            "caption": "진료실 모습"
+            "caption": ""
+          },
+          {
+            "file": "treatment/aesthetic/aes-photo-03",
+            "name": "aes-photo-03",
+            "ratio": "4/3",
+            "size": "1200×900",
+            "caption": ""
           }
         ],
         "digital": {
@@ -923,16 +921,7 @@
             "caseKey": "aes-gum",
             "illustrative": true
           }
-        ],
-        "lab": {
-          "label": "DENTAL LAB",
-          "title": "전지점 공동운영 기공센터",
-          "file": "treatment/implant/implant-lab",
-          "name": "implant-lab",
-          "ratio": "3/2",
-          "size": "1200×800",
-          "text": "창원점과 마산점이 함께 운영하는 기공센터에서 의료진과 기공사가 충분히 소통하며 보철물을 제작합니다. 치아 상태를 진단하고 분석한 내용을 바탕으로 보철물의 형태와 맞물림을 함께 검토합니다."
-        }
+        ]
       }
     },
     {
@@ -1054,7 +1043,7 @@
                 "ratio": "1/1",
                 "size": "600×600"
               },
-              "text": "치아 겉면(법랑질)에만 생긴 충치로, 통증이 없을 수 있습니다. 초기 병소는 진행 정도에 따라 불소 관리와 관찰이 가능한 경우도 있습니다.",
+              "text": "치아 겉면(법랑질)에만 생긴 충치로, 통증이 없을 수 있습니다.",
               "treat": "관찰·예방 관리 또는 간단한 충치 치료"
             },
             {
@@ -1257,15 +1246,6 @@
           "step": 3,
           "text": "잇몸 질환 단계와 치료 과정 보기 →",
           "href": "scaling.html#gum-stages"
-        },
-        "lab": {
-          "label": "DENTAL LAB",
-          "title": "전지점 공동운영 기공센터",
-          "file": "treatment/implant/implant-lab",
-          "name": "implant-lab",
-          "ratio": "3/2",
-          "size": "1200×800",
-          "text": "창원점과 마산점이 함께 운영하는 기공센터에서 의료진과 기공사가 충분히 소통하며 보철물을 제작합니다. 치아 상태를 진단하고 분석한 내용을 바탕으로 보철물의 형태와 맞물림을 함께 검토합니다."
         }
       }
     },
