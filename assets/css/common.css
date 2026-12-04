@@ -1515,3 +1515,21 @@ html:has(.policy) { scroll-padding-top: calc(var(--header-h) + 24px); }
   .policy-toc__list { grid-template-columns: 1fr; grid-template-rows: none; grid-auto-flow: row; }
   .policy__title { font-size: var(--fs-lg); }
 }
+
+/* ---------- 서브 문구 줄바꿈 (2026-12-04) — 어색하게 한 단어만 다음 줄로 떨어지지 않게 ----------
+   제목·소개·설명·짧은 본문 = balance(줄 길이를 고르게), 그 밖의 문단·목록 = pretty(마지막 줄 외톨이 방지)
+   keep-all 로 단어 중간에서 끊지 않음. balance 는 브라우저가 6줄 정도까지만 맞추고 더 길면 보통 줄바꿈 */
+.is-sub main :is(p, li, dd) { word-break: keep-all; text-wrap: pretty; }
+/* 데스크톱 줄 나눔 + 줄마다 balance: <br> 대신 <span class="t-line"> — 줄 하나가 넘쳐도 그 줄 안에서 고르게 나뉨(<br> 뒤 줄은 balance 가 먹지 않음). 768px 이하는 이어서 흐름 */
+.t-line { display: block; }
+@media (max-width: 768px) { .t-line { display: inline; } }
+.is-sub main :is(h1, h2, h3, h4, .sec-desc, [class*="__title"], [class*="__lead"], [class*="__desc"], [class*="__text"], [class*="__sub"], [class*="__name"]) { word-break: keep-all; text-wrap: balance; }
+
+/* ---------- 스크롤 등장 효과 (data-reveal · data-reveal-group — common.js UI.reveal, 2026-12-04 · 치과소개 · 의료진 소개 · 병원 오시는길) ----------
+   참고: 아이파킹 '임대운영' data-scroll="fade-up" — 0.6s ease-in-out, 30px 이동, 투명 → 보임, 흐림 2rem → 0
+   숨김 클래스(.rv-wait)는 JS 가 붙인다(JS 가 안 돌면 그냥 보임). 이동은 transform 이 아닌 translate 속성 — 요소 자체 transform(약속 타이틀 크기 변화 등)과 겹치지 않게 */
+.rv-wait:is([data-reveal]), .rv-wait[data-reveal-group] > * { opacity: 0; filter: blur(2rem); }
+.rv-wait:is([data-reveal="fade-up"]), .rv-wait[data-reveal-group="fade-up"] > * { translate: 0 30px; }
+.rv-wait:is([data-reveal="fade-left"]), .rv-wait[data-reveal-group="fade-left"] > * { translate: 30px 0; } /* 오른쪽에서 들어옴 */
+.rv-wait:is([data-reveal="fade-right"]), .rv-wait[data-reveal-group="fade-right"] > * { translate: -30px 0; } /* 왼쪽에서 들어옴 */
+.rv-in:is([data-reveal]), .rv-in[data-reveal-group] > * { transition: opacity 0.6s ease-in-out, translate 0.6s ease-in-out, filter 0.6s ease-in-out; }

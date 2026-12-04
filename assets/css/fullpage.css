@@ -6,23 +6,23 @@
 /* ---------- 투명 헤더 (메인 · 치과소개 — 이 파일을 읽는 페이지만) ----------
    투명(배경 없음·구분선/그림자 없음)인 때
      - 일반 스크롤(모바일·태블릿·낮은 화면): 최상단(히어로 위)에서만. 40px 이상 스크롤하면(.is-scrolled) 흰 헤더 — 내용이 헤더 아래로 지나가므로
-     - 풀스크린 넘김(html.is-fullpage, fullpage.js): 모든 섹션에서. 글자색은 지금 섹션의 data-header-theme(html[data-header-theme])
+     - 풀스크린 넘김(html.is-fullpage, fullpage.js): 모든 섹션에서(단 data-fp-free 일반 스크롤 구간 html.is-fp-free 에서는 흰 헤더 — 내용이 헤더 아래로 지나가므로). 글자색은 지금 섹션의 data-header-theme(html[data-header-theme])
        dark = 흰 글자·흰 로고(원본 컬러 PNG 를 filter 로 흰색 — 흰색 로고 파일 받으면 교체, HANDOVER) / light = 어두운 글자·컬러 로고. 0.3s 전환
    흰 헤더(배경 흰색·어두운 글자·옅은 그림자, 0.25s)로 바뀌는 경우: 헤더에 마우스(.is-hover)·키보드 포커스(:focus-visible),
      메가메뉴 열림(.is-mega)·닫히는 중(.is-closing, 하위 목록이 다 걷힐 때까지), 모바일 메뉴 열림(.is-mnav) — common.js */
 .header { transition: background-color 0.25s, box-shadow 0.25s, color 0.3s; }
 .header .logo__img, .header .gnb__link, .header .gnb__link svg, .header .util a, .header .fs-ctrl__btn, .header .hamburger, .header :is(.util__group--b a + a, .util__guide)::before { transition: color 0.3s, filter 0.3s, background-color 0.3s; }
 /* 투명 배경 */
-:is(html:not(.is-fullpage) .header:not(.is-scrolled), html.is-fullpage .header):not(.is-mega):not(.is-closing):not(.is-mnav):not(.is-hover):not(:has(:focus-visible)) { background-color: transparent; box-shadow: none; }
+:is(html:not(.is-fullpage) .header:not(.is-scrolled), html.is-fullpage:not(.is-fp-free) .header):not(.is-mega):not(.is-closing):not(.is-mnav):not(.is-hover):not(:has(:focus-visible)) { background-color: transparent; box-shadow: none; }
 /* 흰 글자 (어두운 배경 위) */
-:is(html:not(.is-fullpage) .header:not(.is-scrolled), html.is-fullpage[data-header-theme="dark"] .header):not(.is-mega):not(.is-closing):not(.is-mnav):not(.is-hover):not(:has(:focus-visible)) { color: #fff; }
-:is(html:not(.is-fullpage) .header:not(.is-scrolled), html.is-fullpage[data-header-theme="dark"] .header):not(.is-mega):not(.is-closing):not(.is-mnav):not(.is-hover):not(:has(:focus-visible)) .logo__img { filter: brightness(0) invert(1); }
-:is(html:not(.is-fullpage) .header:not(.is-scrolled), html.is-fullpage[data-header-theme="dark"] .header):not(.is-mega):not(.is-closing):not(.is-mnav):not(.is-hover):not(:has(:focus-visible)) :is(.gnb__link, .gnb__link svg, .util a, .hamburger) { color: #fff; }
-:is(html:not(.is-fullpage) .header:not(.is-scrolled), html.is-fullpage[data-header-theme="dark"] .header):not(.is-mega):not(.is-closing):not(.is-mnav):not(.is-hover):not(:has(:focus-visible)) .fs-ctrl__btn { color: #fff; }
-/* 어두운 배경 위에서는 네이비가 묻히므로 선택된 '가'·현재 대메뉴 = 흰색 + 밑줄 */
-:is(html:not(.is-fullpage) .header:not(.is-scrolled), html.is-fullpage[data-header-theme="dark"] .header):not(.is-mega):not(.is-closing):not(.is-mnav):not(.is-hover):not(:has(:focus-visible)) :is(.fs-ctrl__btn[aria-pressed="true"], .gnb__link.is-current) { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 5px; }
-:is(html:not(.is-fullpage) .header:not(.is-scrolled), html.is-fullpage[data-header-theme="dark"] .header):not(.is-mega):not(.is-closing):not(.is-mnav):not(.is-hover):not(:has(:focus-visible)) :is(.util a, .fs-ctrl__btn:not([aria-pressed="true"])):hover { color: #fff; text-decoration: underline; text-underline-offset: 5px; }
-:is(html:not(.is-fullpage) .header:not(.is-scrolled), html.is-fullpage[data-header-theme="dark"] .header):not(.is-mega):not(.is-closing):not(.is-mnav):not(.is-hover):not(:has(:focus-visible)) :is(.util__group--b a + a, .util__guide)::before { background: rgba(255, 255, 255, 0.55); }
+:is(html:not(.is-fullpage) .header:not(.is-scrolled), html.is-fullpage:not(.is-fp-free)[data-header-theme="dark"] .header):not(.is-mega):not(.is-closing):not(.is-mnav):not(.is-hover):not(:has(:focus-visible)) { color: #fff; }
+:is(html:not(.is-fullpage) .header:not(.is-scrolled), html.is-fullpage:not(.is-fp-free)[data-header-theme="dark"] .header):not(.is-mega):not(.is-closing):not(.is-mnav):not(.is-hover):not(:has(:focus-visible)) .logo__img { filter: brightness(0) invert(1); }
+:is(html:not(.is-fullpage) .header:not(.is-scrolled), html.is-fullpage:not(.is-fp-free)[data-header-theme="dark"] .header):not(.is-mega):not(.is-closing):not(.is-mnav):not(.is-hover):not(:has(:focus-visible)) :is(.gnb__link, .gnb__link svg, .util a, .hamburger) { color: #fff; }
+:is(html:not(.is-fullpage) .header:not(.is-scrolled), html.is-fullpage:not(.is-fp-free)[data-header-theme="dark"] .header):not(.is-mega):not(.is-closing):not(.is-mnav):not(.is-hover):not(:has(:focus-visible)) .fs-ctrl__btn { color: #fff; }
+/* 어두운 배경 위에서는 네이비가 묻히므로 선택된 '가' = 흰색 + 밑줄 (현재 대메뉴 밑줄은 2026-12-04 뺌 — 흰색만) */
+:is(html:not(.is-fullpage) .header:not(.is-scrolled), html.is-fullpage:not(.is-fp-free)[data-header-theme="dark"] .header):not(.is-mega):not(.is-closing):not(.is-mnav):not(.is-hover):not(:has(:focus-visible)) :is(.fs-ctrl__btn[aria-pressed="true"]) { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 5px; }
+:is(html:not(.is-fullpage) .header:not(.is-scrolled), html.is-fullpage:not(.is-fp-free)[data-header-theme="dark"] .header):not(.is-mega):not(.is-closing):not(.is-mnav):not(.is-hover):not(:has(:focus-visible)) :is(.util a, .fs-ctrl__btn:not([aria-pressed="true"])):hover { color: #fff; text-decoration: underline; text-underline-offset: 5px; }
+:is(html:not(.is-fullpage) .header:not(.is-scrolled), html.is-fullpage:not(.is-fp-free)[data-header-theme="dark"] .header):not(.is-mega):not(.is-closing):not(.is-mnav):not(.is-hover):not(:has(:focus-visible)) :is(.util__group--b a + a, .util__guide)::before { background: rgba(255, 255, 255, 0.55); }
 /* 풀스크린 넘김: 흰 헤더가 될 때(마우스·키보드 포커스) 구분선 대신 옅은 그림자 — 메가메뉴는 아래 패널이 그림자를 맡는다 */
 html.is-fullpage .header:is(.is-hover, :has(:focus-visible)):not(.is-mega):not(.is-closing) { box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08); }
 
@@ -36,6 +36,9 @@ html.is-fullpage .screen {
   height: 100vh; min-height: 0; box-sizing: border-box;
   padding: calc(var(--header-h) + 24px) 0 24px; scroll-snap-align: none;
 }
+/* 여기부터 일반 스크롤(fullpage.js data-fp-free): 그 섹션과 뒤 섹션은 높이 내용만큼 (여백은 페이지 CSS) */
+html.is-fullpage [data-fp-free].screen,
+html.is-fullpage [data-fp-free] ~ .screen { height: auto; }
 /* 섹션 점: 오른쪽 플로팅 퀵메뉴 묶음 맨 위 (fullpage.js 가 .quick__sns 앞에 넣음) — 점 7개 → 얇은 구분선 → 인스타·블로그·상담문의·TOP
    흰 반투명 바탕이라 히어로(어두운 사진) 위에서도 잘 보인다. 지금 섹션 점은 포인트 컬러로 길게, 마우스를 올리면 왼쪽에 섹션 이름
    서브페이지·모바일·태블릿(풀스크린 넘김이 아닐 때)은 점 없이 버튼만 */

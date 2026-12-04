@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="ko" data-root="..">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>치과 활동 | 화이트e치과 | 창원치과 | 마산치과</title>
+  <meta name="description" content="창원점 상남동 롯데리아 3층, 마산점 마산역 도보 3분. 분야별 전문의 1:1 책임진료, 임플란트·치아교정·사랑니발치·스케일링·심미치료, 평일 야간진료">
+  <meta name="naver-site-verification" content="9bc82b586e6aa173ce4c34f00fa7825fdf2832b1">
+  <link rel="canonical" href="https://wants-marketing.github.io/whitee-dental/community/activities.html">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="화이트e치과">
+  <meta property="og:title" content="치과 활동 | 화이트e치과 | 창원치과 | 마산치과">
+  <meta property="og:description" content="창원점 상남동 롯데리아 3층, 마산점 마산역 도보 3분. 분야별 전문의 1:1 책임진료, 임플란트·치아교정·사랑니발치·스케일링·심미치료, 평일 야간진료">
+  <meta property="og:url" content="https://wants-marketing.github.io/whitee-dental/community/activities.html">
+  <meta property="og:image" content="https://wants-marketing.github.io/whitee-dental/assets/images/og-image.jpg">
+  <meta property="og:locale" content="ko_KR">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+  <link rel="stylesheet" href="../assets/css/variables.css">
+  <link rel="stylesheet" href="../assets/css/common.css">
+  <link rel="stylesheet" href="../assets/css/sub.css"> <!-- 치과 활동 카드·사진 크게 보기(.act-* · .lightbox) -->
+  <script src="../assets/js/config.js" defer></script>
+  <script src="../assets/js/site-data.js" defer></script>
+  <script src="../assets/js/api.js" defer></script>
+  <script src="../assets/js/include.js" defer></script>
+  <script src="../assets/js/common.js" defer></script>
+  <script src="../assets/js/pages.js" defer></script>
+</head>
+<body class="is-sub has-subnav" data-page="activities">
+  <div data-include="header"></div>
+
+  <main id="main">
+    <!-- 서브 레이아웃: 가운데 단일 폭(최대 1200px) — 경로 · 제목 · 설명 → 같은 묶음 가로 탭(.sub-tabs) → 본문 (common.css '서브 레이아웃') -->
+    <div class="sub-layout container">
+      <div class="sub-body">
+        <div class="sub-head">
+          <ol class="breadcrumb" aria-label="현재 위치">
+            <li><a class="breadcrumb__home" href="../index.html" aria-label="홈"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5.5 9v11h13V9"/></svg></a></li>
+            <li>커뮤니티</li>
+            <li aria-current="page">치과 활동</li>
+          </ol>
+          <h1 class="sub-head__title">치과 활동</h1>
+          <p class="sub-head__desc">지역사회 교류, 협력 및 사회공헌 활동</p>
+        </div>
+        <nav class="sub-tabs" aria-label="커뮤니티 하위 메뉴" data-group="커뮤니티">
+          <ul class="sub-tabs__list">
+            <li><a href="notice.html">공지사항</a></li>
+            <li><a href="news.html">치과소식</a></li>
+            <li><a href="cases.html">치료사례</a></li>
+            <li><a href="activities.html" aria-current="page">치과 활동</a></li>
+          </ul>
+        </nav>
+
+    <section class="sub-content">
+      <div class="container">
+        <!-- 치과 활동 (api.js getActivities — assets/data/activities.json) — 사진 카드 그리드(3·2·1열) · 카드 클릭 = 사진 크게 보기 · 12개 넘으면 페이지 번호 · 0건 = 빈 상태 (pages.js renderActivitiesPage)
+             지금 실제 활동 0건 → 빈 상태. 시안 미리보기: 주소 끝에 ?mock=9 -->
+        <div class="act-list" data-activities><p class="board-list__empty">불러오는 중입니다.</p></div>
+      </div>
+    </section>
+      </div>
+    </div>
+  </main>
+
+  <div class="quick quick--float" data-include="quick" data-keep></div>
+  <div data-include="footer"></div>
+</body>
+</html>

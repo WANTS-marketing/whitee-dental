@@ -106,6 +106,7 @@
   document.fonts?.ready.then(initSubTabs); // 웹폰트가 늦게 적용되면 탭 폭이 바뀜
 
   /* ---------- 하단 메뉴 선택바 (가로 탭 줄이 있는 모든 서브페이지 — 스타일 common.css '하단 메뉴 선택바') ----------
+     커뮤니티·FAQ·화이트e치과 묶음(.sub-tabs[data-group="커뮤니티" | "FAQ" | "화이트e치과"])은 만들지 않음 (2026-12-04) — 진료과목만 남음
      2026-11-10 v2: 펼치기 없이 같은 묶음 항목을 전부 한 줄로 — [임플란트 · 치아교정 · …] (묶음 이름 없음, 가로 탭 링크를 그대로 읽음)
      현재 페이지 = 흰 면 + 남색 굵게(aria-current="page"). 줄이 넘치면 바 안에서 가로 스크롤(처음에 현재 항목을 가운데로) + 양 끝 남색 그라데이션
      보임: 가로 탭 줄(.sub-tabs)이 화면 위로 완전히 사라졌고, 푸터(지점 바로가기 바부터)가 화면에 없을 때 (IntersectionObserver)
@@ -116,6 +117,7 @@
     const tabs = document.querySelector('.sub-tabs');
     const links = tabs ? [...tabs.querySelectorAll('.sub-tabs__list a[href]')] : [];
     if (!tabs || !links.length || !('IntersectionObserver' in window)) return;
+    if (['커뮤니티', 'FAQ', '화이트e치과'].includes(tabs.dataset.group)) return; // 커뮤니티(공지·소식·사례·치과 활동)·FAQ(자주 묻는 질문·상담문의)·화이트e치과(의료진 소개·병원 오시는길)는 선택바 없음 — 2026-12-04
     const group = tabs.dataset.group || '하위';
     const bar = document.createElement('nav');
     bar.className = 'subnav-bar';
@@ -574,13 +576,14 @@
        - 움직임 줄이기(prefers-reduced-motion) · IntersectionObserver 없음 → 효과 없이 draw(1) 바로
        - 한 화면씩 넘기기(PC 풀페이지)에서도 섹션이 화면에 들어오면 IntersectionObserver 가 잡는다 */
   const COUNT_MS = 2400; // 2026-11-11 두 배 느리게(1200 → 2400)
-  function countOnView(target, threshold, draw) {
+  function countOnView(target, threshold, draw, { after } = {}) { // after: 이 Promise 가 끝난 뒤 시작(예: UI.revealed(칸 묶음) — 칸이 나타난 뒤)
     if (!target) return;
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches || !('IntersectionObserver' in window)) { draw(1); return; }
     draw(0);
-    const io = new IntersectionObserver((entries) => {
+    const io = new IntersectionObserver(async (entries) => {
       if (!entries.some((e) => e.isIntersecting)) return;
       io.disconnect();
+      if (after) await after;
       const start = performance.now();
       const step = (now) => {
         const t = Math.min(1, (now - start) / COUNT_MS);
@@ -595,7 +598,69 @@
   function initSelects(scope = document) { scope.querySelectorAll('select').forEach(enhanceSelect); }
   initSelects();
 
-  window.UI = { countOnView, esc, telHref, img, bg, formatDate, branchBadge, noticeLine, accordion, faqItem, rollText, inquiryForm, initSelects, deliveryReady, demoText, demoHtml, dialog, confirm: confirmDialog, alert: alertDialog };
+  /* ---------- 스크롤 등장 효과 공통 (data-reveal, 2026-12-04) — 참고: 아이파킹 '임대운영'(data-scroll="fade-up" + GSAP ScrollTrigger 로 .animated 만 붙임) ----------
+     HTML:  data-reveal="fade-up | fade-left | fade-right"  요소 하나  · data-reveal-delay="200"(ms, 선택)
+            data-reveal-group="fade-up" (+ data-reveal-stagger="200", data-reveal-delay)  자식들이 차례로 — 나중에 JS 가 채우는 자식도(등장 순간의 자식 기준)
+     값(참고 사이트 그대로): 0.6s ease-in-out, 30px 이동 + 투명 → 보임 + 흐림 2rem → 0. 순차 간격 200ms(참고 사이트의 다른 목록 0.2s 단위)
+     실행 시점: 일반 스크롤 = 요소 위쪽이 화면 높이 85%(모바일 800px 이하 90%) 선에 닿을 때 / PC 한 화면 넘기기 고정 구간 = 그 섹션에 도착했을 때(fullpage:arrive)
+     한 번만(다시 와도 반복 안 함 — 참고 사이트도 .animated 를 지우지 않음). 다 나타나면 클래스를 지워 요소 자체 전환(hover 등)은 원래대로
+     숨김(.rv-wait)은 이 스크립트가 붙임 → JS 가 안 돌면 그냥 보임. 움직임 줄이기 · IntersectionObserver 없음 → 아무것도 안 붙임(바로 보임)
+     UI.revealed(el) → 그 요소(묶음은 마지막 자식까지)가 다 나타난 뒤 resolve — 숫자 카운트 시작용. 스타일 common.css '스크롤 등장 효과' */
+  const RV_MS = 600;
+  const rvDone = new WeakMap(); // el → Promise
+  // UI.reveal(scope) — scope 안의 [data-reveal]·[data-reveal-group] 을 등록(처음 한 번은 문서 전체). JS 가 나중에 그린 블록(의료진 목록 등)은 그린 뒤 다시 부른다
+  let rv = null; // { io, nodes, show }
+  function setupReveal() {
+    const resolvers = new WeakMap();
+    const nodes = new Set();
+    // PC 한 화면 넘기기의 고정 구간 섹션(일반 스크롤 구간 data-fp-free 와 그 뒤는 아님)
+    const fixedSec = (el) => { const sec = el.closest('[data-fp-section]'); return sec && !sec.matches('[data-fp-free], [data-fp-free] ~ [data-fp-section]') ? sec : null; };
+    const show = (el) => {
+      if (!el.classList.contains('rv-wait')) return;
+      io.unobserve(el);
+      const base = Number(el.dataset.revealDelay) || 0;
+      let last = base;
+      const group = el.hasAttribute('data-reveal-group');
+      if (group) {
+        const step = Number(el.dataset.revealStagger) || 200;
+        [...el.children].forEach((c, i) => { last = base + i * step; c.style.transitionDelay = `${last}ms`; });
+      } else el.style.transitionDelay = `${base}ms`;
+      el.classList.replace('rv-wait', 'rv-in');
+      setTimeout(() => {
+        el.classList.remove('rv-in');
+        el.style.transitionDelay = '';
+        if (group) [...el.children].forEach((c) => { c.style.transitionDelay = ''; });
+        nodes.delete(el);
+        resolvers.get(el)?.();
+      }, last + RV_MS + 50);
+    };
+    const io = new IntersectionObserver((es) => es.forEach((e) => {
+      if (!e.isIntersecting) return;
+      if (window.Fullpage?.isActive() && fixedSec(e.target)) return; // 도착 알림이 맡음
+      show(e.target);
+    }), { rootMargin: `0px 0px -${window.innerWidth > 800 ? 15 : 10}% 0px` });
+    window.addEventListener('fullpage:arrive', (e) => nodes.forEach((el) => { if (e.detail.el?.contains(el)) show(el); }));
+    // 한 화면 넘기기가 꺼질 때(창 크기 변경) 화면 안에 남은 요소는 바로 처리
+    let t = 0;
+    window.addEventListener('resize', () => { clearTimeout(t); t = setTimeout(() => {
+      if (window.Fullpage?.isActive()) return;
+      nodes.forEach((el) => { const r = el.getBoundingClientRect(); if (r.top < window.innerHeight && r.bottom > 0) show(el); });
+    }, 200); });
+    const add = (el) => { if (el.classList.contains('rv-wait') || rvDone.has(el)) return; el.classList.add('rv-wait'); rvDone.set(el, new Promise((r) => resolvers.set(el, r))); nodes.add(el); io.observe(el); };
+    return { add };
+  }
+  function reveal(scope = document) {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches || !('IntersectionObserver' in window)) return;
+    const els = [...scope.querySelectorAll('[data-reveal], [data-reveal-group]')];
+    if (scope !== document && scope.matches?.('[data-reveal], [data-reveal-group]')) els.unshift(scope);
+    if (!els.length) return;
+    rv = rv || setupReveal();
+    els.forEach(rv.add);
+  }
+  const revealed = (el) => rvDone.get(el) || Promise.resolve();
+  reveal();
+
+  window.UI = { countOnView, revealed, reveal, esc, telHref, img, bg, formatDate, branchBadge, noticeLine, accordion, faqItem, rollText, inquiryForm, initSelects, deliveryReady, demoText, demoHtml, dialog, confirm: confirmDialog, alert: alertDialog };
 
   /* ---------- 이미지 대체 ----------
      1) assets/images/파일명 이 없으면 → assets/images/temp/파일명 (임시 스톡 이미지)
