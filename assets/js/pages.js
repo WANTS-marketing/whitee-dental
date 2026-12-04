@@ -1053,10 +1053,12 @@ function renderIntroPage() {
     run();
   }
   // 7. 디지털 장비 (치아교정 3D 디지털 시스템과 같은 데이터)
-  //    치과소개에서만 바꿔 보이는 장비(2026-12-04 병원 요청): 3D 스캐너 → 구강카메라. 사진 칸도 따로(스캐너 사진이 구강카메라로 나오지 않게)
+  //    사진은 세 장비 모두 치과소개 전용 파일(intro-digital-*, 2026-12-04 병원 제공 — 원본이 작아 800×600 흰 바탕 안에 맞춤). 치과소개에서만 바꿔 보이는 장비(2026-12-04 병원 요청): 3D 스캐너 → 구강카메라. 사진 칸도 따로(스캐너 사진이 구강카메라로 나오지 않게)
   //    설명 글은 아직 교정 데이터 그대로 — 구강카메라 설명을 받으면 text 를 넣는다
   const INTRO_DIGITAL_SWAP = {
-    '3D 스캐너': { name: '구강카메라', image: { file: 'intro-digital-oral-camera', ratio: '4/3', size: '800×600' } },
+    '3D 모르페우스': { image: { file: 'intro-digital-morpheus', ratio: '4/3', size: '800×600' } }, // 2026-12-04 병원 제공 장비 사진(자료/모르페우스.jpg)
+    '3D CT': { image: { file: 'intro-digital-ct', ratio: '4/3', size: '800×600' } }, // 바텍 파노라마 CT (자료/바텍 파노라마 ct.PNG)
+    '3D 스캐너': { name: '구강카메라', image: { file: 'intro-digital-oral-camera', ratio: '4/3', size: '800×600' } }, // 자료/구강카메라.PNG
   };
   const dig = document.querySelector('[data-intro-digital]');
   if (dig) {
