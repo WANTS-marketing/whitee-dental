@@ -324,7 +324,9 @@
   /* 시안 안내 — 접수가 병원에 전달되지 않을 때(api.js isDeliveryReady() = false: Web3Forms 키·서버 없음)
      모든 상담 폼 전송 버튼 아래 작은 글씨 + 접수 완료 문구 대신. 키가 등록되면 자동으로 사라지고 원래 '접수되었습니다' */
   const deliveryReady = () => !!window.API?.isDeliveryReady?.();
-  const demoText = () => '시안 화면입니다. 실제로 병원에 전달되지 않습니다.';
+  // develop 미리보기 주소(api.js isPreview)에서는 전송 자체를 하지 않는다 → 문구도 미리보기용 (2026-12-07)
+  const demoTitle = () => (window.API?.isPreview?.() ? '미리보기 화면입니다' : '시안 화면입니다');
+  const demoText = () => (window.API?.isPreview?.() ? '미리보기 화면에서는 실제로 접수되지 않습니다.' : '시안 화면입니다. 실제로 병원에 전달되지 않습니다.');
   const demoHtml = () => esc(demoText());
   function inquiryForm(form, { onSuccess, demoNote = true } = {}) {
     const msg = form.querySelector('.form__msg');
@@ -673,7 +675,7 @@
   const revealed = (el) => rvDone.get(el) || Promise.resolve();
   reveal();
 
-  window.UI = { countOnView, revealed, reveal, esc, telHref, img, bg, formatDate, branchBadge, noticeLine, accordion, faqItem, answerHtml, rollText, inquiryForm, initSelects, deliveryReady, demoText, demoHtml, dialog, confirm: confirmDialog, alert: alertDialog };
+  window.UI = { countOnView, revealed, reveal, esc, telHref, img, bg, formatDate, branchBadge, noticeLine, accordion, faqItem, answerHtml, rollText, inquiryForm, initSelects, deliveryReady, demoTitle, demoText, demoHtml, dialog, confirm: confirmDialog, alert: alertDialog };
 
   /* ---------- 이미지 대체 ----------
      1) assets/images/파일명 이 없으면 → assets/images/temp/파일명 (임시 스톡 이미지)

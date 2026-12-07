@@ -22,6 +22,23 @@
 - **기존 주소 이어받기:** 기존 사이트 치과스토리 글(`/bbs/board.php?bo_table=story&wr_id=N`)은 `404.html` 이 새 주소(`community/news-view.html?id=story-N`)로 자동 이동시킨다.
   글마다 기존 번호는 `assets/data/news.json` 의 `wrId`·`legacyUrl`. 다른 게시판(공지 등)을 옮기면 같은 방식으로 404.html 에 추가
 
+## 배포 주소 (2026-12-07 — develop 하위 주소 함께 배포)
+
+| 주소 | 브랜치 | 용도 |
+|---|---|---|
+| https://wants-marketing.github.io/whitee-dental/ | `main` | **확정본** — 병원에 보여 주는 기준 화면 |
+| https://wants-marketing.github.io/whitee-dental/develop/ | `develop` | **작업 중 미리보기** — 검색 제외(noindex), 화면 맨 위 '작업 중 미리보기 · 확정본 보기 →' 띠 |
+
+- main · develop 어느 쪽에 push 해도 `.github/workflows/deploy.yml` 이 **두 브랜치를 모두 받아** main 을 루트, develop 을 `develop/` 에 넣어 한 번에 배포 → 두 주소가 함께 갱신
+- 워크플로 파일은 **두 브랜치에 똑같이** 있어야 함 (한쪽만 예전 파일이면 그쪽 push 때 `develop/` 이 사라짐)
+- GitHub 설정: Settings → Environments → `github-pages` → Deployment branches 에 **main · develop 둘 다** 허용 (develop push 로도 배포하므로)
+- develop 전용 처리는 배포 때만 — `scripts/build-preview.js` 가 `develop/` 의 모든 페이지에 noindex 메타 + `assets/js/preview.js`(띠)를 넣음. main 에는 들어가지 않음
+- 관리자 시연 데이터(localStorage·IndexedDB)는 주소별로 따로 — develop 은 저장 이름 앞에 `dev:` · 사진 저장소 `witee-admin-dev` (`api.js` `NS`). 같은 브라우저에서도 develop 에서 고친 내용이 확정본에 섞이지 않음
+- `robots.txt` 에 develop 을 따로 막지 않음: `/whitee-dental/robots.txt` 는 사이트 맨 위(도메인 루트)가 아니라 검색엔진이 읽지 않는다 → 페이지마다 noindex 메타로 막음
+- 관리자 주소: 확정본 `…/whitee-dental/admin/login.html?mock=admin` · 미리보기 `…/whitee-dental/develop/admin/login.html?mock=admin`
+- **상담 폼: develop 은 전송 차단** (2026-12-07) — `/develop/` 주소에서는 Web3Forms 로 보내지 않음(`api.js` `isPreview` → `isDeliveryReady` false · `notifyByEmail` 생략). 입력 검사는 main 과 같고, 폼 버튼 아래·접수 뒤 화면에 '미리보기 화면에서는 실제로 접수되지 않습니다'. main 확정본은 지금처럼 실제 전송(키가 있을 때)
+- **정식 도메인 연결 시 develop 하위 주소는 뺀다** — 워크플로에서 'develop 받기' · 'develop/ 에 복사' · '미리보기 표시' 단계를 지우고 트리거를 main 만으로 (미리보기가 필요하면 별도 비공개 주소로)
+
 ## 기존 사이트 글 가져오기 (치과스토리 → 치과소식, 2026-11-05)
 
 - 원본: https://whiteedental.co.kr/bbs/board.php?bo_table=story — 공개된 글 88개 전부 (게시판 상단 'Total 96건'은 삭제된 글이 포함된 카운터. 목록 7페이지는 비어 있고 wr_id 1·5·91 이후는 '글이 존재하지 않습니다')
@@ -207,6 +224,20 @@
 - [ ] 회원 이용약관 (서버 연결·회원가입 때)
 - [ ] 주차·대중교통 안내
 
+## 정식 오픈 전 할 일
+
+시안용으로 넣어 둔 장치 — 정식 오픈 때 끄거나 지운다. 서버 연결 항목은 아래 '서버 연결'에 있다.
+
+- [ ] 관리자 `?mock=admin` 시연 로그인 제거 → 실제 관리자 인증(API-SPEC 4-8)으로 교체 — 아래 '서버 연결' '관리자 로그인 + `/admin/` 접근 막기' 항목
+- [ ] **develop 하위 주소(`/whitee-dental/develop/`) 배포 빼기** — 정식 도메인 연결 때 (위 '배포 주소')
+- [ ] **다른 `?mock=` 주소 장치 끄기** (2026-12-07 추가) — 지금은 주소만 붙이면 누구나 더미 화면을 볼 수 있음. 모두 `assets/js/api.js` 안 (`mockCount` · `mockRows` · `mockBranch` · `mockQuery` 와 이를 부르는 곳)
+  - `?mock=N` — 공지사항 더미 글 N개 · 치료사례·치과 활동 등 미리보기 (관리자 `?mock=admin` 과 같은 이름이라 함께 정리)
+  - `?mockNews=N` — 치과소식 글 N개
+  - `?mockBranch=changwon|masan|both` — 더미 공지 지점 바꾸기
+  - `?mockPopup=N` — 메인 레이어 팝업 미리보기
+  - 같은 성격: `?login=1` / `?login=0` — 비로그인인데 로그인 상태로 보이게(치료사례 사진 등 확인용, `isLoggedIn`)
+- [ ] 관리자 시연 데이터(브라우저 localStorage·IndexedDB 저장, 대시보드 '데이터 내보내기'·'시연 데이터 초기화')는 시안용 → 서버 연결 시 대체 — 지울 곳은 아래 '서버 연결' '현재 관리자 저장은 브라우저 저장소(시연용)' 항목
+
 ## 서버 연결 (회원·게시판·상담문의·관리자)
 
 **`docs/API-SPEC.md` 참고 — `assets/js/api.js` 만 교체하면 서버 연결됨.** 화면 코드는 `window.API` 함수만 부르고 저장 방식을 모른다.
@@ -218,7 +249,7 @@
 - [ ] 서버 선택 (병원 또는 회사 명의 계정 — 개인 계정 금지) · 비용·데이터 보관 위치(국외 이전 여부) 확인
 - [ ] 상담문의 8개 함수 연결 (`listInquiries` · `getInquiry` · `createInquiry` · `adminListInquiries` · `adminGetInquiry` · `answerInquiry` · `updateInquiryStatus` · `deleteInquiry`)
 - [ ] **API-SPEC 3장 '서버에서 반드시 처리할 것'** 전부 — 비밀번호 해시·틀린 횟수 제한, 목록은 공개 필드만, 관리자 인증·권한, 스팸(같은 연락처 10분 내 재등록·링크 글)·요청 횟수 제한, 보관 기간 지나면 파기
-- [ ] 관리자 로그인 + `/admin/` 접근 막기 — 지금 `admin/login.html` 은 화면 흐름만 있는 시안(`?mock=admin` 이면 통과, 보안 아님). 서버 인증·세션·모든 관리자 API 권한 검사 필요 (API-SPEC 4-8)
+- [ ] 관리자 로그인 + `/admin/` 접근 막기 — 지금 `admin/login.html` 은 화면 흐름만 있는 시안(`?mock=admin` 이면 통과, 보안 아님). 서버 인증·세션·모든 관리자 API 권한 검사 필요 (API-SPEC 4-8) → 교체할 때 **`?mock=admin` 시연 로그인 처리(`api.js` `demoAdmin`)는 삭제**
 - [ ] ⚠️ **정식 오픈 시 서버 인증 연결 전까지 `admin/` 배포 제외 또는 접근 차단 필요** — 지금은 배포 대상에 `admin` 이 들어 있음(`.github/workflows/deploy.yml` 복사 목록 · README '배포 때만 하는 작업'). 검색 노출은 `robots.txt` `Disallow: /admin/` + 모든 admin 페이지 `noindex, nofollow` 로 막아 두었지만 주소를 알면 열림
 - [ ] **현재 관리자 저장은 브라우저 저장소(시연용) — 서버 연결 시 `api.js` 함수만 교체** (2026-12-07, API-SPEC 4-11). 관리자에서 바꾼 글·사진(localStorage·IndexedDB)은 **같은 브라우저에서만** 홈페이지에 반영되고, 다른 기기·다른 사람에게는 안 보임. 서버 연결 때 api.js '시연용 브라우저 저장소' 덩어리 · `sourceRows` · 내보내기·초기화 · `admin-export.js` · 대시보드 '시연 데이터' 칸을 지움
 - **관리자 수정 내용을 누구에게나 보이게 반영하는 법 (서버 연결 전)**
