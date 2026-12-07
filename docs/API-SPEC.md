@@ -371,10 +371,13 @@ api.js 안에서 HTTP 상태 코드를 위 오류 코드로 바꿔 주면 됩니
 - 관리자(시안): 등록·수정(활동명·날짜·설명·활동 목록·사진 여러 장·대표)·삭제·순서·대표 변경은 화면 안에서만. 서버에서 필요한 것: 목록/등록/수정/삭제, 순서 일괄 저장, 사진 업로드(여러 장), 관리자 권한 확인
 - 사람이 나오는 사진은 게시 동의 확인 후 등록
 
-### 4-4. FAQ — `getFaqs({ featured })`
+### 4-4. FAQ — `getFaqs({ main })`
 
-- 더미: `assets/data/faq.json` · 화면: 메인 FAQ 5개(`featured`), `faq/index.html`
-- 필드: `id`, `category`, `question`, `answer`(빈 값이면 화면이 '답변 준비 중'), `featured`(메인 노출), `order`(순서, 작은 수 먼저)
+- 더미: `assets/data/faq.json` (50문항 — 병원 원고 `docs/content/faq-50.md` 를 `node scripts/content/md-to-faq.js` 로 변환, 2026-12-07) · 화면: 메인 FAQ 4개(`main: true`), `faq/index.html`(분류 탭 · `?cat=키`)
+- 필드: `id`, `category`(분류 키 — 아래), `question`, `answer`(문단 = 빈 줄로 구분, 빈 값이면 화면이 '답변 준비 중'), `order`(순서, 작은 수 먼저), `visible`(게시 여부 — 다른 게시판과 같은 이름), `main`(메인 노출, 순서대로 앞 4개)
+- 분류 키 → 화면 이름 (`api.js` `FAQ_CATEGORIES`, 탭 순서): `main` 주요 질문 · `treatment` 진료별 질문 · `general` 일반 질문 · `changwon` 창원점 · `masan` 마산점
+- 돌려줄 때 화면이 `categoryName`(화면 이름)을 붙여 쓴다 — 서버가 키만 돌려줘도 됨
+- 구조화 데이터(FAQPage)는 `faq/index.html` 에 정적으로 들어 있음(같은 스크립트가 생성). 서버에서 FAQ 를 바꾸면 페이지의 JSON-LD 도 같은 문장으로 다시 만들 것
 
 ### 4-4-1. 비급여 진료비용 — `getFees()`
 

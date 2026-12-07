@@ -85,6 +85,11 @@ html::-webkit-scrollbar { display: none; }
   .hero-hours__row { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; }
   .hero-hours__row dt { font-size: 1rem; letter-spacing: 0.02em; color: rgba(255, 255, 255, 0.7); }
   .hero-hours__row dd { font-size: 1.0625rem; font-weight: 700; letter-spacing: 0.02em; font-variant-numeric: tabular-nums; color: #fff; }
+  /* 지점만 더 있는 줄(마산점 점심·저녁시간, 2026-12-07) — 표 아래 [지점색 점 + 지점명] 다음 줄부터 시간 한 줄에 하나 */
+  .hero-hours__extra { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 6px; margin-top: 18px; padding-top: 16px; border-top: 1px solid rgba(255, 255, 255, 0.14); font-size: 0.875rem; line-height: 1.6; color: rgba(255, 255, 255, 0.85); font-variant-numeric: tabular-nums; word-break: keep-all; }
+  .hero-hours__extra .hero-hours__dot { align-self: center; flex: none; }
+  .hero-hours__extra b { flex-basis: calc(100% - 12px); font-weight: 700; color: #fff; } /* 지점명 줄 → 아래 시간들 */
+  .hero-hours__extra span { flex-basis: 100%; padding-left: 12px; white-space: nowrap; } /* 한 줄에 하나 — 지점명 글자 시작선에 맞춤 */
   .hero-hours__holiday { margin-top: 18px; font-size: 0.875rem; font-weight: 600; color: var(--color-accent-light); } /* 대체공휴일 안내(파랑 — 어두운 카드라 밝은 파랑) */
   .hero-hours__note { margin-top: 20px; font-size: 0.8125rem; color: rgba(255, 255, 255, 0.6); }
   .hero-hours__holiday + .hero-hours__note { margin-top: 6px; }

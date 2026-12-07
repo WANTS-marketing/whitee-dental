@@ -723,7 +723,7 @@ async function renderFaqPreview() {
   const box = document.querySelector('[data-faq-preview]');
   if (!box) return;
   try {
-    const faqs = (await window.API.getFaqs({ featured: true })).slice(0, 4); // 메인은 4개 + '질문 전체보기'
+    const faqs = (await window.API.getFaqs({ main: true })).slice(0, 4); // 메인은 main: true 4개(faq.json — 주요 질문 01·03·05·07) + '질문 전체보기'
     box.innerHTML = faqs.map((f, i) => window.UI.faqItem(f, i, 'faq-pre')).join('');
     window.UI.accordion(box);
   } catch (err) {

@@ -269,18 +269,19 @@
       search: (r, q) => r.question.includes(q) || String(r.answer || '').includes(q),
       empty: '등록된 질문이 없습니다.',
       countNote: (rows) => `· 답변 필요 <b>${rows.filter((r) => !String(r.answer || '').trim()).length}</b>`,
-      defaults: () => ({ category: '진료·예약', featured: false }),
+      filter: { options: [['', '전체 분류'], ...Object.entries(API.FAQ_CATEGORIES)], match: (r, v) => r.category === v },
+      defaults: () => ({ category: 'general', main: false }),
       cols: [
-        { label: '분류', type: 'center', w: 150, render: (r) => esc(r.category) },
+        { label: '분류', type: 'center', w: 130, render: (r) => esc(API.FAQ_CATEGORIES[r.category] || r.category) },
         { label: '질문', type: 'title', render: (r) => rowLink('faq', r, r.question) },
         { label: '답변', type: 'center', w: 110, render: (r) => (String(r.answer || '').trim() ? '작성됨' : tag('답변 필요', 'need')) },
-        { label: '메인 노출', type: 'feat', w: 96, blank: true, render: (r) => (r.featured ? tag('메인', 'point') : '') },
+        { label: '메인 노출', type: 'feat', w: 96, blank: true, render: (r) => (r.main ? tag('메인', 'point') : '') },
       ],
       fields: [
-        { key: 'category', type: 'select', label: '분류', required: true, options: ['임플란트', '치아교정', '심미치료', '사랑니·스케일링', '진료·예약'].map((c) => [c, c]) },
+        { key: 'category', type: 'select', label: '분류', required: true, options: Object.entries(API.FAQ_CATEGORIES) }, // 키 → 화면 이름 (api.js FAQ_CATEGORIES, 2026-12-07)
         { key: 'question', type: 'text', label: '질문', required: true, maxlength: 120 },
-        { key: 'answer', type: 'textarea', label: '답변', required: true, rows: 6, maxlength: 2000, help: '{hours} 라고 쓰면 진료시간이 자동으로 들어갑니다.' },
-        { key: 'featured', type: 'toggle', label: '메인 노출', text: '메인 화면 자주 묻는 질문에 표시 (앞 4개)' },
+        { key: 'answer', type: 'textarea', label: '답변', required: true, rows: 6, maxlength: 2000, help: '빈 줄로 문단을 나눕니다 · 전화번호(055-000-0000)는 홈페이지에서 누르면 전화 걸리게 됩니다 · {hours} 라고 쓰면 진료시간이 자동으로 들어갑니다.' },
+        { key: 'main', type: 'toggle', label: '메인 노출', text: '메인 화면 자주 묻는 질문에 표시 (순서대로 앞 4개)' },
       ],
     },
 

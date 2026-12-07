@@ -52,7 +52,13 @@
     panel.style.height = open ? `${panel.scrollHeight}px` : '0px';
   }
 
-  /** FAQ 아코디언 한 줄 (faq/index.html 에서도 같은 마크업 사용) */
+  /** FAQ 답변 글 → HTML: 글자 이스케이프 + 전화번호(055-716-2884 같은 형식)는 누르면 전화 걸리는 링크 (2026-12-07)
+      문단(빈 줄)은 그대로 — 답변 칸 white-space: pre-line 이 줄바꿈을 보여 준다 */
+  function answerHtml(text) {
+    return esc(text || '답변 준비 중입니다.').replace(/\b0\d{1,2}-\d{3,4}-\d{4}\b/g, (t) => `<a class="faq-tel" href="${telHref(t)}">${t}</a>`);
+  }
+
+  /** FAQ 아코디언 한 줄 (메인 FAQ — faq/index.html 은 pages.js renderFaqList 의 Q·A 모양) */
   function faqItem(f, i, prefix) {
     const no = String(i + 1).padStart(2, '0');
     return `
@@ -63,7 +69,7 @@
           <span class="accordion__icon" aria-hidden="true"></span>
         </button>
         <div class="accordion__panel" id="${prefix}-a${i}" role="region" aria-labelledby="${prefix}-q${i}">
-          <p class="accordion__a">${esc(f.answer || '답변 준비 중입니다.')}</p>
+          <p class="accordion__a">${answerHtml(f.answer)}</p>
         </div>
       </li>`;
   }
@@ -226,14 +232,21 @@
       const fmt = (v) => String(v).replace(/\s*[–~-]\s*/g, '\u2009–\u2009');
       const list = (rows) => `<dl class="hero-hours__list">${rows.filter(([, v]) => v).map(([k, v]) => `<div class="hero-hours__row"><dt>${esc(k)}</dt><dd>${esc(fmt(v))}</dd></div>`).join('')}</dl>`;
       const same = B.every((b) => JSON.stringify(b.hours) === JSON.stringify(B[0].hours));
+      // 지점마다 '줄이 더 있을 뿐'(마산점 점심·저녁시간 등, 2026-12-07)이면: 모든 지점에 같은 줄 = 표 하나, 더 있는 줄 = 지점색 점 + 한 줄 (카드가 화면을 넘지 않게)
+      const key = (h) => `${h.label}|${h.time}`;
+      const common = (B[0].hours || []).filter((h) => B.every((b) => (b.hours || []).some((x) => key(x) === key(h))));
+      const extras = B.map((b) => ({ b, rows: (b.hours || []).filter((h) => !common.some((c) => key(c) === key(h))) }));
+      const addOnly = !same && common.length && extras.every(({ b, rows }) => rows.length + common.length === (b.hours || []).length) && B.every((b) => (b.hours || []).filter((h) => common.some((c) => key(c) === key(h))).length === common.length);
       const weekday = (B[0].hours || []).find((h) => /^평일/.test(h.label));
       const close = weekday ? weekday.time.split(/[–~-]/).pop().trim() : '';
       el.innerHTML = `<p class="hero-hours__label">진료시간</p>`
         + (close ? `<p class="hero-hours__big"><span>평일</span> <strong>${esc(close)}</strong><span>까지</span></p>` : '')
         + `<hr class="hero-hours__line">`
-        + (same ? list(rowsOf(B[0])) : B.map((b) => `<p class="hero-hours__branch"><i class="hero-hours__dot hero-hours__dot--${esc(b.id)}" aria-hidden="true"></i>${esc(b.name)}</p>${list(rowsOf(b))}`).join(''))
+        + (same ? list(rowsOf(B[0]))
+          : addOnly ? list(common.map((h) => [h.label, h.time])) + extras.filter((x) => x.rows.length).map(({ b, rows }) => `<p class="hero-hours__extra"><i class="hero-hours__dot hero-hours__dot--${esc(b.id)}" aria-hidden="true"></i><b>${esc(b.name)}</b> ${rows.map((h) => `<span>${esc(h.label)} ${esc(fmt(h.time))}</span>`).join('')}</p>`).join('')
+          : B.map((b) => `<p class="hero-hours__branch"><i class="hero-hours__dot hero-hours__dot--${esc(b.id)}" aria-hidden="true"></i>${esc(b.name)}</p>${list(rowsOf(b))}`).join(''))
         + (B[0].hoursNote ? `<p class="hero-hours__holiday">${esc(B[0].hoursNote)}</p>` : '')
-        + (same && B.length > 1 ? `<p class="hero-hours__note">${B.map((b) => esc(b.name)).join('·')} 동일</p>` : '');
+        + ((same || addOnly) && B.length > 1 ? `<p class="hero-hours__note">${same ? `${B.map((b) => esc(b.name)).join('·')} 동일` : '그 밖의 시간은 두 지점 동일'}</p>` : '');
     });
     document.querySelectorAll('[data-promises]').forEach((el) => {
       const short = el.dataset.promises === 'short';
@@ -660,7 +673,7 @@
   const revealed = (el) => rvDone.get(el) || Promise.resolve();
   reveal();
 
-  window.UI = { countOnView, revealed, reveal, esc, telHref, img, bg, formatDate, branchBadge, noticeLine, accordion, faqItem, rollText, inquiryForm, initSelects, deliveryReady, demoText, demoHtml, dialog, confirm: confirmDialog, alert: alertDialog };
+  window.UI = { countOnView, revealed, reveal, esc, telHref, img, bg, formatDate, branchBadge, noticeLine, accordion, faqItem, answerHtml, rollText, inquiryForm, initSelects, deliveryReady, demoText, demoHtml, dialog, confirm: confirmDialog, alert: alertDialog };
 
   /* ---------- 이미지 대체 ----------
      1) assets/images/파일명 이 없으면 → assets/images/temp/파일명 (임시 스톡 이미지)

@@ -116,9 +116,16 @@
       await Promise.all(keys.filter((k) => !used.has(k)).map((k) => Photos.del(k)));
     } catch (e) { /* 정리 실패는 무시 */ }
   }
+  /** 이 브라우저의 관리자 수정본 (없으면 null)
+      FAQ: 2026-12-07 이전 형식(분류 = 임플란트·치아교정 …)으로 저장된 시연 데이터는 지우고 새 50문항(faq.json)을 쓴다 */
+  function savedRows(board) {
+    const saved = LS.get(boardKey(board));
+    if (board === 'faq' && Array.isArray(saved) && saved.some((r) => !FAQ_CATEGORIES[r.category])) { LS.del(boardKey(board)); return null; }
+    return saved;
+  }
   /** 공개 함수용 데이터 — 이 브라우저에 관리자 수정본이 있으면 그것(사진은 blob: 주소로), 없으면 assets/data/*.json (?mock 미리보기 포함) */
   async function sourceRows(board) {
-    const saved = LS.get(boardKey(board));
+    const saved = savedRows(board);
     if (!Array.isArray(saved)) return ADMIN_BOARDS[board].load();
     return Promise.all(saved.map((r) => toDisplay(board, r)));
   }
@@ -323,14 +330,18 @@
     return pick(await getCases(), id);
   }
 
-  /** FAQ — [{ id, category, question, answer, featured, order }] */
-  async function getFaqs({ featured } = {}) {
+  /** FAQ 분류 — 키(데이터 category) → 화면 이름. 순서 = FAQ 페이지 탭 순서 (2026-12-07 FAQ 50문항 원고 docs/content/faq-50.md) */
+  const FAQ_CATEGORIES = { main: '주요 질문', treatment: '진료별 질문', general: '일반 질문', changwon: '창원점', masan: '마산점' };
+
+  /** FAQ — [{ id, category, question, answer, order, visible, main }] · category = FAQ_CATEGORIES 키 · main = 메인 FAQ 노출 · answer 문단 = 빈 줄(줄바꿈 두 번)
+      { main: true } 면 메인 노출 글만. 돌려줄 때 categoryName(화면 이름)을 붙인다 */
+  async function getFaqs({ main } = {}) {
     // TODO(서버): FAQ 목록 order 순 (API-SPEC 'FAQ')
-    // 답변 안의 {hours} · {hoursNote} = site-data.js 진료시간(한 곳에서 관리, 2026-11-10)
+    // 답변 안의 {hours} · {hoursNote} = site-data.js 진료시간 — 관리자에서 쓸 수 있게 남겨 둠 (50문항 원고는 쓰지 않음)
     const S = window.SITE;
     const fill = (t) => (S ? String(t).replace(/\{hours\}/g, S.hoursText()).replace(/\{hoursNote\}/g, S.branches[0]?.hoursNote || '') : t);
-    const rows = (await sourceRows('faq')).filter(isVisible).sort(byOrder).map((r) => ({ ...r, question: fill(r.question), answer: fill(r.answer) }));
-    return featured ? rows.filter((r) => r.featured) : rows;
+    const rows = (await sourceRows('faq')).filter(isVisible).sort(byOrder).map((r) => ({ ...r, categoryName: FAQ_CATEGORIES[r.category] || r.category || '', question: fill(r.question), answer: fill(r.answer) }));
+    return main ? rows.filter((r) => r.main) : rows;
   }
 
   /** 비급여 진료비용 — { baseDate, baseDateLabel, categories, items: [{ code, name, category, unit, amountText, amount, min, max, note, page, row, duplicate? }] }
@@ -656,7 +667,7 @@
     const def = ADMIN_BOARDS[board];
     if (!def) throw new Error(`없는 게시판: ${board}`);
     if (boardMemory[board]) return boardMemory[board];
-    const saved = LS.get(boardKey(board)); // 이 브라우저의 관리자 수정본 (사진 'idb:키' → blob: 주소로)
+    const saved = savedRows(board); // 이 브라우저의 관리자 수정본 (사진 'idb:키' → blob: 주소로)
     if (Array.isArray(saved)) { boardMemory[board] = await Promise.all(saved.map((r) => toDisplay(board, r))); return boardMemory[board]; }
     let rows = (await def.load()).map((r) => ({ ...r, id: String(r.id), visible: isVisible(r) }));
     if (def.ordered) rows = rows.sort(byOrder).map((r, i) => ({ ...r, order: i + 1 }));
@@ -718,7 +729,8 @@
     }
     if (board === 'notice' || board === 'news') r.pinned = !!r.pinned;
     if (board === 'notice' && r.body) r.summary = String(r.body).replace(/\s+/g, ' ').trim().slice(0, 100); // 카드 보기 요약 = 본문 앞부분
-    if (board === 'activities' || board === 'faq') r.featured = !!r.featured;
+    if (board === 'activities') r.featured = !!r.featured;
+    if (board === 'faq') r.main = !!r.main;
     if (board === 'members') { delete r.visible; if (r.status === '탈퇴' && !r.withdrawnAt) r.withdrawnAt = new Date().toISOString(); return r; }
     if (board === 'accounts') { delete r.visible; r.active = r.active !== false; r.loginId = String(r.loginId || '').trim(); return r; }
     r.visible = r.visible !== false;
@@ -1183,7 +1195,7 @@
   }
 
   window.API = {
-    getNotices, getNotice, getNews, getNewsPost, mockQuery, getActivities, getCases, getCase, CASE_CATEGORIES, CASE_GROUP, adminListCases, getFaqs, getFees,
+    getNotices, getNotice, getNews, getNewsPost, mockQuery, getActivities, getCases, getCase, CASE_CATEGORIES, CASE_GROUP, adminListCases, getFaqs, FAQ_CATEGORIES, getFees,
     getPopups, popupState, adminList, adminGet, adminSave, adminDelete, adminMove, adminSetVisible, adminExportData, adminResetDemo, adminDemoStatus, login, logout, checkSession,
     listInquiries, getInquiry, createInquiry, isDeliveryReady, adminListInquiries, adminGetInquiry, answerInquiry, updateInquiryStatus, deleteInquiry,
     isLoggedIn, getCurrentUser, isAdmin, signInWithKakao, socialLogin, socialSignUp, JOIN_PATHS, signOut, signUp, signIn, maskPhone, maskEmail, MEMBER_STATUS, ACCOUNT_ROLES,
