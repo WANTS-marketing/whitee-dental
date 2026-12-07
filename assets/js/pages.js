@@ -818,7 +818,7 @@ function renderClinic() {
     const transit = document.querySelector(`[data-loc-transit="${b.id}"]`);
     if (transit) {
       const rows = [
-        { type: '주차', lines: [b.parking || '주차 가능 · 자세한 안내는 전화로 문의해 주세요'] },
+        { type: '주차', lines: [].concat(b.parking || '주차 가능 · 자세한 안내는 전화로 문의해 주세요') }, // parking: 문자열 또는 줄 배열
         ...b.transit,
       ];
       transit.innerHTML = `
