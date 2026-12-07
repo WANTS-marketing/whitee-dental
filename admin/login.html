@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="ko" data-root="..">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>관리자 로그인 | 화이트e치과</title>
+  <meta name="robots" content="noindex, nofollow">
+  <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+  <link rel="stylesheet" href="../assets/css/variables.css">
+  <link rel="stylesheet" href="../assets/css/common.css">
+  <link rel="stylesheet" href="../assets/css/admin.css">
+  <script src="../assets/js/config.js" defer></script>
+  <script src="../assets/js/api.js" defer></script>
+</head>
+<body class="adm-login-page">
+  <!-- ⚠️ 시안: 화면 흐름만 있는 로그인 — 보안 기능이 아님. 서버 연결 시 서버 인증·세션 필수 (docs/API-SPEC.md '관리자 인증') -->
+  <main class="adm-login">
+    <h1 class="adm-login__logo">화이트e치과 <small>ADMIN</small></h1>
+    <form class="adm-login__form" novalidate data-login>
+      <h2 class="adm-login__title">관리자 로그인</h2>
+      <div class="form__row">
+        <label class="form__label" for="login-id">아이디</label>
+        <input class="form__input" id="login-id" name="id" autocomplete="username" required>
+      </div>
+      <div class="form__row">
+        <label class="form__label" for="login-pw">비밀번호</label>
+        <input class="form__input" id="login-pw" name="password" type="password" autocomplete="current-password" required>
+      </div>
+      <p class="form__msg adm-login__msg" role="alert" data-login-msg></p>
+      <button class="btn adm-btn-accent adm-login__btn" type="submit">로그인</button>
+      <p class="adm-login__demo">시안 화면입니다. 실제 인증은 서버 연결 후 적용됩니다.</p>
+    </form>
+    <a class="adm-login__home" href="../index.html">← 홈페이지로</a>
+  </main>
+  <script>
+    /* 관리자 로그인 (시안) — API.login 만 부른다. 성공하면 return(관리자 화면 안 주소)으로, 없으면 index.html */
+    document.addEventListener('DOMContentLoaded', async () => {
+      const form = document.querySelector('[data-login]');
+      const msg = document.querySelector('[data-login-msg]');
+      const ret = new URLSearchParams(location.search).get('return') || '';
+      const target = /^index\.html([?#]|$)/.test(ret) ? ret : 'index.html'; // 다른 사이트로 넘기지 않게 관리자 화면 주소만
+      // 이미 로그인한 탭이면 바로 관리자 화면으로 (시안 ?mock=admin 으로 연 로그인 화면은 폼을 보여 준다)
+      const demo = new URLSearchParams(location.search).get('mock') === 'admin';
+      if (!demo && (await window.API.checkSession()).ok) { location.replace(target); return; }
+      form.addEventListener('input', (e) => { e.target.removeAttribute('aria-invalid'); msg.textContent = ''; });
+      form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const btn = form.querySelector('[type="submit"]');
+        btn.disabled = true;
+        const res = await window.API.login(form.elements.id.value, form.elements.password.value);
+        btn.disabled = false;
+        if (!res.ok) {
+          msg.className = 'form__msg adm-login__msg is-error';
+          msg.textContent = res.error.message;
+          const el = form.elements[res.error.field === 'id' ? 'id' : 'password'];
+          if (res.error.field) el.setAttribute('aria-invalid', 'true');
+          if (res.error.code === 'UNAUTHORIZED') form.elements.password.value = '';
+          el.focus();
+          return;
+        }
+        location.replace(target);
+      });
+      form.elements.id.focus();
+    });
+  </script>
+</body>
+</html>

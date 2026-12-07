@@ -1,105 +1,256 @@
-/* 관리자 화면 (admin/index.html — admin.js). 상담 상세 팝업·상태 배지는 common.css 사이트 팝업·상담 현황 스타일을 같이 쓴다 */
-.admin [hidden] { display: none !important; }
-.admin { display: grid; grid-template-columns: 220px minmax(0, 1fr); min-height: 100vh; padding: 0; background: #f5f6f8; }
-.admin__side { display: flex; flex-direction: column; gap: 24px; padding: 28px 16px; background: var(--color-footer); color: #fff; }
-.admin__logo { padding: 0 8px; font-size: 20px; font-weight: 800; }
-.admin__logo em { font-style: normal; color: var(--color-point); }
-.admin__logo small { margin-left: 4px; font-size: 11px; font-weight: 500; opacity: 0.6; }
-.admin__menu { display: grid; gap: 4px; }
-.admin__menu button { width: 100%; padding: 10px 12px; border-radius: var(--radius-btn); text-align: left; color: rgba(255, 255, 255, 0.7); }
-.admin__menu button:hover { background: rgba(255, 255, 255, 0.06); color: #fff; }
-.admin__menu button.is-active { background: rgba(255, 255, 255, 0.12); color: #fff; font-weight: 600; }
-.admin__back { margin-top: auto; padding: 0 8px; font-size: var(--fs-xs); opacity: 0.6; }
-.admin__main { padding: 32px 40px; }
-.admin__banner { margin-bottom: 24px; padding: 12px 16px; border: 1px solid #f3d39b; border-radius: var(--radius-btn); background: #fff4e5; color: #7a4f00; font-size: var(--fs-sm); line-height: 1.6; }
-.admin__banner strong { font-weight: 700; }
-.admin__head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
-.admin__title { font-size: var(--fs-h3); }
-.admin__filters { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 16px; }
-.admin__count { margin-left: auto; font-size: var(--fs-xs); color: var(--color-text-sub); }
-.admin__count b { color: var(--color-text); }
-.admin__row { cursor: pointer; }
-.admin__row:focus-visible { outline: 2px solid var(--color-accent); outline-offset: -2px; }
-.admin__none { color: #aaa; }
-.admin__pager { margin-top: 24px; }
-/* 상담 상세 팝업 */
-.adm-inq__info { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 20px; margin-top: 14px; padding: 14px 16px; border-radius: var(--radius-btn); background: #f7f8fa; font-size: var(--fs-xs); }
-.adm-inq__info div { display: flex; gap: 8px; min-width: 0; }
-.adm-inq__info dt { flex: none; width: 3.5em; color: #888; }
-.adm-inq__info dd { min-width: 0; overflow-wrap: anywhere; }
-.adm-inq__info a { color: var(--color-accent); }
-.adm-inq__answer { display: grid; gap: 8px; margin-top: 24px; }
-.adm-inq__answer .form__textarea { height: 160px; }
-.adm-inq__answer .form__msg:empty { display: none; }
-.adm-inq__bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 4px; }
-.adm-inq__bar .btn { height: 44px; font-weight: 600; }
-.adm-inq__status { display: flex; gap: 6px; }
-.adm-inq__status .form__select { width: 120px; height: 44px; }
-.adm-inq__del { margin-left: auto; }
-.admin__filters .form__select { width: 160px; height: 42px; }
-.admin__filters .form__input { width: 260px; height: 42px; }
-.admin__table-wrap { overflow-x: auto; background: #fff; border-radius: var(--radius-md); box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05); }
-.admin__table { width: 100%; border-collapse: collapse; font-size: var(--fs-sm); }
-.admin__table th, .admin__table td { padding: 14px 16px; border-bottom: 1px solid var(--color-line); text-align: left; white-space: nowrap; }
-.admin__table th { background: #fafafa; font-weight: 600; color: var(--color-text-sub); }
-.admin__table td.is-wrap { white-space: normal; min-width: 200px; }
-.admin__table tr:hover td { background: #fcfcfc; }
-/* (예전 상태 배지 — 지금은 .inq-status) */
-.admin__status { display: inline-block; padding: 2px 10px; border-radius: var(--radius-pill); font-size: var(--fs-xxs); font-weight: 600; }
-.admin__status--new { background: #e8f0fe; color: #1a73e8; }
-.admin__status--done { background: #e6f4ea; color: #188038; }
-.admin__actions { display: flex; gap: 6px; }
-.admin__actions button { padding: 4px 10px; border: 1px solid var(--color-line); border-radius: var(--radius-btn); font-size: var(--fs-xxs); background: #fff; }
+/* ==========================================================================
+   관리자 화면 (admin/index.html · admin/login.html — admin.js · admin-board.js, 2026-12-07 개편)
+   색: 왼쪽 메뉴 = 남색(--color-point) 면 / 본문 = 흰색 / 버튼·선택·강조 = 파랑(--color-accent) / 지점 = 지점색 점만
+   팝업 창(확인·안내)은 common.css 사이트 팝업(.site-dialog)을 그대로 쓴다
+   ========================================================================== */
+.admin [hidden], .adm-login-page [hidden] { display: none !important; }
+.admin { display: grid; grid-template-columns: 232px minmax(0, 1fr); min-height: 100vh; padding: 0; background: #fff; }
+.admin.is-checking .adm-side, .admin.is-checking .adm-body { visibility: hidden; } /* 로그인 확인 전에는 내용을 그리지 않음 */
+.adm-skip:focus { top: 12px; left: 12px; }
 
-@media (max-width: 768px) {
-  .admin { grid-template-columns: minmax(0, 1fr); }
-  .admin__side nav { min-width: 0; max-width: 100%; }
-  .admin__side { flex-direction: row; flex-wrap: wrap; align-items: center; padding: 16px; gap: 12px; }
-  .admin__menu { display: flex; overflow-x: auto; }
-  .admin__menu button { white-space: nowrap; }
-  .admin__back { margin: 0 0 0 auto; }
-  .admin__main { padding: 20px 16px; }
-  .admin__filters { flex-wrap: wrap; }
-  .admin__filters .form__input { flex: 1; width: auto; }
-  .admin__count { width: 100%; margin-left: 0; }
-  .adm-inq__info { grid-template-columns: minmax(0, 1fr); }
-  .adm-inq__bar .btn--point { flex: 1; }
+/* 파랑 버튼 (주요 동작: 새로 등록 · 저장 · 로그인) */
+.adm-btn-accent { background: var(--color-accent); color: #fff; font-weight: 600; }
+.adm-btn-accent:is(:hover, :focus-visible) { background: var(--color-accent-hover); }
+.adm-btn-accent:disabled { opacity: 0.6; cursor: default; }
+
+/* ---------- 왼쪽 메뉴 (남색) ---------- */
+.adm-side { position: sticky; top: 0; display: flex; flex-direction: column; gap: 28px; height: 100vh; padding: 28px 14px; overflow-y: auto; background: var(--color-point); color: #fff; }
+.adm-logo { padding: 0 12px; font-size: 19px; font-weight: 800; letter-spacing: -0.02em; }
+.adm-logo small { margin-left: 4px; font-size: 11px; font-weight: 600; letter-spacing: 0.08em; opacity: 0.55; }
+.adm-menu { display: grid; gap: 2px; }
+.adm-menu a { position: relative; display: flex; align-items: center; height: 44px; padding: 0 14px; border-radius: var(--radius-btn); font-size: 15px; color: rgba(255, 255, 255, 0.72); transition: background-color 0.2s, color 0.2s; }
+.adm-menu a:hover { background: rgba(255, 255, 255, 0.07); color: #fff; }
+.adm-menu a.is-active { background: rgba(255, 255, 255, 0.13); color: #fff; font-weight: 700; }
+.adm-menu a.is-active::before { content: ''; position: absolute; top: 12px; bottom: 12px; left: 0; width: 3px; border-radius: 2px; background: var(--color-accent-light); }
+.adm-menu a:focus-visible, .adm-logo:focus-visible, .adm-side__home:focus-visible { outline: 2px solid #fff; outline-offset: -2px; }
+.adm-side__home { margin-top: auto; padding: 0 12px; font-size: var(--fs-xs); color: rgba(255, 255, 255, 0.6); }
+.adm-side__home:hover { color: #fff; }
+
+/* ---------- 위 막대 (시안 안내 + 로그아웃) ---------- */
+.adm-body { min-width: 0; }
+/* 본문 폭 (2026-12-07): 왼쪽 메뉴 오른쪽 전체 · 좌우 여백 40px · 내용 최대 1600px(넘으면 가운데) — 위 막대(.adm-top)·본문(.adm-main)이 같은 좌우 여백
+   padding 의 % = 바깥(.adm-body) 폭 기준 → 넓은 화면에서 여백이 늘어나 내용이 가운데 1600px. 제목 줄·필터 줄·표는 본문 안에서 폭 100% */
+.adm-top { position: sticky; top: 0; z-index: 20; display: flex; align-items: center; gap: 16px; min-height: 60px; padding: 10px max(40px, calc((100% - 1600px) / 2)); border-bottom: 1px solid var(--color-line); background: rgba(255, 255, 255, 0.96); }
+.adm-top__demo { flex: 1; min-width: 0; padding: 6px 12px; border-radius: var(--radius-btn); background: #fff4e5; color: #7a4f00; font-size: var(--fs-xs); line-height: 1.5; }
+.adm-top__demo b { font-weight: 700; }
+.adm-top__demo a { color: inherit; font-weight: 700; text-decoration: underline; text-underline-offset: 2px; }
+.adm-top__user { display: flex; align-items: center; gap: 12px; flex: none; font-size: var(--fs-xs); color: var(--color-text-sub); }
+.adm-top__logout { height: 36px; padding: 0 14px; font-size: var(--fs-xs); }
+
+/* ---------- 본문 ---------- */
+.adm-main { padding: 32px max(40px, calc((100% - 1600px) / 2)) 80px; outline: none; }
+.adm-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; margin-bottom: 24px; }
+.adm-head > .btn { flex: none; margin-left: auto; } /* '새로 등록' = 제목 줄 오른쪽 끝 */
+.adm-title { font-size: var(--fs-h3); font-weight: 700; letter-spacing: -0.02em; }
+.adm-desc { margin-top: 6px; font-size: var(--fs-xs); color: var(--color-text-sub); }
+.adm-back { display: inline-block; margin-bottom: 8px; font-size: var(--fs-xs); color: var(--color-text-sub); }
+.adm-back:hover { color: var(--color-accent); }
+.adm-muted { color: #8a8f98; }
+.adm-link { font-weight: 600; }
+.adm-link:hover { color: var(--color-accent); text-decoration: underline; }
+
+/* 필터 줄 */
+.adm-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 14px; }
+.adm-filters .form__select { width: 150px; height: 40px; }
+.adm-filters .form__input { width: 240px; height: 40px; }
+.adm-seg { display: inline-flex; padding: 3px; border-radius: 6px; background: #f1f3f6; }
+.adm-seg button { height: 34px; padding: 0 14px; border-radius: var(--radius-btn); font-size: var(--fs-xs); color: var(--color-text-sub); }
+.adm-seg button:hover { color: var(--color-text); }
+.adm-seg button[aria-pressed="true"] { background: var(--color-accent); color: #fff; font-weight: 600; }
+.adm-seg button:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 1px; }
+.adm-count { margin-left: auto; font-size: var(--fs-xs); color: var(--color-text-sub); text-align: right; } /* 개수 = 필터 줄 오른쪽 끝 */
+.adm-count b { color: var(--color-text); }
+
+/* 표 */
+.adm-table-wrap { overflow-x: auto; border: 1px solid var(--color-line); border-radius: 8px; background: #fff; }
+.adm-table { width: 100%; border-collapse: collapse; font-size: 15px; }
+.adm-table th, .adm-table td { padding: 12px 12px; border-bottom: 1px solid #eef0f3; text-align: left; vertical-align: middle; white-space: nowrap; }
+/* 표 정렬 규칙 (admin-board.js COL_CLASS · COL_W — 모든 메뉴 공통): 모든 칸 세로 가운데 · 글 칸 왼쪽 · 짧은 상태 칸 가운데(제목 줄도 같게)
+   폭(머리글 칸 style 로 넣음 — table-layout: fixed 라 정확히 지켜짐): 순서 120 · 사진 96 · 날짜 120 · 대표 80 · 게시 120 · 관리 140
+   제목 = 설명 칸이 있으면 240, 없으면 남은 폭 / 설명 = 남은 폭(한 줄 말줄임 + 툴팁, 1280px 이하 빠짐). 표 최소 폭 = 칸 폭 합(넘으면 표 안 가로 스크롤) */
+.adm-table { table-layout: fixed; }
+.adm-table .is-center { text-align: center; }
+.adm-table td.is-title { white-space: normal; }
+.adm-cell-title { overflow-wrap: anywhere; }
+.adm-table th { overflow: hidden; text-overflow: ellipsis; }
+.adm-ellipsis { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.adm-none { color: #b4b9c2; }
+.adm-table th { background: #f7f8fa; font-size: var(--fs-xs); font-weight: 600; color: var(--color-text-sub); }
+.adm-table tbody tr:last-child td { border-bottom: 0; }
+.adm-table tbody tr:hover td { background: #fafbfc; }
+.adm-table tr.is-off td:not(:nth-last-child(-n+2)) { opacity: 0.5; } /* 숨김 글: 게시·관리 칸만 또렷하게 */
+.adm-table .empty { padding: 48px 0; }
+.adm-pager { margin-top: 24px; }
+.adm-empty { padding: 56px 16px !important; text-align: center; white-space: normal !important; }
+.adm-empty p { margin-bottom: 16px; font-size: 15px; color: var(--color-text-sub); }
+
+.adm-thumb { position: relative; display: inline-block; width: 64px; height: 48px; overflow: hidden; vertical-align: middle; border-radius: 6px; background: #e8ebf0; }
+.adm-thumb img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.adm-thumb__n { position: absolute; right: 3px; bottom: 3px; padding: 1px 5px; border-radius: 3px; background: rgba(var(--color-point-rgb), 0.78); color: #fff; font-size: 11px; font-weight: 600; line-height: 16px; } /* 사진 장수 배지 */
+.adm-branch { display: inline-flex; align-items: center; gap: 6px; }
+.adm-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; }
+.adm-dot + .adm-dot { margin-left: -2px; }
+.adm-dot--changwon { background: var(--color-changwon); }
+.adm-dot--masan { background: var(--color-masan); }
+.adm-tag { display: inline-flex; align-items: center; justify-content: center; height: 24px; padding: 0 9px; border-radius: var(--radius-btn); font-size: 13px; font-weight: 600; white-space: nowrap; }
+.adm-tag--on { background: var(--color-accent); color: #fff; }
+.adm-tag--off { background: #eef0f3; color: #59606b; }
+.adm-tag--wait { background: rgba(var(--color-accent-rgb), 0.1); color: var(--color-accent); }
+.adm-tag--point { background: var(--color-point-soft); color: var(--color-point); }
+.adm-tag--need { border: 1px dashed #c4c9d2; background: #f6f7f9; color: #6b7280; }
+
+/* 순서 ↑↓ · 게시 스위치 · 수정/삭제 */
+.adm-order { display: inline-flex; align-items: center; justify-content: center; gap: 4px; vertical-align: middle; } /* 번호 + ↑↓ 한 줄 가운데 묶음 */
+.adm-order b { min-width: 1.6em; font-weight: 600; text-align: center; }
+.adm-order button, .adm-img__ctrl button { width: 30px; height: 30px; border: 1px solid var(--color-line); border-radius: var(--radius-btn); background: #fff; font-size: 13px; }
+.adm-order button:hover:not(:disabled), .adm-img__ctrl button:hover:not(:disabled) { border-color: var(--color-accent); color: var(--color-accent); }
+.adm-order button:disabled, .adm-img__ctrl button:disabled { opacity: 0.3; cursor: default; }
+.adm-switch { display: inline-flex; align-items: center; gap: 8px; height: 30px; font-size: 13px; line-height: 1; color: var(--color-text-sub); vertical-align: middle; }
+.adm-switch__track { flex: none; }
+.adm-switch__text { min-width: 2em; text-align: left; }
+.adm-switch__track { position: relative; width: 38px; height: 22px; border-radius: 11px; background: #cfd4dc; transition: background-color 0.2s; }
+.adm-switch__track::after { content: ''; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2); transition: transform 0.2s; }
+.adm-switch[aria-checked="true"] { color: var(--color-accent); font-weight: 600; }
+.adm-switch[aria-checked="true"] .adm-switch__track { background: var(--color-accent); }
+.adm-switch[aria-checked="true"] .adm-switch__track::after { transform: translateX(16px); }
+.adm-switch:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; border-radius: 4px; }
+.adm-actions { display: inline-grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 6px; vertical-align: middle; } /* 버튼 2개 같은 폭, 가운데 묶음 */
+.adm-mini { display: inline-flex; align-items: center; justify-content: center; height: 30px; min-width: 52px; padding: 0 10px; border: 1px solid var(--color-line); border-radius: var(--radius-btn); background: #fff; font-size: 13px; white-space: nowrap; }
+.adm-mini:hover { border-color: var(--color-accent); color: var(--color-accent); }
+.adm-mini--danger:hover { border-color: #c62828; color: #c62828; }
+
+/* ---------- 대시보드 ---------- */
+.adm-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-bottom: 40px; }
+.adm-card { display: grid; gap: 6px; padding: 22px 24px; border: 1px solid var(--color-line); border-radius: 8px; background: #fff; transition: border-color 0.2s, box-shadow 0.2s; }
+.adm-card:hover { border-color: var(--color-accent); box-shadow: 0 4px 16px rgba(var(--color-accent-rgb), 0.08); }
+.adm-card__label { font-size: var(--fs-xs); color: var(--color-text-sub); }
+.adm-card__num { font-size: 40px; font-weight: 700; line-height: 1.1; letter-spacing: -0.02em; }
+.adm-card--alert .adm-card__num { color: var(--color-accent); }
+.adm-card__go { font-size: var(--fs-xs); font-weight: 600; color: var(--color-accent); }
+.adm-sec__title { margin-bottom: 12px; font-size: var(--fs-lg); font-weight: 700; }
+/* 시연 데이터 (내보내기·초기화) — 시연용 */
+.adm-demo { margin-top: 40px; scroll-margin-top: 96px; }
+.adm-demo__box { display: grid; gap: 14px; padding: 22px 24px; border: 1px solid var(--color-line); border-radius: 8px; background: #fff; }
+.adm-demo__now { font-size: var(--fs-sm); }
+.adm-demo__now b { color: var(--color-accent); font-weight: 700; }
+.adm-demo__help { display: grid; gap: 4px; padding-left: 18px; list-style: disc; font-size: var(--fs-xs); line-height: 1.6; color: var(--color-text-sub); }
+.adm-demo__btns { display: flex; flex-wrap: wrap; gap: 8px; }
+
+/* ---------- 등록·수정 폼 ---------- */
+.adm-form-wrap { display: grid; grid-template-columns: minmax(0, 760px); gap: 32px; align-items: start; }
+.adm-form-wrap.has-preview { grid-template-columns: minmax(0, 720px) 340px; }
+.adm-form { display: grid; gap: 22px; }
+.adm-row .form__input, .adm-row .form__select { height: 46px; }
+.adm-row .form__textarea { height: auto; min-height: 96px; padding: 12px 16px; line-height: 1.6; }
+.adm-row .form__radio span { height: 40px; padding: 0 16px; }
+.adm-row .form__radio input:checked + span { background: var(--color-accent); border-color: var(--color-accent); }
+.adm-row .form__radio input:focus-visible + span { outline-color: var(--color-accent); }
+.adm-row .req, .adm-req-note .req, .adm-img__fields .req { margin-left: 2px; font-style: normal; color: #d93025; }
+.adm-opt { margin-left: 6px; font-size: 13px; font-weight: 400; color: #8a8f98; }
+.adm-help { font-size: 13px; line-height: 1.6; color: var(--color-text-sub); }
+.adm-fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
+.adm-fieldset legend { margin-bottom: 8px; padding: 0; }
+.adm-check { display: inline-flex; align-items: center; gap: 8px; font-size: 15px; cursor: pointer; }
+.adm-check input { width: 18px; height: 18px; accent-color: var(--color-accent); }
+.adm-input-date { max-width: 200px; }
+.adm-period { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.adm-row.is-error .form__input, .adm-row.is-error .form__select, .adm-row.is-error .form__textarea { border-color: #d93025; }
+.adm-row.is-error > .form__label, .adm-row.is-error legend { color: #d93025; }
+.adm-errors { padding: 14px 18px; border: 1px solid #f3c2bd; border-radius: 6px; background: #fdf1f0; color: #b3261e; font-size: var(--fs-xs); line-height: 1.7; }
+.adm-errors ul { margin: 6px 0 0; padding-left: 18px; list-style: disc; }
+.adm-note { padding: 14px 18px; border-left: 3px solid var(--color-accent); border-radius: 0 6px 6px 0; background: #f4f7fd; font-size: var(--fs-xs); line-height: 1.7; color: #334; }
+.adm-note b { font-weight: 700; }
+.adm-req-note { font-size: 13px; color: var(--color-text-sub); }
+.adm-form__bar { display: flex; flex-wrap: wrap; gap: 8px; padding-top: 18px; border-top: 1px solid var(--color-line); }
+.adm-form__bar .btn { height: 46px; min-width: 96px; }
+.adm-form__del { margin-left: auto; }
+.adm-info { padding: 16px 18px; border-radius: 6px; background: #f7f8fa; }
+.adm-dl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 20px; margin-bottom: 14px; font-size: var(--fs-xs); }
+.adm-dl div { display: flex; gap: 10px; min-width: 0; }
+.adm-dl dt { flex: none; width: 4.5em; color: #8a8f98; }
+.adm-dl dd { min-width: 0; overflow-wrap: anywhere; }
+.adm-dl a { color: var(--color-accent); }
+.adm-info .form__label { display: block; margin-bottom: 6px; font-size: var(--fs-xs); }
+.adm-text { white-space: pre-wrap; line-height: 1.7; }
+
+/* 이미지 칸 */
+.adm-imgs { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.adm-imgs:empty { display: none; }
+.adm-img { display: grid; grid-template-columns: 120px minmax(0, 1fr) auto; gap: 14px; align-items: start; padding: 10px; border: 1px solid var(--color-line); border-radius: 6px; background: #fff; }
+.adm-img:not(.has-fields) { grid-template-columns: 120px auto; justify-content: start; align-items: center; }
+.adm-img__pic { position: relative; display: grid; place-items: center; width: 120px; aspect-ratio: 4 / 3; overflow: hidden; border-radius: 4px; background: #e8ebf0; }
+.adm-img__pic img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.adm-img__pic em { font-size: 12px; font-style: normal; color: #8a8f98; }
+.adm-img__no { position: absolute; top: 4px; left: 4px; display: grid; place-items: center; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 10px; background: rgba(0, 0, 0, 0.6); color: #fff; font-size: 12px; }
+.adm-img:first-child .adm-img__pic { outline: 2px solid var(--color-accent); outline-offset: 1px; } /* 첫 장 = 대표·카드 사진 */
+.adm-img__fields { display: grid; gap: 8px; }
+.adm-img__fields label { display: grid; grid-template-columns: 5.5em minmax(0, 1fr); align-items: center; gap: 8px; font-size: 13px; color: var(--color-text-sub); }
+.adm-img__fields .form__input { height: 38px; padding: 0 10px; font-size: 14px; }
+.adm-img__ctrl { display: flex; gap: 4px; }
+.adm-img__ctrl [data-img-del] { width: auto; padding: 0 10px; }
+.adm-imgs__add { justify-self: start; height: 40px; cursor: pointer; }
+.adm-imgs__add:focus-within { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+
+/* 팝업 미리보기 */
+.adm-preview { position: sticky; top: 84px; padding: 18px; border: 1px solid var(--color-line); border-radius: 8px; background: #f7f8fa; }
+.adm-preview__label { margin-bottom: 12px; font-size: var(--fs-xs); font-weight: 700; color: var(--color-text-sub); }
+.pop-pv { overflow: hidden; border-radius: 6px; background: #fff; box-shadow: 0 8px 28px rgba(0, 0, 0, 0.18); }
+.pop-pv__tabs { display: flex; border-bottom: 1px solid var(--color-line); }
+.pop-pv__tabs button { flex: 1; min-width: 0; height: 38px; padding: 0 6px; overflow: hidden; font-size: 13px; color: var(--color-text-sub); text-overflow: ellipsis; white-space: nowrap; }
+.pop-pv__tabs button[aria-selected="true"] { box-shadow: inset 0 -2px 0 var(--color-accent); color: var(--color-accent); font-weight: 700; }
+.pop-pv__img { display: grid; place-items: center; aspect-ratio: 5 / 6; background: #e8ebf0; }
+.pop-pv__img img { width: 100%; height: 100%; object-fit: cover; }
+.pop-pv__img em { padding: 16px; font-size: 13px; font-style: normal; color: #8a8f98; text-align: center; }
+.pop-pv__bar { display: flex; justify-content: space-between; padding: 10px 14px; background: var(--color-point); color: #fff; font-size: 13px; }
+.pop-pv__meta { display: grid; gap: 4px; margin: 14px 0 8px; font-size: 13px; }
+.pop-pv__meta div { display: flex; gap: 8px; }
+.pop-pv__meta dt { flex: none; width: 3em; color: #8a8f98; }
+.pop-pv__meta dd { min-width: 0; overflow-wrap: anywhere; }
+
+/* 잠깐 뜨는 알림 */
+.adm-toast { position: fixed; bottom: 32px; left: 50%; z-index: 300; padding: 12px 20px; border-radius: 6px; background: var(--color-point); color: #fff; font-size: var(--fs-xs); box-shadow: 0 6px 20px rgba(0, 0, 0, 0.2); opacity: 0; pointer-events: none; transform: translate(-50%, 10px); transition: opacity 0.2s, transform 0.2s; }
+.adm-toast.is-show { opacity: 1; transform: translate(-50%, 0); }
+
+/* ---------- 로그인 화면 ---------- */
+.adm-login-page { display: grid; place-items: center; min-height: 100vh; padding: 24px; background: var(--color-point); }
+.adm-login { display: grid; justify-items: center; gap: 20px; width: min(400px, 100%); }
+.adm-login__logo { color: #fff; font-size: 22px; font-weight: 800; }
+.adm-login__logo small { margin-left: 4px; font-size: 12px; font-weight: 600; letter-spacing: 0.08em; opacity: 0.6; }
+.adm-login__form { display: grid; gap: 16px; width: 100%; padding: 32px 28px; border-radius: 10px; background: #fff; box-shadow: 0 16px 40px rgba(0, 0, 0, 0.25); }
+.adm-login__title { margin-bottom: 4px; font-size: var(--fs-h4); font-weight: 700; }
+.adm-login__form .form__input { height: 48px; }
+.adm-login__form .form__input[aria-invalid="true"] { border-color: #d93025; }
+.adm-login__msg:empty { display: none; }
+.adm-login__msg { font-size: var(--fs-xs); }
+.adm-login__btn { height: 50px; font-size: var(--fs-md); }
+.adm-login__demo { font-size: 13px; color: #8a8f98; text-align: center; }
+.adm-login__home { font-size: var(--fs-xs); color: rgba(255, 255, 255, 0.7); }
+.adm-login__home:hover { color: #fff; }
+
+/* ---------- 좁은 화면 ---------- */
+@media (max-width: 1100px) {
+  .adm-form-wrap.has-preview { grid-template-columns: minmax(0, 1fr); }
+  .adm-preview { position: static; max-width: 360px; }
 }
-/* 공지 탭 글이 하나도 없을 때 (admin.js TABS.notice.empty): 안내 문구 + 글쓰기 버튼, 위 '+ 글쓰기' 버튼 강조(파랑 + 옅은 빛) */
-.admin__empty p { margin-bottom: 16px; font-size: 15px; color: var(--color-text-sub); }
-.admin__empty-btn { background: var(--color-accent); }
-.admin__empty-btn:hover { background: var(--color-accent-hover); }
-[data-admin-new].is-attention { background: var(--color-accent); box-shadow: 0 0 0 4px rgba(var(--color-accent-rgb), 0.18); }
-[data-admin-new].is-attention:hover { background: var(--color-accent-hover); }
-
-/* 치료사례 게시 동의 (admin.js — 2026-11-09): 확인 = 파랑 / 미확인 · 사진 등록 필요 = 회색 (지점색 쓰지 않음) */
-.case-consent { display: inline-flex; align-items: center; height: 26px; padding: 0 10px; border-radius: var(--radius-btn); font-size: var(--fs-xs); font-weight: 600; white-space: nowrap; }
-.case-consent--on { background: var(--color-accent); color: #fff; }
-.case-consent--off { background: #efefef; color: #555; }
-.case-consent--need { background: #f2f3f5; color: #6b7280; border: 1px dashed #c4c9d2; }
-.case-consent__check { display: flex; align-items: center; gap: 6px; margin-top: 6px; font-size: var(--fs-xs); color: var(--color-text-sub); white-space: nowrap; cursor: pointer; }
-.case-consent__check input { width: 16px; height: 16px; accent-color: var(--color-accent); }
-.admin__demo { margin-left: 6px; font-size: var(--fs-xs); color: #888; }
-
-/* 치과 활동 (admin.js — 2026-12-04): 순서 ↑↓ · 대표 체크 · 사진 미리보기 · 등록/수정 팝업 */
-.act-order { display: inline-flex; align-items: center; gap: 4px; }
-.act-order b { min-width: 1.6em; font-weight: 600; }
-.act-order button { width: 28px; height: 28px; border: 1px solid var(--color-line); border-radius: var(--radius-btn); background: #fff; font-size: 13px; }
-.act-order button:disabled { opacity: 0.35; cursor: default; }
-.act-feat { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
-.act-thumb { display: inline-block; width: 48px; height: 36px; overflow: hidden; vertical-align: middle; border-radius: 4px; background: #e5e8ee; }
-.act-thumb img { width: 100%; height: 100%; object-fit: cover; }
-.act-form { display: grid; gap: 18px; }
-.act-form .form__input { height: 46px; }
-.act-form .form__textarea { height: auto; min-height: 88px; padding: 12px 16px; }
-.act-form__phs { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
-.act-form__phs:empty { display: none; }
-.act-form__ph { position: relative; display: grid; place-items: center; width: 112px; aspect-ratio: 4 / 3; overflow: hidden; border-radius: 6px; background: #e5e8ee; font-size: 11px; color: #777; text-align: center; overflow-wrap: anywhere; }
-.act-form__ph:first-child { outline: 2px solid var(--color-accent); outline-offset: 1px; } /* 첫 장 = 카드 사진 */
-.act-form__ph img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-.act-form__ph span { padding: 4px; }
-.act-form__ph button { position: absolute; top: 4px; right: 4px; width: 22px; height: 22px; border-radius: 50%; background: rgba(0, 0, 0, 0.6); color: #fff; font-size: 14px; line-height: 1; }
-.act-form__add { justify-self: start; cursor: pointer; }
-.act-form__add:focus-within { outline: 2px solid var(--color-accent); outline-offset: 2px; }
-.act-form__feat { display: flex; align-items: center; gap: 8px; font-size: var(--fs-sm); cursor: pointer; }
-.act-form .form__msg:empty { display: none; }
+@media (max-width: 860px) {
+  .admin { grid-template-columns: minmax(0, 1fr); }
+  .adm-side { position: static; flex-direction: row; flex-wrap: wrap; align-items: center; gap: 10px 16px; height: auto; padding: 14px 16px; }
+  .adm-side nav { order: 3; width: 100%; min-width: 0; }
+  .adm-menu { display: flex; gap: 4px; overflow-x: auto; }
+  .adm-menu a { height: 38px; white-space: nowrap; }
+  .adm-menu a.is-active::before { display: none; }
+  .adm-side__home { margin: 0 0 0 auto; }
+  .adm-top { position: static; flex-wrap: wrap; padding: 10px 16px; }
+  .adm-top__demo { flex-basis: 100%; }
+  .adm-top__user { margin-left: auto; }
+  .adm-main { padding: 24px 16px 64px; }
+  .adm-head { flex-wrap: wrap; align-items: flex-start; }
+  .adm-filters .form__input { flex: 1; width: auto; min-width: 160px; }
+  .adm-count { width: 100%; margin-left: 0; }
+  .adm-cards { grid-template-columns: minmax(0, 1fr); }
+  .adm-dl { grid-template-columns: minmax(0, 1fr); }
+  .adm-img { grid-template-columns: 96px minmax(0, 1fr); }
+  .adm-img__pic { width: 96px; }
+  .adm-img__ctrl { grid-column: 1 / -1; }
+  .adm-img__fields label { grid-template-columns: minmax(0, 1fr); gap: 4px; }
+}

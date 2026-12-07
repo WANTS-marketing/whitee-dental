@@ -8,7 +8,7 @@
   /* ---------- 헬퍼 (페이지 스크립트에서도 사용) ---------- */
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const telHref = (tel) => `tel:${tel.replace(/[^0-9]/g, '')}`;
-  const img = (file) => `${root}/assets/images/${file}`;
+  const img = (file) => (/^(blob:|data:|https?:|\/)/.test(String(file || '')) ? file : `${root}/assets/images/${file}`); // 관리자에서 고른 사진(blob:)·전체 주소는 그대로
   /** 배경 이미지: 실제 파일 위에 temp 를 깔아 둔다 (실제 파일이 없으면 temp 가 보임) */
   const bg = (file) => `url('${img(file)}'), url('${root}/assets/images/temp/${file}')`;
   const formatDate = (iso, withTime) => {

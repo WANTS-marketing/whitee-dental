@@ -212,7 +212,9 @@
     if (!pc.matches || (seen() && !wantGuide)) return;
     setTimeout(() => {
       if (wantGuide) history.replaceState(null, '', location.pathname + location.search);
-      open();
+      // 메인 레이어 팝업(popup.js)이 떠 있으면 닫힌 뒤에 (겹쳐 뜨지 않게)
+      if (document.documentElement.classList.contains('is-popup-open')) document.addEventListener('popup:closed', () => setTimeout(open, START_DELAY), { once: true });
+      else open();
     }, START_DELAY);
   }
   document.addEventListener('components:loaded', () => { componentsReady = true; tryStart(); });

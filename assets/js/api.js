@@ -18,6 +18,112 @@
     return res.json();
   }
 
+  /* ======================================================================
+     시연용 브라우저 저장소 (2026-12-07) — ⚠️ 서버 연결 때 이 덩어리와 sourceRows·내보내기·초기화를 통째로 지운다
+     - 관리자 수정본(글 데이터) = localStorage 'witee-admin-{게시판}-…' (JSON) · 상담문의 = localStorage 'witee-inquiries-demo'
+     - 관리자에서 고른 사진 = IndexedDB 'witee-admin' / 'photos' (키 → 사진 파일). 데이터 안에는 'idb:키' 로 적고,
+       화면에 줄 때는 이 브라우저 안 임시 주소(blob:)로 바꿔 준다 (toDisplay)
+     - 같은 브라우저·같은 주소(origin)에서는 홈페이지 공개 함수도 이 수정본을 먼저 읽는다(sourceRows) → 관리자에서 바꾸면 홈페이지에 바로 보임
+     - 다른 기기·다른 사람에게는 보이지 않는다 → 관리자 대시보드 '데이터 내보내기' 파일을 저장소 assets/data·assets/images 에 반영해야 함
+     ====================================================================== */
+  const LS = {
+    get(key) { try { const v = localStorage.getItem(key); return v ? JSON.parse(v) : null; } catch (e) { return null; } },
+    set(key, val) { try { localStorage.setItem(key, JSON.stringify(val)); return true; } catch (e) { console.warn('[api] 저장 실패', e); return false; } },
+    del(key) { try { localStorage.removeItem(key); } catch (e) { /* 없음 */ } },
+    keys(prefix) { try { return Object.keys(localStorage).filter((k) => k.startsWith(prefix)); } catch (e) { return []; } },
+  };
+  const PHOTO_FULL = '사진 용량이 커서 이 브라우저에 저장하지 못했습니다.';
+  const STORE_FULL = '브라우저 저장 공간이 부족해 저장하지 못했습니다.';
+  const Photos = (() => {
+    let dbp = null;
+    const open = () => dbp || (dbp = new Promise((resolve, reject) => {
+      if (!window.indexedDB) { reject(new Error('IndexedDB 를 쓸 수 없는 브라우저')); return; }
+      const rq = indexedDB.open('witee-admin', 1);
+      // 다른 탭·이전 화면이 저장소를 만드는 중이면 응답이 늦을 수 있다 → 3초 안에 안 열리면 포기(화면이 멈추지 않게, 다음에 다시 시도)
+      const timer = setTimeout(() => { dbp = null; reject(new Error('IndexedDB 응답 없음')); }, 3000);
+      rq.onupgradeneeded = () => rq.result.createObjectStore('photos');
+      rq.onsuccess = () => { clearTimeout(timer); resolve(rq.result); };
+      rq.onerror = () => { clearTimeout(timer); dbp = null; reject(rq.error); };
+    }));
+    const run = async (mode, fn) => {
+      const db = await open();
+      return new Promise((resolve, reject) => {
+        const t = db.transaction('photos', mode);
+        let out;
+        const rq = fn(t.objectStore('photos'));
+        if (rq) rq.onsuccess = () => { out = rq.result; };
+        t.oncomplete = () => resolve(out);
+        t.onerror = () => reject(t.error);
+        t.onabort = () => reject(t.error || new Error('저장 취소'));
+      });
+    };
+    const urlOf = new Map(); // 키 → blob: 주소
+    const keyOf = new Map(); // blob: 주소 → 키 (같은 사진을 다시 저장할 때 새로 넣지 않게)
+    const remember = (key, url) => { urlOf.set(key, url); keyOf.set(url, key); };
+    return {
+      put: (key, blob) => run('readwrite', (st) => st.put(blob, key)),
+      get: (key) => run('readonly', (st) => st.get(key)),
+      del: (key) => run('readwrite', (st) => st.delete(key)),
+      keys: () => run('readonly', (st) => st.getAllKeys()),
+      clear: () => run('readwrite', (st) => st.clear()),
+      async url(key) {
+        if (urlOf.has(key)) return urlOf.get(key);
+        const blob = await run('readonly', (st) => st.get(key)).catch(() => null);
+        if (!blob) return '';
+        const url = URL.createObjectURL(blob);
+        remember(key, url);
+        return url;
+      },
+      keyOf: (url) => keyOf.get(url),
+      remember,
+    };
+  })();
+  /* 게시판별 사진 칸 — list: 배열(obj: { src } 객체 배열), one: 주소 하나 */
+  const IMG_FIELDS = {
+    popups: { list: 'images', obj: true },
+    news: { one: ['thumbnail'] },
+    cases: { one: ['beforeImage', 'afterImage'] },
+    activities: { list: 'images' },
+  };
+  async function mapImages(board, row, fn) {
+    const f = IMG_FIELDS[board];
+    if (!f) return { ...row };
+    const r = { ...row };
+    if (f.list) r[f.list] = await Promise.all((r[f.list] || []).map(async (x) => (f.obj ? { ...x, src: await fn(x?.src) } : fn(x))));
+    if (f.one) for (const k of f.one) if (r[k]) r[k] = await fn(r[k]);
+    return r;
+  }
+  /** 화면에 줄 때: 'idb:키' → blob: 주소 */
+  const toDisplay = (board, row) => mapImages(board, row, async (src) => (String(src || '').startsWith('idb:') ? Photos.url(String(src).slice(4)) : src));
+  /** 저장할 때: blob: 주소(관리자에서 새로 고른 사진) → IndexedDB 에 넣고 'idb:키'. 용량 초과 등이면 오류를 던진다 */
+  const toStored = (board, row) => mapImages(board, row, async (src) => {
+    const str = String(src || '');
+    if (!str.startsWith('blob:')) return src;
+    const known = Photos.keyOf(str);
+    if (known) return `idb:${known}`;
+    const blob = await (await fetch(str)).blob();
+    const key = `p${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`;
+    await Photos.put(key, blob);
+    Photos.remember(key, str);
+    return `idb:${key}`;
+  });
+  /** 어느 수정본에도 쓰이지 않는 사진 지우기 (삭제·교체 뒤) */
+  async function photoGc() {
+    try {
+      const used = new Set();
+      LS.keys('witee-admin-').forEach((k) => { (String(localStorage.getItem(k) || '').match(/idb:[a-z0-9]+/g) || []).forEach((m) => used.add(m.slice(4))); });
+      const keys = await Photos.keys();
+      await Promise.all(keys.filter((k) => !used.has(k)).map((k) => Photos.del(k)));
+    } catch (e) { /* 정리 실패는 무시 */ }
+  }
+  /** 공개 함수용 데이터 — 이 브라우저에 관리자 수정본이 있으면 그것(사진은 blob: 주소로), 없으면 assets/data/*.json (?mock 미리보기 포함) */
+  async function sourceRows(board) {
+    const saved = LS.get(boardKey(board));
+    if (!Array.isArray(saved)) return ADMIN_BOARDS[board].load();
+    return Promise.all(saved.map((r) => toDisplay(board, r)));
+  }
+  const escHtml = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
   const byDateDesc = (a, b) => new Date(b.date) - new Date(a.date);
   /* 조회수(views) — 1차 데이터에는 없어서 0 으로 채운다 (게시판 '조회순' 정렬·조회수 표시 자리, 모두 0 이면 화면에서 조회수 칸을 숨김)
      TODO(서버): 각 게시판 views 값 + 상세를 열 때 +1 (API-SPEC '조회수') */
@@ -60,16 +166,26 @@
     return s ? `&${s}` : '';
   }
 
-  /** 공지사항 — [{ id, title, branch, date, pinned }] */
-  async function getNotices({ limit } = {}) {
-    // TODO(서버): 공지 목록 — 고정 먼저 + 최신순 (API-SPEC '공지사항')
+  /* 게시 여부(visible) — 관리자 '게시/숨김'(2026-12-07). 값이 없으면 게시. 공개 함수는 숨김 글을 빼고, 관리자 함수(adminList)는 모두 */
+  const isVisible = (r) => r.visible !== false;
+  const byOrder = (a, b) => (Number(a.order) || 1e9) - (Number(b.order) || 1e9);
+
+  /** 공지 원본 행 (숨김 포함, 정렬 전) — getNotices · 관리자 공통 */
+  async function noticeRows() {
     const all = (await fetchJson('notice')) || [];
     const dummies = all.filter((r) => r._dummy);
     const br = mockBranch();
     const n = mockCount('mock') ?? (br ? dummies.length : null);
     let src = n === null ? all.filter((r) => !r._dummy) : mockRows(dummies, n); // 기본 = 실제 공지만 (지금 0개)
     if (n !== null && br) src = src.map((r) => ({ ...r, branch: br }));
-    const rows = withViews(src).sort((a, b) => (b.pinned - a.pinned) || byDateDesc(a, b));
+    return src;
+  }
+  const byPinnedDate = (a, b) => (b.pinned - a.pinned) || byDateDesc(a, b);
+
+  /** 공지사항 — [{ id, title, branch, date, pinned }] 게시 중인 글만 */
+  async function getNotices({ limit } = {}) {
+    // TODO(서버): 공지 목록 — 게시 글만, 고정 먼저 + 최신순 (API-SPEC '공지사항')
+    const rows = withViews((await sourceRows('notice')).filter(isVisible)).sort(byPinnedDate);
     return limit ? rows.slice(0, limit) : rows;
   }
 
@@ -82,12 +198,15 @@
 
   /** 치과소식 — [{ id, wrId, legacyUrl, title, category, date, summary, thumbnail }] 최신순
       (기존 사이트 치과스토리 게시판에서 가져온 글 — scripts/import/build-story.js 가 news.json 생성) */
-  async function getNews({ limit } = {}) {
-    // TODO(서버): 치과소식 목록 최신순 (API-SPEC '치과소식')
+  async function newsRows() {
     const all = (await fetchJson('news')) || [];
     const n = mockCount('mockNews');
     const real = all.filter((r) => !r._dummy); // 크롤링한 실제 글은 그대로
-    const rows = withViews(n === null ? real : real.slice().sort(byDateDesc).slice(0, n)).sort(byDateDesc);
+    return n === null ? real : real.slice().sort(byDateDesc).slice(0, n);
+  }
+  async function getNews({ limit } = {}) {
+    // TODO(서버): 치과소식 목록 — 게시 글만 최신순 (API-SPEC '치과소식')
+    const rows = withViews((await sourceRows('news')).filter(isVisible)).sort(byDateDesc);
     return limit ? rows.slice(0, limit) : rows;
   }
 
@@ -98,9 +217,16 @@
     const rows = await getNews();
     const i = rows.findIndex((r) => r.id === id);
     if (i < 0) return null;
-    const res = await fetch(`${root()}/assets/data/news/${encodeURIComponent(id)}.html`, { cache: 'no-cache' });
-    if (!res.ok) throw new Error(`본문을 불러오지 못했습니다 (${res.status})`);
-    const html = (await res.text()).replace(/(src|href)="assets\//g, `$1="${root()}/assets/`);
+    // 관리자에서 고친 글(body 있음)은 그 본문 — HTML 이 아니면 줄바꿈을 문단으로. 없으면 assets/data/news/{id}.html
+    let raw = rows[i].body;
+    if (raw == null) {
+      const res = await fetch(`${root()}/assets/data/news/${encodeURIComponent(id)}.html`, { cache: 'no-cache' });
+      if (!res.ok) throw new Error(`본문을 불러오지 못했습니다 (${res.status})`);
+      raw = await res.text();
+    } else if (!/<[a-z][^>]*>/i.test(raw)) {
+      raw = String(raw).split(/\n{2,}/).map((p) => `<p>${escHtml(p).replace(/\n/g, '<br>')}</p>`).join('');
+    }
+    const html = String(raw).replace(/(src|href)="assets\//g, `$1="${root()}/assets/`);
     return { post: rows[i], html, prev: rows[i + 1] || null, next: rows[i - 1] || null };
   }
 
@@ -109,16 +235,22 @@
       images = assets/images/ 기준 파일 이름(확장자 없이 — activities/activity-{원본번호}-{순서}, webp) 또는 전체 URL. 사진이 0장인 활동은 뺀다
       기본 = 실제 활동만(2026-12-04 병원 자료 8개 — '_dummy' 는 뺌, 0건이면 화면 빈 상태). 시안 미리보기 ?mock=N = 예시 활동 N개('활동 1'… 회색 자리표시 사진)
       TODO(서버): 활동 목록 order 순 (docs/API-SPEC.md '치과 활동') */
-  async function getActivities({ featured, limit } = {}) {
+  async function activityRows() {
     const all = (await fetchJson('activities')) || [];
     const n = mockCount('mock');
     const dummies = all.filter((r) => r._dummy);
     const src = n === null ? all.filter((r) => !r._dummy)
       : Array.from({ length: n }, (_, i) => dummies[i] ? { ...dummies[i] } : { id: String(i + 1), title: `활동 ${i + 1}`, date: '', summary: '', images: [`community-activity-${i + 1}-1`], featured: false, order: i + 1, _dummy: true });
-    let rows = src
+    return src
       .map((r) => ({ ...r, images: (r.images || []).filter(Boolean), featured: !!r.featured }))
       .filter((r) => r.images.length)
-      .sort((a, b) => (Number(a.order) || 1e9) - (Number(b.order) || 1e9));
+      .sort(byOrder);
+  }
+  async function getActivities({ featured, limit } = {}) {
+    let rows = (await sourceRows('activities'))
+      .map((r) => ({ ...r, images: (r.images || []).filter(Boolean), featured: !!r.featured }))
+      .filter((r) => r.images.length && isVisible(r)) // 게시 중 + 사진 있는 활동만
+      .sort(byOrder);
     if (featured) rows = rows.filter((r) => r.featured);
     return limit ? rows.slice(0, limit) : rows;
   }
@@ -159,7 +291,7 @@
   async function getCases({ limit } = {}) {
     const login = isLoggedIn();
     const n = mockCount('mock');
-    const src = n === null ? (await fetchJson('cases')).filter((r) => r.consentChecked === true) : mockCases(n);
+    const src = (await sourceRows('cases')).filter((r) => r.consentChecked === true && isVisible(r)); // 동의 확인 + 게시 중인 사례만 (관리자 수정본 또는 cases.json · ?mock=N)
     const rows = withViews(src).sort(byDateDesc).map((r) => ({
       ...r,
       categories: r.categories || (r.categoryName ? [r.categoryName] : []),
@@ -197,7 +329,7 @@
     // 답변 안의 {hours} · {hoursNote} = site-data.js 진료시간(한 곳에서 관리, 2026-11-10)
     const S = window.SITE;
     const fill = (t) => (S ? String(t).replace(/\{hours\}/g, S.hoursText()).replace(/\{hoursNote\}/g, S.branches[0]?.hoursNote || '') : t);
-    const rows = (await fetchJson('faq')).sort((a, b) => a.order - b.order).map((r) => ({ ...r, question: fill(r.question), answer: fill(r.answer) }));
+    const rows = (await sourceRows('faq')).filter(isVisible).sort(byOrder).map((r) => ({ ...r, question: fill(r.question), answer: fill(r.answer) }));
     return featured ? rows.filter((r) => r.featured) : rows;
   }
 
@@ -211,8 +343,8 @@
   /* ======================================================================
      상담문의 게시판 — 서버 없이 동작하는 시안 (docs/API-SPEC.md '상담문의')
      ----------------------------------------------------------------------
-     지금 저장 방식: assets/data/inquiries.json 더미(비밀번호 모두 1234) + 이 탭에서 새로 쓴 글·답변·삭제(sessionStorage)
-       → 페이지를 옮겨도 이어지고, 탭을 닫으면 처음 더미로 돌아간다. 저장소를 못 쓰면 이 페이지 메모리에서만
+     지금 저장 방식: assets/data/inquiries.json 더미(비밀번호 모두 1234) + 이 브라우저에서 새로 쓴 글·답변·삭제(localStorage — 시연용)
+       → 같은 브라우저에서는 탭을 닫아도 이어지고, 관리자 '시연 데이터 초기화'로 처음 더미로. 저장소를 못 쓰면 이 페이지 메모리에서만
      서버 연결: 아래 함수 8개의 '안쪽'만 서버 호출로 바꾸면 된다. 화면 코드(common.js 폼 · inquiry.js 상담 현황 · admin.js)는
        이 함수들만 부르고 저장 방식을 모른다. 입력값·반환값·오류 형식은 바꾸지 말 것
 
@@ -227,7 +359,7 @@
        status    'received'(접수) | 'answered'(답변완료)
        날짜      ISO 8601 문자열 (예: '2026-11-06T14:10:00+09:00')
      ====================================================================== */
-  const INQ_KEY = 'witee-inquiries-demo'; // sessionStorage — 시안 전용
+  const INQ_KEY = 'witee-inquiries-demo'; // localStorage — 시연용 (같은 브라우저에서 탭을 닫아도 유지)
   const INQ_BRANCHES = ['changwon', 'masan'];
   const INQ_STATUS = ['received', 'answered'];
   const INQ_PER_PAGE = 15;
@@ -258,12 +390,13 @@
 
   async function inqLoad() {
     if (inqMemory) return inqMemory;
-    try { const saved = sessionStorage.getItem(INQ_KEY); if (saved) { inqMemory = JSON.parse(saved); return inqMemory; } } catch (e) { /* 아래 더미 */ }
+    const saved = LS.get(INQ_KEY);
+    if (Array.isArray(saved)) { inqMemory = saved; return inqMemory; }
     inqMemory = (await fetchJson('inquiries')).map((r) => ({ ...r }));
     return inqMemory;
   }
   function inqSave() {
-    try { sessionStorage.setItem(INQ_KEY, JSON.stringify(inqMemory)); } catch (e) { /* 이 페이지 메모리에만 */ }
+    LS.set(INQ_KEY, inqMemory); // 실패하면 이 페이지 메모리에만
   }
   const byCreatedDesc = (a, b) => new Date(b.createdAt) - new Date(a.createdAt) || b.id - a.id;
   const pageOf = (rows, page, perPage) => {
@@ -456,6 +589,313 @@
     return ok({ id: Number(id) });
   }
 
+  /* ======================================================================
+     팝업 (메인 레이어 팝업) — 2026-12-07 관리자 '팝업 관리' 추가
+     데이터: assets/data/popups.json (지금 0건) · 시안 미리보기 ?mockPopup=N (메인 index.html · admin/index.html 공통, 예시 팝업 N개)
+     [{ id, name, visible, startAt('YYYY-MM-DD'), endAt('YYYY-MM-DD'), device('all'|'pc'|'mobile'),
+        images: [{ src, alt, tab, link }] (1~5장 — alt 필수, 2장 이상이면 tab 필수), order, createdAt }]
+     메인 표시: assets/js/popup.js 가 getPopups({ device }) 로 받아 띄운다 (docs/API-SPEC.md '팝업')
+     ====================================================================== */
+  const todayStr = () => { const d = new Date(); const p = (n) => String(n).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`; };
+  /** 팝업 상태 — 'hidden'(꺼짐) · 'scheduled'(기간 전) · 'live'(게시 중) · 'ended'(기간 끝) */
+  function popupState(r, today = todayStr()) {
+    if (!isVisible(r)) return 'hidden';
+    if (r.startAt && today < r.startAt) return 'scheduled';
+    if (r.endAt && today > r.endAt) return 'ended';
+    return 'live';
+  }
+  /** 회색 자리표시 이미지 (500×600, 가운데 '팝업 예시 1-1') — 시안 더미 팝업용 */
+  const popupPlaceholder = (label) => 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(
+    `<svg xmlns="http://www.w3.org/2000/svg" width="500" height="600" viewBox="0 0 500 600"><rect width="500" height="600" fill="#d9dde3"/><text x="250" y="300" font-family="sans-serif" font-size="36" font-weight="700" fill="#6b7280" text-anchor="middle" dominant-baseline="middle">${label}</text></svg>`);
+  /** 시안 더미 팝업 N개 — 모두 게시 중(켜짐 · 오늘 포함 기간 · PC·모바일). 이미지 수는 1·2·3장 돌아가며(2장 이상 = 탭) */
+  function mockPopups(n) {
+    const base = Date.parse(todayStr());
+    const day = (k) => new Date(base + k * 86400000).toISOString().slice(0, 10);
+    return Array.from({ length: n }, (_, i) => ({
+      id: `mock-popup-${i + 1}`, name: `[예시] 팝업 ${i + 1}`, visible: true,
+      startAt: day(-7), endAt: day(30), device: 'all',
+      images: Array.from({ length: (i % 3) + 1 }, (_, k) => ({ src: popupPlaceholder(`팝업 예시 ${i + 1}-${k + 1}`), alt: `팝업 예시 ${i + 1}-${k + 1}`, tab: `안내 ${k + 1}`, link: '' })),
+      order: i + 1, createdAt: new Date(base - i * 86400000).toISOString(), _mock: true,
+    }));
+  }
+  /* 시안: 기본 = popups.json(지금 빈 배열 → 메인에 아무것도 안 뜸). ?mockPopup=N = 더미 N개 (메인·관리자 공통 — ?mock 은 공지 등과 겹쳐서 따로 둠) */
+  async function popupRows() {
+    const n = mockCount('mockPopup');
+    return n === null ? ((await fetchJson('popups')) || []) : mockPopups(n);
+  }
+  /** 지금 보여 줄 팝업 (공개) — 게시 중(켜짐 + 기간 안) · device('pc'|'mobile') 를 주면 그 기기용만. order 순
+      TODO(서버): 같은 조건으로 서버에서 걸러서 줄 것 */
+  async function getPopups({ device } = {}) {
+    const today = todayStr();
+    return (await sourceRows('popups')).filter((r) => popupState(r, today) === 'live' && (!device || r.device === 'all' || r.device === device)).sort(byOrder);
+  }
+
+  /* ======================================================================
+     관리자 게시판 공통 — admin-board.js(공통 게시판 틀)가 부른다 (2026-12-07)
+     board: 'popups' | 'notice' | 'news' | 'cases' | 'activities' | 'faq'   (상담문의는 위 상담 함수를 그대로 쓴다)
+     반환 형식은 상담문의와 같다 — 성공 { ok: true, data } / 실패 { ok: false, error: { code, message } }
+     시연 저장: 처음 열 때 assets/data/*.json(또는 ?mock=N 예시)을 읽고, 등록·수정·삭제·순서·게시 변경은
+       이 브라우저의 localStorage(글) · IndexedDB(사진)에 저장 → 같은 브라우저의 홈페이지 화면(getNotices 등)에도 바로 반영 (위 '시연용 브라우저 저장소')
+     TODO(서버): 아래 함수 7개의 안쪽만 서버 호출로 — 모든 함수에서 관리자 인증 확인, 아니면 UNAUTHORIZED (API-SPEC '관리자 게시판')
+     ====================================================================== */
+  const ADMIN_BOARDS = {
+    popups: { load: popupRows, sort: byOrder, ordered: true, label: '팝업' },
+    notice: { load: noticeRows, sort: byPinnedDate, label: '공지사항' },
+    news: { load: newsRows, sort: byDateDesc, label: '치과소식' },
+    cases: { load: async () => (await adminListCases()).map(({ views, ...r }) => r), sort: byDateDesc, label: '치료사례' },
+    activities: { load: activityRows, sort: byOrder, ordered: true, label: '치과 활동' },
+    faq: { load: async () => (await fetchJson('faq')) || [], sort: byOrder, ordered: true, label: 'FAQ' },
+  };
+  const boardMemory = {};
+  // 시안 미리보기 값(?mock 등)이 다르면 다른 저장 칸 — ?mock=3 으로 보다가 ?mock=9 로 바꿔도 섞이지 않게
+  const boardKey = (board) => `witee-admin-${board}-${mockCount(board === 'popups' ? 'mockPopup' : 'mock') ?? ''}-${mockCount('mockNews') ?? ''}-${mockBranch() || ''}`;
+  async function boardLoad(board) {
+    const def = ADMIN_BOARDS[board];
+    if (!def) throw new Error(`없는 게시판: ${board}`);
+    if (boardMemory[board]) return boardMemory[board];
+    const saved = LS.get(boardKey(board)); // 이 브라우저의 관리자 수정본 (사진 'idb:키' → blob: 주소로)
+    if (Array.isArray(saved)) { boardMemory[board] = await Promise.all(saved.map((r) => toDisplay(board, r))); return boardMemory[board]; }
+    let rows = (await def.load()).map((r) => ({ ...r, id: String(r.id), visible: isVisible(r) }));
+    if (def.ordered) rows = rows.sort(byOrder).map((r, i) => ({ ...r, order: i + 1 }));
+    boardMemory[board] = rows;
+    return rows;
+  }
+  /** 수정본 저장 — 새로 고른 사진은 IndexedDB 로, 글 데이터는 localStorage 로. 실패하면 code(PHOTO_FULL·STORAGE_FULL)가 붙은 오류를 던진다 */
+  async function boardStore(board) {
+    let stored;
+    try { stored = await Promise.all(boardMemory[board].map((r) => toStored(board, r))); } catch (e) {
+      console.warn('[api] 사진 저장 실패', e);
+      throw Object.assign(new Error(PHOTO_FULL), { code: 'PHOTO_FULL' });
+    }
+    if (!LS.set(boardKey(board), stored)) throw Object.assign(new Error(STORE_FULL), { code: 'STORAGE_FULL' });
+    await photoGc();
+  }
+  /** 저장 — 실패하면 화면 메모리를 바꾸기 전(undo)으로 되돌리고 오류를 다시 던진다 */
+  async function boardCommit(board, undo) {
+    try { await boardStore(board); } catch (e) { boardMemory[board] = JSON.parse(undo); throw e; }
+  }
+  const boardFail = (e) => {
+    if (e && e.code) return fail(e.code, e.message);
+    console.error(e);
+    return fail('NETWORK', '데이터를 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.');
+  };
+  /** 저장 전 데이터 다듬기 — 화면 밖에서 정해지는 값(치료사례 큰 분류 등) */
+  function boardNormalize(board, r) {
+    if (board === 'cases') {
+      r.categories = r.category ? [CASE_GROUP(r.category)] : (r.categories || []);
+      r.categoryName = r.categories.join('·');
+      r.categoryLabel = CASE_CATEGORIES[r.category] || '';
+      if (!String(r.category || '').startsWith('ortho-')) r.extraction = '';
+      r.consentChecked = r.consentChecked === true;
+    }
+    if (board === 'notice' || board === 'news') r.pinned = !!r.pinned;
+    if (board === 'notice' && r.body) r.summary = String(r.body).replace(/\s+/g, ' ').trim().slice(0, 100); // 카드 보기 요약 = 본문 앞부분
+    if (board === 'activities' || board === 'faq') r.featured = !!r.featured;
+    r.visible = r.visible !== false;
+    return r;
+  }
+
+  /**
+   * 관리자 목록 — 숨김 포함 전체. 정렬: 순서가 있는 게시판(팝업·활동·FAQ)은 order, 공지는 고정 먼저 + 최신순, 나머지 최신순
+   * 반환  ok → { items: [...], ordered: boolean }   (필터·페이지는 화면에서 — 서버가 크면 { page, perPage, visible } 입력을 추가해도 됨)
+   */
+  async function adminList(board) {
+    try {
+      const rows = (await boardLoad(board)).slice().sort(ADMIN_BOARDS[board].sort);
+      return ok({ items: rows.map((r) => ({ ...r })), ordered: !!ADMIN_BOARDS[board].ordered });
+    } catch (e) { return boardFail(e); }
+  }
+
+  /** 관리자 글 하나 — 치과소식은 본문(body)이 없으면 assets/data/news/{id}.html 을 읽어 채운다. 오류 NOT_FOUND */
+  async function adminGet(board, id) {
+    try {
+      const r = (await boardLoad(board)).find((x) => x.id === String(id));
+      if (!r) return fail('NOT_FOUND', '삭제되었거나 없는 글입니다.');
+      const row = { ...r };
+      if (board === 'news' && row.body == null) {
+        const res = await fetch(`${root()}/assets/data/news/${encodeURIComponent(row.id)}.html`, { cache: 'no-cache' }).catch(() => null);
+        row.body = res && res.ok ? await res.text() : '';
+      }
+      return ok(row);
+    } catch (e) { return boardFail(e); }
+  }
+
+  /**
+   * 등록·수정 — id 가 있으면 수정(받은 항목만 바꿈), 없으면 새 글(순서 있는 게시판은 맨 뒤)
+   * 반환  ok → 저장된 글 전체.  오류 NOT_FOUND · VALIDATION(서버) · UNAUTHORIZED · NETWORK
+   * 필수 항목 검사는 화면(admin-board.js)이 먼저 한다 — 서버도 같은 규칙으로 다시 검사할 것
+   */
+  async function adminSave(board, data, id) {
+    try {
+      const rows = await boardLoad(board);
+      const undo = JSON.stringify(rows);
+      const now = new Date().toISOString();
+      let row;
+      if (id != null && id !== '') {
+        row = rows.find((x) => x.id === String(id));
+        if (!row) return fail('NOT_FOUND', '삭제되었거나 없는 글입니다.');
+        Object.assign(row, data, { id: row.id, updatedAt: now });
+      } else {
+        row = { ...data, id: `${board}-${Date.now()}`, createdAt: now };
+        if (ADMIN_BOARDS[board].ordered) row.order = rows.reduce((m, r) => Math.max(m, Number(r.order) || 0), 0) + 1;
+        if (['notice', 'news', 'cases'].includes(board) && !row.date) row.date = now;
+        if (board === 'cases') row.no = rows.reduce((m, r) => Math.max(m, Number(r.no) || 0), 0) + 1;
+        rows.push(row);
+      }
+      boardNormalize(board, row);
+      await boardCommit(board, undo);
+      return ok({ ...row });
+    } catch (e) { return boardFail(e); }
+  }
+
+  /** 삭제 — 반환 ok → { id }. 순서 있는 게시판은 남은 글 순서를 1부터 다시 매긴다 */
+  async function adminDelete(board, id) {
+    try {
+      const rows = await boardLoad(board);
+      const undo = JSON.stringify(rows);
+      const i = rows.findIndex((x) => x.id === String(id));
+      if (i < 0) return fail('NOT_FOUND', '삭제되었거나 없는 글입니다.');
+      rows.splice(i, 1);
+      if (ADMIN_BOARDS[board].ordered) rows.sort(byOrder).forEach((r, k) => { r.order = k + 1; });
+      await boardCommit(board, undo);
+      return ok({ id: String(id) });
+    } catch (e) { return boardFail(e); }
+  }
+
+  /** 순서 변경 — dir: -1(위로) | 1(아래로). 순서 있는 게시판만. 반환 ok → { items } (바뀐 전체 목록) */
+  async function adminMove(board, id, dir) {
+    try {
+      if (!ADMIN_BOARDS[board].ordered) return fail('VALIDATION', '순서를 바꿀 수 없는 게시판입니다.');
+      const rows = (await boardLoad(board)).sort(byOrder);
+      const undo = JSON.stringify(rows);
+      const i = rows.findIndex((x) => x.id === String(id));
+      const j = i + (Number(dir) < 0 ? -1 : 1);
+      if (i < 0) return fail('NOT_FOUND', '삭제되었거나 없는 글입니다.');
+      if (j >= 0 && j < rows.length) [rows[i], rows[j]] = [rows[j], rows[i]];
+      rows.forEach((r, k) => { r.order = k + 1; });
+      await boardCommit(board, undo);
+      return adminList(board);
+    } catch (e) { return boardFail(e); }
+  }
+
+  /** 게시 켜기/끄기 — 반환 ok → { id, visible } */
+  async function adminSetVisible(board, id, visible) {
+    try {
+      const r = (await boardLoad(board)).find((x) => x.id === String(id));
+      const undo = JSON.stringify(boardMemory[board]);
+      if (!r) return fail('NOT_FOUND', '삭제되었거나 없는 글입니다.');
+      r.visible = !!visible;
+      await boardCommit(board, undo);
+      return ok({ id: r.id, visible: r.visible });
+    } catch (e) { return boardFail(e); }
+  }
+
+  /* ======================================================================
+     시연 데이터 내보내기 · 초기화 (관리자 대시보드) — ⚠️ 시연용. 서버 연결 때 지운다
+     ====================================================================== */
+  const EXPORT_FILES = { popups: 'popups', notice: 'notice', news: 'news', cases: 'cases', activities: 'activities', faq: 'faq' };
+  const EXT = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'image/gif': 'gif', 'image/avif': 'avif', 'image/svg+xml': 'svg' };
+  /** 이 브라우저에 관리자 수정본이 있는 게시판 + 상담문의 수정 여부 */
+  function adminDemoStatus() {
+    const boards = Object.keys(ADMIN_BOARDS).filter((b) => Array.isArray(LS.get(boardKey(b))));
+    return { boards, labels: boards.map((b) => ADMIN_BOARDS[b].label), inquiries: Array.isArray(LS.get(INQ_KEY)) };
+  }
+  /**
+   * 내보내기 — assets/data/*.json 과 같은 형식의 파일 목록. 반환 ok → { files: [{ path, data(문자열|Blob) }], photos: [{ path, board, title }] }
+   * - 게시판 6개 모두(수정 안 한 게시판도 지금 상태 그대로). 원본 파일의 _dummy(?mock 미리보기용) 줄은 그대로 남긴다
+   * - 관리자에서 고른 사진 → assets/images/admin/{키}.{확장자} 로 이름을 붙이고 데이터에도 그 이름을 적는다
+   * - 치과소식 본문(body)은 json 에서 빼고 assets/data/news/{id}.html 로
+   * - 상담문의는 개인정보라 내보내지 않는다
+   */
+  async function adminExportData() {
+    if (['mock', 'mockNews', 'mockPopup'].some((k) => mockCount(k) !== null) || mockBranch()) {
+      return fail('VALIDATION', '미리보기 주소(?mock=…)에서는 내보낼 수 없습니다. 주소에서 mock 값을 빼고(?mock=admin 은 괜찮음) 다시 시도해 주세요.');
+    }
+    try {
+      const files = [];
+      const photos = [];
+      const seen = new Map(); // idb 키 → 파일 경로
+      for (const board of Object.keys(EXPORT_FILES)) {
+        const saved = LS.get(boardKey(board));
+        const rows = Array.isArray(saved) ? saved : (await boardLoad(board)).map((r) => ({ ...r }));
+        const out = [];
+        for (const row of rows) {
+          const mapIdb = async (s) => {
+            const key = s.slice(4);
+            if (seen.has(key)) return seen.get(key);
+            const blob = await Photos.get(key).catch(() => null);
+            if (!blob) return '';
+            const name = `admin/${key}.${EXT[blob.type] || 'jpg'}`;
+            seen.set(key, name);
+            files.push({ path: `assets/images/${name}`, data: blob });
+            photos.push({ path: `assets/images/${name}`, board: ADMIN_BOARDS[board].label, title: row.title || row.question || row.name || '' });
+            return name;
+          };
+          const r = await mapImages(board, row, async (src) => {
+            const s = String(src || '');
+            if (s.startsWith('blob:')) { const k = Photos.keyOf(s); return k ? mapIdb(`idb:${k}`) : src; }
+            return s.startsWith('idb:') ? mapIdb(s) : src;
+          });
+          if (board === 'news' && r.body != null) { files.push({ path: `assets/data/news/${r.id}.html`, data: String(r.body) }); delete r.body; }
+          delete r._dummy;
+          out.push(r);
+        }
+        let original = [];
+        try { original = (await fetchJson(EXPORT_FILES[board])) || []; } catch (e) { /* 원본 없음 */ }
+        const all = [...out, ...original.filter((r) => r._dummy)];
+        files.push({ path: `assets/data/${EXPORT_FILES[board]}.json`, data: `${JSON.stringify(all, null, 2)}\n` });
+      }
+      return ok({ files, photos, status: adminDemoStatus() });
+    } catch (e) { return boardFail(e); }
+  }
+  /** 시연 데이터 초기화 — 이 브라우저의 관리자 수정본(localStorage)·사진(IndexedDB)·상담문의 시연 기록을 지우고 원본 파일 상태로. 반환 ok → { cleared } */
+  async function adminResetDemo() {
+    const keys = [...LS.keys('witee-admin-'), INQ_KEY];
+    keys.forEach((k) => LS.del(k));
+    Object.keys(boardMemory).forEach((k) => delete boardMemory[k]);
+    inqMemory = null;
+    try { await Photos.clear(); } catch (e) { /* 사진 저장소 없음 */ }
+    return ok({ cleared: keys.length });
+  }
+
+  /* ======================================================================
+     관리자 인증 — ⚠️ 시안: 화면 흐름만 있고 보안 기능이 아니다 (docs/API-SPEC.md '관리자 인증')
+     지금: 주소에 ?mock=admin 이 있으면 통과(로그인 화면에서는 아무 아이디·비밀번호나), 통과하면 이 탭의 sessionStorage 에 표시
+     TODO(서버): 서버 로그인 + 세션(httpOnly 쿠키 권장) + 모든 관리자 API 권한 검사. 아래 ?mock=admin 처리는 지울 것
+     ====================================================================== */
+  const ADMIN_SESSION_KEY = 'witee-admin-session';
+  const demoAdmin = () => { try { return new URLSearchParams(location.search).get('mock') === 'admin'; } catch (e) { return false; } };
+  const readAdminSession = () => { try { return JSON.parse(sessionStorage.getItem(ADMIN_SESSION_KEY) || 'null'); } catch (e) { return null; } };
+  function writeAdminSession(user) { try { sessionStorage.setItem(ADMIN_SESSION_KEY, JSON.stringify(user)); } catch (e) { /* 저장 못 함 */ } }
+
+  /**
+   * 관리자 로그인 — 입력 id: string, password: string
+   * 반환  ok → { user: { id, name, role: 'admin' } }
+   * 오류  VALIDATION(field 'id'|'password') · UNAUTHORIZED(아이디·비밀번호 틀림) · LOCKED(retryAfter — 서버) · NETWORK
+   */
+  async function login(id, password) {
+    const uid = String(id || '').trim();
+    if (!uid) return fail('VALIDATION', '아이디를 입력해 주세요.', { field: 'id' });
+    if (!String(password || '')) return fail('VALIDATION', '비밀번호를 입력해 주세요.', { field: 'password' });
+    if (!demoAdmin()) return fail('UNAUTHORIZED', '아이디 또는 비밀번호가 올바르지 않습니다.');
+    const user = { id: uid, name: '관리자', role: 'admin', demo: true };
+    writeAdminSession(user);
+    return ok({ user });
+  }
+
+  /** 관리자 로그아웃 — 반환 ok → null */
+  async function logout() {
+    try { sessionStorage.removeItem(ADMIN_SESSION_KEY); } catch (e) { /* 없음 */ }
+    return ok(null);
+  }
+
+  /** 관리자 세션 확인 — 관리자 화면을 열 때마다. 반환 ok → { user } / 오류 UNAUTHORIZED(로그인 화면으로) */
+  async function checkSession() {
+    if (demoAdmin() && !readAdminSession()) writeAdminSession({ id: 'demo', name: '관리자', role: 'admin', demo: true });
+    const user = readAdminSession();
+    return user ? ok({ user }) : fail('UNAUTHORIZED', '로그인이 필요합니다.');
+  }
+
   /* ---------- 회원 상태 ---------- */
   // 지금은 정적 화면만: 항상 비로그인. 서버 연결 시 카카오 로그인 등으로 교체 (API-SPEC '로그인·회원가입')
   // 주의: isLoggedIn·getCurrentUser·isAdmin 은 화면에서 동기로 부른다 → 페이지 시작 때 세션을 한 번 읽어 두고 그 값을 돌려줄 것
@@ -497,7 +937,8 @@
   }
 
   window.API = {
-    getNotices, getNotice, getNews, getNewsPost, mockQuery, getActivities, getCases, getCase, CASE_CATEGORIES, adminListCases, getFaqs, getFees,
+    getNotices, getNotice, getNews, getNewsPost, mockQuery, getActivities, getCases, getCase, CASE_CATEGORIES, CASE_GROUP, adminListCases, getFaqs, getFees,
+    getPopups, popupState, adminList, adminGet, adminSave, adminDelete, adminMove, adminSetVisible, adminExportData, adminResetDemo, adminDemoStatus, login, logout, checkSession,
     listInquiries, getInquiry, createInquiry, isDeliveryReady, adminListInquiries, adminGetInquiry, answerInquiry, updateInquiryStatus, deleteInquiry,
     isLoggedIn, getCurrentUser, isAdmin, signInWithKakao, signOut,
   };

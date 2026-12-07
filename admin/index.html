@@ -14,52 +14,36 @@
   <script src="../assets/js/site-data.js" defer></script>
   <script src="../assets/js/api.js" defer></script>
   <script src="../assets/js/common.js" defer></script>
+  <script src="../assets/js/admin-board.js" defer></script>
+  <script src="../assets/js/admin-export.js" defer></script>
   <script src="../assets/js/admin.js" defer></script>
 </head>
-<body class="admin">
-  <!-- 시안: 로그인 없이 열림. 실제 운영 시 관리자 인증 후에만 열리게 (docs/API-SPEC.md '관리자 인증') -->
-  <aside class="admin__side">
-    <a class="admin__logo" href="../index.html">화이트<em>e</em>치과 <small>ADMIN</small></a>
+<body class="admin is-checking">
+  <!-- ⚠️ 시안: 로그인은 화면 흐름만 있고 보안 기능이 아님 (admin.js → API.checkSession). 서버 연결 시 서버 인증 필수 — docs/API-SPEC.md '관리자 인증' -->
+  <a class="skip-link adm-skip" href="#main">본문 바로가기</a>
+  <aside class="adm-side">
+    <a class="adm-logo" href="#dashboard">화이트e치과 <small>ADMIN</small></a>
     <nav aria-label="관리자 메뉴">
-      <ul class="admin__menu">
-        <li><button type="button" class="is-active" data-tab="inquiries">상담문의</button></li>
-        <li><button type="button" data-tab="notice">공지사항</button></li>
-        <li><button type="button" data-tab="news">치과소식</button></li>
-        <li><button type="button" data-tab="cases">치료사례</button></li>
-        <li><button type="button" data-tab="activities">치과 활동</button></li>
-        <li><button type="button" data-tab="faq">FAQ</button></li>
+      <ul class="adm-menu">
+        <li><a href="#dashboard" data-menu="dashboard">대시보드</a></li>
+        <li><a href="#inquiries" data-menu="inquiries">상담문의</a></li>
+        <li><a href="#popups" data-menu="popups">팝업 관리</a></li>
+        <li><a href="#notice" data-menu="notice">공지사항</a></li>
+        <li><a href="#news" data-menu="news">치과소식</a></li>
+        <li><a href="#cases" data-menu="cases">치료사례</a></li>
+        <li><a href="#activities" data-menu="activities">치과활동</a></li>
+        <li><a href="#faq" data-menu="faq">FAQ</a></li>
       </ul>
     </nav>
-    <a class="admin__back" href="../index.html">← 홈페이지로</a>
+    <a class="adm-side__home" href="../index.html" target="_blank" rel="noopener">홈페이지 열기 ↗</a>
   </aside>
 
-  <main class="admin__main" id="main">
-    <p class="admin__banner" role="note"><strong>시안 — 실제 운영 시 관리자 인증 필요</strong> · 지금은 로그인 없이 열리고, 상담 데이터는 더미 + 이 브라우저 탭에서만 저장됩니다(탭을 닫으면 처음 상태로).</p>
-    <header class="admin__head">
-      <h1 class="admin__title" data-admin-title>상담문의</h1>
-      <button class="btn btn--dark" type="button" data-admin-new>+ 글쓰기</button>
+  <div class="adm-body">
+    <header class="adm-top">
+      <p class="adm-top__demo" role="note"><b>시안</b> — 수정 내용은 이 브라우저에서만 홈페이지에 반영됩니다. 다른 기기에도 보이게 하려면 <a href="#dashboard-data">'데이터 내보내기'</a> 후 반영 요청</p>
+      <div class="adm-top__user"><span data-admin-user>관리자</span><button class="btn btn--line adm-top__logout" type="button" data-logout>로그아웃</button></div>
     </header>
-    <div class="admin__filters">
-      <select class="form__select" data-admin-branch aria-label="지점 필터">
-        <option value="">전체 지점</option>
-        <option value="changwon">창원점</option>
-        <option value="masan">마산점</option>
-      </select>
-      <select class="form__select" data-admin-status aria-label="상태 필터">
-        <option value="">전체 상태</option>
-        <option value="received">접수</option>
-        <option value="answered">답변완료</option>
-      </select>
-      <input class="form__input" type="search" placeholder="이름·연락처 검색" aria-label="검색" data-admin-search>
-      <p class="admin__count" data-admin-count aria-live="polite"></p>
-    </div>
-    <div class="admin__table-wrap">
-      <table class="admin__table">
-        <thead data-admin-thead></thead>
-        <tbody data-admin-tbody></tbody>
-      </table>
-    </div>
-    <nav class="pager admin__pager" aria-label="페이지" data-admin-pager></nav>
-  </main>
+    <main class="adm-main" id="main" tabindex="-1" data-admin-view></main>
+  </div>
 </body>
 </html>
