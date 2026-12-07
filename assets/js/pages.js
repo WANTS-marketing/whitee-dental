@@ -23,7 +23,9 @@ document.addEventListener('DOMContentLoaded', () => {
   run?.();
   document.querySelectorAll('[data-inquiry-form]').forEach((f) => window.UI.inquiryForm(f)); // common.js
   initLoginReturn();
-  document.querySelectorAll('[data-kakao-login]').forEach((btn) => btn.addEventListener('click', () => window.API.signInWithKakao(loginReturnUrl())));
+  initMemberForms();
+  initMemberFind();
+  initSocial(); // 간편 가입·로그인 (카카오 · 네이버 · Google)
 });
 
 /* ---------- 이미지 칸 채우기 (진료과목 추가 블록 · 치과소개 공용) ----------
@@ -374,6 +376,165 @@ function initLoginReturn() {
   if (!box || !url) return;
   box.innerHTML = `로그인하면 보시던 치료사례로 돌아갑니다. <a class="member__return-demo" href="${url}${url.includes('?') ? '&' : '?'}login=1">시안 확인용: 로그인한 것처럼 보기 →</a>`;
   box.hidden = false;
+}
+
+/* ---------- 회원가입·로그인 폼 (member/join.html · login.html, 2026-12-07) ----------
+   API.signUp · API.signIn (⚠️ 시연용 브라우저 저장 — 관리자 '회원 관리'와 같은 데이터). 오류는 폼 위 한 줄 + 그 칸으로 포커스
+   성공하면 ?return= 글(치료사례 등) 또는 홈으로 */
+function initMemberForms() {
+  const bind = (form, submit) => {
+    const msg = form.querySelector('[data-member-msg]');
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const btn = form.querySelector('[type="submit"]');
+      msg.hidden = true;
+      btn.disabled = true;
+      const res = await submit(form);
+      btn.disabled = false;
+      if (res.ok) { location.href = loginReturnUrl() || `${document.documentElement.dataset.root || '.'}/index.html`; return; }
+      msg.textContent = res.error.message;
+      msg.hidden = false;
+      const field = { id: 'id', loginId: 'loginId', name: 'name', email: 'email', password: 'password', phone: 'phone', agree: 'agreeTerms' }[res.error.field];
+      (field && form.elements.namedItem(field) || msg).focus?.();
+      if (!field) msg.scrollIntoView({ block: 'center' });
+    });
+  };
+  const join = document.querySelector('[data-member-join]');
+  // 전체 동의 ↔ 개별 동의 (일부만 체크면 '전체 동의'는 중간 상태)
+  const all = join?.querySelector('[data-agree-all]');
+  if (all) {
+    const items = [...join.querySelectorAll('[data-agree]')];
+    const sync = () => { const n = items.filter((x) => x.checked).length; all.checked = n === items.length; all.indeterminate = n > 0 && n < items.length; };
+    all.addEventListener('change', () => { items.forEach((x) => { x.checked = all.checked; }); sync(); });
+    items.forEach((x) => x.addEventListener('change', sync));
+  }
+  if (join) bind(join, async (f) => {
+    const v = (k) => f.elements.namedItem(k);
+    const res = await window.API.signUp({
+      loginId: v('loginId').value, name: v('name').value, email: v('email').value, password: v('password').value, phone: v('phone').value,
+      agreeTerms: v('agreeTerms').checked, agreePrivacy: v('agreePrivacy').checked, marketingAgree: v('marketingAgree').checked,
+    });
+    if (res.ok) await window.UI.alert(`${res.data.member.name} 님, 가입되었습니다. (시안 — 이 브라우저에만 저장)`, { title: '회원가입' });
+    return res;
+  });
+  const login = document.querySelector('[data-member-login]');
+  if (login) bind(login, (f) => window.API.signIn(f.elements.namedItem('id').value, f.elements.namedItem('password').value));
+  // 간편가입 '추가 정보 입력' (initSocial 이 연결 뒤 이 폼을 연다)
+  const extra = document.querySelector('[data-social-extra]');
+  if (extra) bind(extra, async (f) => {
+    const v = (k) => f.elements.namedItem(k);
+    const res = await window.API.socialSignUp({
+      name: v('name').value, phone: v('phone').value,
+      agreeTerms: v('agreeTerms')?.checked, agreePrivacy: v('agreePrivacy')?.checked, marketingAgree: v('marketingAgree')?.checked,
+    });
+    if (res.ok) await window.UI.alert(`${res.data.member.name} 님, 가입되었습니다. (시안 — 이 브라우저에만 저장)`, { title: '회원가입' });
+    else if (res.error.code === 'EXPIRED') { await window.UI.alert(res.error.message); location.reload(); }
+    return res;
+  });
+}
+
+/* ---------- 간편 가입·로그인 (member/join.html · login.html — common.css .u402) ----------
+   누르면: 누른 버튼만 남아 가운데 동그라미로 모임(나머지 접힘) → 스피너(API.socialLogin) → 체크 '연결됐어요' → 다음 단계
+   가입 화면: 처음 연결 → '추가 정보 입력'(이름·휴대폰 + 위 가입 폼의 약관 동의 묶음을 옮겨 씀) / 이미 가입한 계정 → 로그인
+   로그인 화면: 가입한 계정 → 로그인 / 없으면 '가입되지 않은 계정입니다 — 회원가입으로' 안내 후 버튼 원래대로
+   ⚠️ 시연용 — 서버 연결 시 socialLogin 이 OAuth 화면으로 이동하고, 돌아온 뒤 이 흐름을 잇는다 */
+function initSocial() {
+  const box = document.querySelector('[data-social]');
+  if (!box) return;
+  const mode = box.dataset.social; // join | login
+  const msg = box.querySelector('[data-social-msg]');
+  const status = box.querySelector('[data-social-status]');
+  const items = [...box.querySelectorAll('.u402__item')];
+  const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  // 시간 순서 (원본): '연결 중…' 1500ms → '연결됐어요' (미가입이면 1200ms 뒤 복귀 → 800ms 뒤 상태 정리). 모션 줄이기 500 / 800 / 0
+  const T = calm ? { connect: 500, hold: 800, settle: 0 } : { connect: 1500, hold: 1200, settle: 800 };
+  const NEXT = calm ? 800 : 900; // 성공: '연결됐어요'를 보여 준 뒤 다음 화면으로
+  const root = document.documentElement.dataset.root || '..';
+  // 등장(u402-in)이 끝나면 애니메이션을 떼어 낸다 — 누른 뒤 이동과 겹치지 않게 (마지막 버튼 지연 + 0.7s)
+  const ready = () => box.classList.add('is-ready');
+  const readyTimer = setTimeout(ready, calm ? 0 : (items.length - 1) * 70 + 80 + 700);
+  const setD = (li, d) => li.style.setProperty('--u402-d', String(d));
+  // 누른 버튼: 묶음 세로 가운데로 = (묶음 높이 − 버튼 높이) / 2 − 그 버튼 위치. 나머지: (가운데 − 자기 위치) × 0.55. 지연용 거리 = 칸 수
+  const gather = (picked) => {
+    const list = box.querySelector('.u402__list').getBoundingClientRect();
+    const p = items.indexOf(picked);
+    items.forEach((li, i) => {
+      const r = li.getBoundingClientRect();
+      const top = r.top - list.top;
+      const center = (list.height - r.height) / 2;
+      const dy = li === picked ? center - top : (center - top) * 0.55;
+      li.style.setProperty('--u402-dy', `${dy.toFixed(1)}px`);
+      setD(li, Math.abs(i - p));
+      if (li !== picked) li.inert = true; // 사라진 버튼은 클릭·포커스 안 됨
+    });
+  };
+  // 미가입 안내 때만: 제자리 복귀(기본 전환 .6s spring, 지연 max(0, 거리 − 1) × 50ms) → 800ms 뒤 상태 정리
+  const restore = async () => {
+    items.forEach((li) => { setD(li, Math.max(0, Number(li.style.getPropertyValue('--u402-d') || 0) - 1)); li.inert = false; });
+    box.classList.remove('is-busy');
+    await wait(T.settle);
+    box.classList.remove('is-connecting', 'is-done');
+    items.forEach((li) => { li.classList.remove('is-picked'); setD(li, 0); });
+    status.textContent = '';
+  };
+  box.addEventListener('click', async (e) => {
+    const btn = e.target.closest('[data-provider]');
+    if (!btn || box.classList.contains('is-busy') || box.classList.contains('is-connecting')) return;
+    clearTimeout(readyTimer); ready();
+    const provider = btn.dataset.provider;
+    const li = btn.closest('.u402__item');
+    msg.hidden = true;
+    gather(li);
+    li.classList.add('is-picked');
+    box.classList.add('is-busy', 'is-connecting');
+    btn.setAttribute('aria-busy', 'true');
+    status.textContent = `${window.API.JOIN_PATHS[provider]} 계정 연결 중…`;
+    const [res] = await Promise.all([window.API.socialLogin(provider, { mode }), wait(T.connect)]);
+    btn.removeAttribute('aria-busy');
+    const linked = res.ok || res.error.code === 'NOT_REGISTERED' || res.error.code === 'SUSPENDED'; // 회사 쪽 연결은 된 경우
+    if (linked) { box.classList.add('is-done'); status.textContent = '연결됐어요'; }
+    if (res.ok && res.data.status === 'signedIn') {
+      await wait(NEXT);
+      if (mode === 'join') await window.UI.alert(`이미 가입된 계정이라 로그인했습니다. ${res.data.member.name} 님, 반갑습니다.`, { title: '간편가입' });
+      location.href = loginReturnUrl() || `${root}/index.html`;
+      return;
+    }
+    if (res.ok && res.data.status === 'needSignUp') { await wait(NEXT); openExtra(provider); return; }
+    if (linked) await wait(T.hold);
+    msg.innerHTML = res.error.code === 'NOT_REGISTERED'
+      ? `${window.UI.esc(res.error.message.replace(/\.$/, ''))} — <a href="${root}/member/join.html">회원가입으로</a>`
+      : window.UI.esc(res.error.message);
+    msg.hidden = false;
+    await restore();
+    btn.focus();
+  });
+
+  // 가입 화면: 추가 정보 입력으로 바꾸기 / 되돌리기
+  const extra = document.querySelector('[data-social-extra]');
+  if (!extra) return;
+  const agree = document.querySelector('[data-join-agree]');
+  const agreeHome = agree && { parent: agree.parentNode, next: agree.nextSibling };
+  const others = [box, document.querySelector('[data-social-divider]'), document.querySelector('[data-member-join]'), document.querySelector('[data-join-links]')].filter(Boolean);
+  function openExtra(provider) {
+    extra.querySelector('[data-social-name]').textContent = window.API.JOIN_PATHS[provider];
+    if (agree) extra.querySelector('[data-agree-slot]').append(agree);
+    others.forEach((el) => { el.hidden = true; });
+    extra.hidden = false;
+    box.classList.remove('is-busy', 'is-connecting', 'is-done');
+    items.forEach((li) => { li.classList.remove('is-picked'); li.inert = false; setD(li, 0); });
+    status.textContent = '';
+    fadeIn(extra);
+    extra.querySelector('.u402-extra__title').focus();
+    window.scrollTo({ top: Math.max(0, extra.getBoundingClientRect().top + window.scrollY - 120), behavior: calm ? 'auto' : 'smooth' });
+  }
+  extra.querySelector('[data-social-cancel]').addEventListener('click', () => {
+    try { sessionStorage.removeItem('witee-social-pending'); } catch (err) { /* 없음 */ }
+    if (agree && agreeHome) agreeHome.parent.insertBefore(agree, agreeHome.next);
+    extra.hidden = true;
+    others.forEach((el) => { el.hidden = false; });
+    box.querySelector('[data-provider]').focus();
+  });
 }
 
 /** 페이지 안에서 내용이 바뀔 때 서서히 나타나기 (common.css .is-fade-in — 서브페이지 열 때와 같은 효과) */
@@ -1052,14 +1213,9 @@ function renderIntroPage() {
     if ('IntersectionObserver' in window) new IntersectionObserver(([e]) => { onScreen = e.isIntersecting; onScreen ? run() : stop(); }).observe(track);
     run();
   }
-  // 7. 디지털 장비 (치아교정 3D 디지털 시스템과 같은 데이터)
-  //    사진은 세 장비 모두 치과소개 전용 파일(intro-digital-*, 2026-12-04 병원 제공 — 원본이 작아 800×600 흰 바탕 안에 맞춤). 치과소개에서만 바꿔 보이는 장비(2026-12-04 병원 요청): 3D 스캐너 → 구강카메라. 사진 칸도 따로(스캐너 사진이 구강카메라로 나오지 않게)
-  //    설명 글은 아직 교정 데이터 그대로 — 구강카메라 설명을 받으면 text 를 넣는다
-  const INTRO_DIGITAL_SWAP = {
-    '3D 모르페우스': { image: { file: 'intro-digital-morpheus', ratio: '4/3', size: '800×600' } }, // 2026-12-04 병원 제공 장비 사진(자료/모르페우스.jpg)
-    '3D CT': { image: { file: 'intro-digital-ct', ratio: '4/3', size: '800×600' } }, // 바텍 파노라마 CT (자료/바텍 파노라마 ct.PNG)
-    '3D 스캐너': { name: '구강카메라', image: { file: 'intro-digital-oral-camera', ratio: '4/3', size: '800×600' } }, // 자료/구강카메라.PNG
-  };
+  // 7. 디지털 장비 (치아교정 3D 디지털 시스템과 같은 데이터 · 같은 사진 intro-digital-*, 2026-12-04 병원 제공)
+  //    2026-12-07: 3D 스캐너 → 구강카메라 변경을 치아교정 데이터에도 반영해 두 페이지가 완전히 같아짐 — 치과소개에서만 바꿔 보이고 싶은 장비가 생기면 여기에 { 이름: { name, text, image } }
+  const INTRO_DIGITAL_SWAP = {};
   const dig = document.querySelector('[data-intro-digital]');
   if (dig) {
     fetch(`${root}/assets/data/treatments.json`, { cache: 'no-cache' }).then((r) => r.json()).then((d) => {
@@ -1072,4 +1228,45 @@ function renderIntroPage() {
     }).catch(() => {});
   }
   fillSlots(document);
+}
+
+/* ---------- 아이디·비밀번호 찾기 (member/find.html) ----------
+   탭 = 주소 해시(#id · #pw, 로그인 화면 링크에서 바로 열림). 입력 확인만 하고 "서버 연결 후 동작합니다" 안내 — 시연용
+   TODO(서버): POST /api/member/find-id · /api/member/reset-password (docs/API-SPEC.md 4-12) */
+function initMemberFind() {
+  const root = document.querySelector('[data-member-find]');
+  if (!root) return;
+  const tabs = [...root.querySelectorAll('[role="tab"]')];
+  const show = (key) => {
+    tabs.forEach((t) => {
+      const on = t.getAttribute('href') === `#${key}`;
+      t.setAttribute('aria-selected', String(on));
+      document.getElementById(t.getAttribute('aria-controls')).hidden = !on;
+    });
+  };
+  show(location.hash === '#pw' ? 'pw' : 'id');
+  tabs.forEach((t) => t.addEventListener('click', (e) => {
+    e.preventDefault();
+    const key = t.getAttribute('href').slice(1);
+    history.replaceState(null, '', `#${key}`);
+    show(key);
+  }));
+  window.addEventListener('hashchange', () => show(location.hash === '#pw' ? 'pw' : 'id'));
+  root.querySelectorAll('[data-find-form]').forEach((form) => {
+    const msg = form.querySelector('[data-find-msg]');
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const empty = [...form.querySelectorAll('[required]')].find((el) => !el.value.trim());
+      const badEmail = [...form.querySelectorAll('input[type="email"]')].find((el) => el.value.trim() && !el.checkValidity());
+      msg.hidden = false;
+      if (empty || badEmail) {
+        const label = form.querySelector(`label[for="${(empty || badEmail).id}"]`)?.textContent.trim();
+        const josa = (w) => { const c = (w || '').charCodeAt(w.length - 1) - 0xac00; return c >= 0 && c <= 11171 && c % 28 ? '을' : '를'; };
+        msg.textContent = empty ? `${label}${josa(label)} 입력해 주세요.` : '이메일 형식을 확인해 주세요.';
+        (empty || badEmail).focus();
+        return;
+      }
+      msg.textContent = '서버 연결 후 동작합니다. 지금은 시안 화면이라 아이디 안내·비밀번호 재설정 메일이 발송되지 않습니다.';
+    });
+  });
 }

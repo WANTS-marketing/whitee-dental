@@ -98,6 +98,7 @@
 .adm-tag--wait { background: rgba(var(--color-accent-rgb), 0.1); color: var(--color-accent); }
 .adm-tag--point { background: var(--color-point-soft); color: var(--color-point); }
 .adm-tag--need { border: 1px dashed #c4c9d2; background: #f6f7f9; color: #6b7280; }
+.adm-tag--warn { background: #fdecea; color: #b42318; }
 
 /* 순서 ↑↓ · 게시 스위치 · 수정/삭제 */
 .adm-order { display: inline-flex; align-items: center; justify-content: center; gap: 4px; vertical-align: middle; } /* 번호 + ↑↓ 한 줄 가운데 묶음 */
@@ -118,9 +119,10 @@
 .adm-mini { display: inline-flex; align-items: center; justify-content: center; height: 30px; min-width: 52px; padding: 0 10px; border: 1px solid var(--color-line); border-radius: var(--radius-btn); background: #fff; font-size: 13px; white-space: nowrap; }
 .adm-mini:hover { border-color: var(--color-accent); color: var(--color-accent); }
 .adm-mini--danger:hover { border-color: #c62828; color: #c62828; }
+.adm-mini.is-static, .adm-mini.is-static:hover { border-color: transparent; background: none; color: var(--color-text-sub); cursor: default; }
 
 /* ---------- 대시보드 ---------- */
-.adm-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-bottom: 40px; }
+.adm-cards { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin-bottom: 40px; }
 .adm-card { display: grid; gap: 6px; padding: 22px 24px; border: 1px solid var(--color-line); border-radius: 8px; background: #fff; transition: border-color 0.2s, box-shadow 0.2s; }
 .adm-card:hover { border-color: var(--color-accent); box-shadow: 0 4px 16px rgba(var(--color-accent-rgb), 0.08); }
 .adm-card__label { font-size: var(--fs-xs); color: var(--color-text-sub); }
@@ -163,11 +165,13 @@
 .adm-req-note { font-size: 13px; color: var(--color-text-sub); }
 .adm-form__bar { display: flex; flex-wrap: wrap; gap: 8px; padding-top: 18px; border-top: 1px solid var(--color-line); }
 .adm-form__bar .btn { height: 46px; min-width: 96px; }
-.adm-form__del { margin-left: auto; }
+.adm-form__del, .adm-form__acts { margin-left: auto; }
+.adm-form__del + .adm-form__acts { margin-left: 0; }
+.adm-form__acts { display: flex; flex-wrap: wrap; gap: 8px; }
 .adm-info { padding: 16px 18px; border-radius: 6px; background: #f7f8fa; }
 .adm-dl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 20px; margin-bottom: 14px; font-size: var(--fs-xs); }
 .adm-dl div { display: flex; gap: 10px; min-width: 0; }
-.adm-dl dt { flex: none; width: 4.5em; color: #8a8f98; }
+.adm-dl dt { flex: none; width: 6.5em; color: #8a8f98; white-space: nowrap; }
 .adm-dl dd { min-width: 0; overflow-wrap: anywhere; }
 .adm-dl a { color: var(--color-accent); }
 .adm-info .form__label { display: block; margin-bottom: 6px; font-size: var(--fs-xs); }
@@ -229,6 +233,7 @@
 
 /* ---------- 좁은 화면 ---------- */
 @media (max-width: 1100px) {
+  .adm-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .adm-form-wrap.has-preview { grid-template-columns: minmax(0, 1fr); }
   .adm-preview { position: static; max-width: 360px; }
 }
@@ -254,3 +259,9 @@
   .adm-img__ctrl { grid-column: 1 / -1; }
   .adm-img__fields label { grid-template-columns: minmax(0, 1fr); gap: 4px; }
 }
+/* 회원 가입 경로 표시 — 각 회사 색을 작은 점으로만 (표 안 글자는 기본색) */
+.adm-path { display: inline-flex; align-items: center; gap: 6px; font-weight: 500; }
+.adm-path::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+.adm-path--kakao::before { background: #fee500; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.15); }
+.adm-path--naver::before { background: #03c75a; }
+.adm-path--google::before { background: conic-gradient(#ea4335 0 25%, #fbbc05 0 50%, #34a853 0 75%, #4285f4 0); }

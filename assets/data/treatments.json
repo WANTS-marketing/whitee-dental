@@ -103,15 +103,13 @@
             "file": "treatment/implant/implant-photo-01",
             "name": "implant-photo-01",
             "ratio": "4/3",
-            "size": "1200×900",
-            "caption": "검사 결과를 함께 보며 치료 계획을 설명합니다"
+            "size": "1200×900"
           },
           {
             "file": "treatment/implant/implant-photo-02",
             "name": "implant-photo-02",
             "ratio": "4/3",
-            "size": "1200×900",
-            "caption": "진료실 모습"
+            "size": "1200×900"
           }
         ],
         "casesTitle": "이런 경우에도 상담해 보세요",
@@ -369,27 +367,25 @@
             "file": "treatment/orthodontics/ortho-photo-01",
             "name": "ortho-photo-01",
             "ratio": "4/3",
-            "size": "1200×900",
-            "caption": "사진과 검사 자료를 함께 보며 교정 계획을 설명합니다"
+            "size": "1200×900"
           },
           {
             "file": "treatment/orthodontics/ortho-photo-02",
             "name": "ortho-photo-02",
             "ratio": "4/3",
-            "size": "1200×900",
-            "caption": "진료실 모습"
+            "size": "1200×900"
           }
         ],
         "digital": {
           "label": "3D DIGITAL SYSTEM",
           "title": "3D 디지털 시스템",
-          "text": "3D 모르페우스, 3D CT, 3D 스캐너 등의 장비를 갖추고, 검사와 진단을 바탕으로 치아교정 계획을 수립합니다.",
+          "text": "3D 모르페우스, 3D CT, 구강카메라 등의 장비를 갖추고, 검사와 진단을 바탕으로 치아교정 계획을 수립합니다.",
           "items": [
             {
               "name": "3D 모르페우스",
               "image": {
-                "file": "treatment/orthodontics/ortho-3d-face",
-                "name": "ortho-3d-face",
+                "file": "intro-digital-morpheus",
+                "name": "intro-digital-morpheus",
                 "ratio": "4/3",
                 "size": "800×600"
               },
@@ -398,22 +394,22 @@
             {
               "name": "3D CT",
               "image": {
-                "file": "treatment/orthodontics/ortho-3d-ct",
-                "name": "ortho-3d-ct",
+                "file": "intro-digital-ct",
+                "name": "intro-digital-ct",
                 "ratio": "4/3",
                 "size": "800×600"
               },
               "text": "치아 뿌리와 턱뼈 상태를 3차원으로 확인합니다"
             },
             {
-              "name": "3D 스캐너",
+              "name": "구강카메라",
               "image": {
-                "file": "treatment/orthodontics/ortho-3d-scanner",
-                "name": "ortho-3d-scanner",
+                "file": "intro-digital-oral-camera",
+                "name": "intro-digital-oral-camera",
                 "ratio": "4/3",
                 "size": "800×600"
               },
-              "text": "치아 모양을 디지털 자료로 본떠 기록합니다"
+              "text": "입안을 카메라로 확대해 보여 드리며 치아 상태를 함께 확인합니다"
             }
           ]
         },
@@ -1016,18 +1012,16 @@
       "extras": {
         "photos": [
           {
-            "file": "treatment/common/common-photo-consult",
-            "name": "common-photo-consult",
+            "file": "treatment/general/general-photo-01",
+            "name": "general-photo-01",
             "ratio": "4/3",
-            "size": "1200×900",
-            "caption": "검사 결과를 함께 보며 치료 방법을 설명합니다"
+            "size": "1200×900"
           },
           {
-            "file": "treatment/common/common-photo-room",
-            "name": "common-photo-room",
+            "file": "treatment/general/general-photo-02",
+            "name": "general-photo-02",
             "ratio": "4/3",
-            "size": "1200×900",
-            "caption": "진료실 모습"
+            "size": "1200×900"
           }
         ],
         "digital": {
@@ -1339,18 +1333,16 @@
       "extras": {
         "photos": [
           {
-            "file": "treatment/common/common-photo-consult",
-            "name": "common-photo-consult",
+            "file": "treatment/scaling/scaling-photo-01",
+            "name": "scaling-photo-01",
             "ratio": "4/3",
-            "size": "1200×900",
-            "caption": "검사 결과를 함께 보며 치료 방법을 설명합니다"
+            "size": "1200×900"
           },
           {
-            "file": "treatment/common/common-photo-room",
-            "name": "common-photo-room",
+            "file": "treatment/scaling/scaling-photo-02",
+            "name": "scaling-photo-02",
             "ratio": "4/3",
-            "size": "1200×900",
-            "caption": "진료실 모습"
+            "size": "1200×900"
           }
         ],
         "devices": {
@@ -1506,18 +1498,16 @@
       "extras": {
         "photos": [
           {
-            "file": "treatment/common/common-photo-consult",
-            "name": "common-photo-consult",
+            "file": "treatment/wisdom-tooth/wisdom-photo-01",
+            "name": "wisdom-photo-01",
             "ratio": "4/3",
-            "size": "1200×900",
-            "caption": "검사 결과를 함께 보며 치료 방법을 설명합니다"
+            "size": "1200×900"
           },
           {
-            "file": "treatment/common/common-photo-room",
-            "name": "common-photo-room",
+            "file": "treatment/wisdom-tooth/wisdom-photo-02",
+            "name": "wisdom-photo-02",
             "ratio": "4/3",
-            "size": "1200×900",
-            "caption": "진료실 모습"
+            "size": "1200×900"
           }
         ],
         "digital": {

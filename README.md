@@ -19,7 +19,7 @@
 
 - 상담문의 목록(`faq/contact.html`)의 더미 상담 글 11건은 **비밀번호가 모두 `1234`** 입니다 (`assets/data/inquiries.json`)
 - 새로 쓴 글·관리자 답변은 그 브라우저 탭에만 저장되고, 탭을 닫으면 더미로 돌아갑니다
-- 관리자 화면 `admin/` 은 로그인 화면(`admin/login.html`)을 거칩니다. **시안이라 보안 기능이 아니며**, 주소에 `?mock=admin` 을 붙이면 통과합니다 — `admin/login.html?mock=admin`(아무 아이디·비밀번호) 또는 `admin/index.html?mock=admin`. 통과 후 `admin/index.html?mock=4` 처럼 예시 데이터 개수를 붙여 볼 수 있음. 관리자에서 바꾼 내용은 **이 브라우저에만** 저장되고(글 = localStorage, 사진 = IndexedDB) 같은 브라우저의 홈페이지에 바로 반영됩니다. 다른 기기에도 보이게 하려면 대시보드 '데이터 내보내기' zip 을 저장소에 반영 — `docs/HANDOVER.md` '서버 연결' · `docs/API-SPEC.md` 4-11 (실제 운영 시 서버 인증 필요 — 4-8)
+- 관리자 화면 `admin/` 은 로그인 화면(`admin/login.html`)을 거칩니다. **시안이라 보안 기능이 아니며**, 주소에 `?mock=admin` 을 붙이면 통과합니다 — `admin/login.html?mock=admin`(아무 아이디·비밀번호) 또는 `admin/index.html?mock=admin`. 통과 후 `admin/index.html?mock=4` 처럼 예시 데이터 개수를 붙여 볼 수 있음. 관리자에서 바꾼 내용은 **이 브라우저에만** 저장되고(글 = localStorage, 사진 = IndexedDB) 같은 브라우저의 홈페이지에 바로 반영됩니다. 다른 기기에도 보이게 하려면 대시보드 '데이터 내보내기' zip 을 저장소에 반영 — `docs/HANDOVER.md` '서버 연결' · `docs/API-SPEC.md` 4-11 (실제 운영 시 서버 인증 필요 — 4-8). 회원 관리·관리자 계정도 같은 시연 방식 — 홈페이지 `member/join.html` 에서 가입하면 관리자 '회원 관리'에 바로 보이고, 정지·탈퇴하면 홈페이지 로그인이 안 됩니다. 실제 개인정보를 넣지 마세요 (API-SPEC 4-12·4-13)
 
 ## 로컬에서 실행하기
 
@@ -97,7 +97,6 @@ assets/js/
   admin-board.js           관리자 공통 게시판 틀(목록·필터·10개씩 페이지·등록/수정 폼·삭제 확인·게시·순서)
   admin-export.js          관리자 대시보드 데이터 내보내기 zip 만들기 (시연용 — 서버 연결 때 삭제)
   admin.js                 관리자 메뉴별 항목 정의(fields)·대시보드·로그인 확인 — 새 항목은 MENUS 의 fields 에 한 줄 추가
-  onboarding.js            메인 PC 첫 방문 이용 안내(코치마크)
   config.js                자동 생성 (커밋 안 함)
 assets/data/*.json         공지·사례·FAQ·문의 더미 데이터 · news.json + news/ = 치과소식(기존 사이트 치과스토리 88개)
 assets/images/             이미지 (목록: assets/images/README.md) · temp/ = 임시 스톡 이미지(Pexels)
@@ -139,7 +138,6 @@ docs/                      배포·인수인계 문서
 | 커뮤니티 게시판 목록·상세 (분류 칩·정렬·보기 방식·검색·페이지 번호·이전/다음글) | `assets/js/board.js` 맨 위 `BOARDS` (게시판별 분류·기본 보기·검색 대상) · 스타일 `common.css` '게시판 목록' — 한 페이지 12개(카드 4개 16개) |
 | 게시판 조회수 | 지금 데이터에는 없음 — `api.js` 가 0 으로 채우고 모두 0 이면 화면에서 조회수 칸을 숨김. 서버 연결 때 `views` 값으로 (API-SPEC 4-7) |
 | 치과소식 글 | `scripts/import/build-story.js` 로 생성 (분류 규칙·본문 정리도 여기) — 새 글은 서버 연결 후 게시판에서 |
-| 메인 첫 방문 이용 안내(코치마크) 문구·단계 | `assets/js/onboarding.js` 의 `STEPS` (스타일: `main.css` 끝 '이용 안내') |
 | 의료진 사진 크기·위치 맞추기 (메인 의료진 · 의료진 소개 카드 공통 — 칸 아래 맞춤 + 같은 보정값) | `assets/js/site-data.js` 의 각 원장 `photoScale` · `photoOffsetY` · `photoOffsetX` (아래 '의료진 사진 보정') |
 
 ### 색 역할 규칙

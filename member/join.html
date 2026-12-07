@@ -45,33 +45,113 @@
     <section class="sub-content">
       <div class="container">
         <div class="member">
-          <p class="notice-box">회원 기능은 준비 중입니다. 현재는 화면만 제공됩니다. <!-- 2차: Supabase Auth 연동 --></p>
-          <button class="btn btn--kakao btn--block" type="button" data-kakao-login>
-            <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="#191919" d="M12 3C6.5 3 2 6.6 2 11c0 2.8 1.9 5.3 4.7 6.7l-1 3.7c-.1.3.3.6.6.4l4.4-2.9c.4 0 .9.1 1.3.1 5.5 0 10-3.6 10-8S17.5 3 12 3z"/></svg>
-            카카오로 간편 가입</button>
-          <div class="member__divider">또는 이메일로 가입</div>
-          <form class="form" onsubmit="event.preventDefault(); alert('회원가입 기능은 준비 중입니다.');">
+          <!-- ⚠️ 시연용: 가입 정보는 이 브라우저에만 저장(api.js signUp — 관리자 '회원 관리'에 표시). 서버 연결 시 실제 가입 (docs/API-SPEC.md 4-12) -->
+          <p class="notice-box">시안 화면입니다. 가입 정보는 이 브라우저에만 저장되며 실제 회원가입이 아닙니다. 실제 개인정보를 넣지 마세요.</p>
+          <!-- 간편 가입·로그인 (2026-12-07) — 카카오 · 네이버 · Google. 버튼 색·심볼·문구는 각 회사 가이드 기준(문구 근거는 docs/HANDOVER.md '소셜 로그인')
+               누르면: 누른 버튼이 모양 그대로 묶음 가운데로 · 나머지는 그쪽으로 55% 이동하며 사라짐 → 버튼 안 스피너 '연결 중…' → 체크 '연결됐어요' → 추가 정보 입력 (pages.js initSocial · api.js socialLogin)
+               ⚠️ 시연용: 실제 연결 없음. 서버 연결 시 OAuth 로 교체 (docs/API-SPEC.md 4-14) -->
+          <div class="u402" data-social="join">
+            <p class="member__msg" role="alert" data-social-msg hidden></p>
+            <ul class="u402__list">
+              <li class="u402__item" style="--i:0"><div class="u402__clip"><button class="u402__btn u402__btn--kakao" type="button" data-provider="kakao"><span class="u402__ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#000" d="M12 3C6.5 3 2 6.6 2 11c0 2.8 1.9 5.3 4.7 6.7l-1 3.7c-.1.3.3.6.6.4l4.4-2.9c.4 0 .9.1 1.3.1 5.5 0 10-3.6 10-8S17.5 3 12 3z"/></svg></span><span class="u402__label">카카오 로그인</span><span class="u402__state" aria-hidden="true"><span class="u402__mark"><span class="u402__spin"></span><svg class="u402__check" viewBox="0 0 16 16"><path d="M3.5 8.5l3 3 6-6.5"/></svg></span><span class="u402__msgs"><span class="u402__msg u402__msg--wait">연결 중…</span><span class="u402__msg u402__msg--ok">연결됐어요</span></span></span></button></div></li>
+              <li class="u402__item" style="--i:1"><div class="u402__clip"><button class="u402__btn u402__btn--naver" type="button" data-provider="naver"><span class="u402__ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#fff" d="M15.6 12.8 8.1 2H2v20h6.4V11.2L15.9 22H22V2h-6.4z"/></svg></span><span class="u402__label">네이버 로그인</span><span class="u402__state" aria-hidden="true"><span class="u402__mark"><span class="u402__spin"></span><svg class="u402__check" viewBox="0 0 16 16"><path d="M3.5 8.5l3 3 6-6.5"/></svg></span><span class="u402__msgs"><span class="u402__msg u402__msg--wait">연결 중…</span><span class="u402__msg u402__msg--ok">연결됐어요</span></span></span></button></div></li>
+              <li class="u402__item" style="--i:2"><div class="u402__clip"><button class="u402__btn u402__btn--google" type="button" data-provider="google"><span class="u402__ico"><svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg></span><span class="u402__label">Google 계정으로 가입</span><span class="u402__state" aria-hidden="true"><span class="u402__mark"><span class="u402__spin"></span><svg class="u402__check" viewBox="0 0 16 16"><path d="M3.5 8.5l3 3 6-6.5"/></svg></span><span class="u402__msgs"><span class="u402__msg u402__msg--wait">연결 중…</span><span class="u402__msg u402__msg--ok">연결됐어요</span></span></span></button></div></li>
+            </ul>
+            <p class="sr-only" role="status" data-social-status></p>
+            <p class="u402__note">시안 — 실제 카카오·네이버·Google 연결은 서버 연결 후 동작합니다</p>
+          </div>
+          <div class="member__divider" data-social-divider>또는</div>
+          <form class="form" data-member-join novalidate>
+            <p class="member__msg" role="alert" data-member-msg hidden></p>
+            <div class="form__row">
+              <label class="form__label" for="join-id">아이디<span class="req">*</span></label>
+              <input class="form__input" id="join-id" name="loginId" type="text" autocomplete="username" maxlength="20" placeholder="영문 소문자·숫자 4~20자" required>
+            </div>
             <div class="form__row">
               <label class="form__label" for="join-name">이름<span class="req">*</span></label>
-              <input class="form__input" id="join-name" type="text" autocomplete="name" required>
+              <input class="form__input" id="join-name" name="name" type="text" autocomplete="name" required>
             </div>
             <div class="form__row">
               <label class="form__label" for="join-email">이메일<span class="req">*</span></label>
-              <input class="form__input" id="join-email" type="email" autocomplete="email" required>
+              <input class="form__input" id="join-email" name="email" type="email" autocomplete="email" required>
             </div>
             <div class="form__row">
               <label class="form__label" for="join-pw">비밀번호<span class="req">*</span></label>
-              <input class="form__input" id="join-pw" type="password" autocomplete="new-password" minlength="8" required>
+              <input class="form__input" id="join-pw" name="password" type="password" autocomplete="new-password" minlength="8" required>
             </div>
             <div class="form__row">
-              <label class="form__label" for="join-phone">연락처</label>
-              <input class="form__input" id="join-phone" type="tel" autocomplete="tel" placeholder="010-0000-0000">
+              <label class="form__label" for="join-phone">휴대폰 <span class="form__opt">(선택)</span></label>
+              <input class="form__input" id="join-phone" name="phone" type="tel" autocomplete="tel" placeholder="010-0000-0000">
             </div>
-            <label class="form__agree"><input type="checkbox" required> [필수] 이용약관에 동의합니다. <!-- TODO: 이용약관 페이지 --></label>
-            <label class="form__agree"><input type="checkbox" required> [필수] 개인정보 수집·이용에 동의합니다. <a href="../privacy.html">개인정보처리방침</a></label>
+            <!-- 약관 동의 (2026-12-07) — 전체 동의 · [필수] 이용약관 · [필수] 개인정보 수집·이용 · [선택] 마케팅 수신. 펼침 안 문구는 자리표시
+                 ⚠️ 약관·동의 문구는 병원(법무) 확정 필요 — docs/HOSPITAL-CHECK.md #33. 동의 일시는 회원 데이터 agreements 에 저장(api.js signUp) -->
+            <fieldset class="join-agree" data-join-agree>
+              <legend class="sr-only">약관 동의</legend>
+              <label class="join-agree__all"><input type="checkbox" data-agree-all> <span>전체 동의 <small>(선택 항목 포함)</small></span></label>
+              <div class="join-agree__item">
+                <label class="form__agree"><input type="checkbox" name="agreeTerms" data-agree required> [필수] 이용약관 동의</label>
+                <details class="join-agree__more">
+                  <summary>전문 보기</summary>
+                  <div class="join-agree__doc" tabindex="0" aria-label="이용약관 전문">
+                    <p class="join-agree__ph">자리표시 — 병원(법무) 확정 전 문구입니다.</p>
+                    <p><b>제1조 (목적)</b> 이 약관은 화이트e치과의원(이하 '병원')이 운영하는 홈페이지의 회원 서비스 이용 조건과 절차, 병원과 회원의 권리·의무를 정합니다.</p>
+                    <p><b>제2조 (회원 서비스)</b> 회원은 치료사례 열람, 상담 내역 확인 등 홈페이지가 제공하는 서비스를 이용할 수 있습니다.</p>
+                    <p><b>제3조 (회원 탈퇴)</b> 회원은 언제든지 탈퇴를 요청할 수 있으며, 병원은 관계 법령과 개인정보처리방침에 따라 회원 정보를 처리합니다.</p>
+                    <p><b>제4조 (게시물·사진)</b> 홈페이지의 치료사례 사진은 환자 동의를 받아 게시한 것으로, 무단 복제·배포를 금지합니다.</p>
+                  </div>
+                </details>
+              </div>
+              <div class="join-agree__item">
+                <label class="form__agree"><input type="checkbox" name="agreePrivacy" data-agree required> [필수] 개인정보 수집·이용 동의</label>
+                <details class="join-agree__more">
+                  <summary>내용 보기</summary>
+                  <div class="join-agree__doc" tabindex="0" aria-label="개인정보 수집·이용 동의 내용">
+                    <p class="join-agree__ph">자리표시 — 병원(법무) 확정 전 문구입니다.</p>
+                    <table class="join-agree__table">
+                      <caption class="sr-only">회원가입 개인정보 수집·이용 내용</caption>
+                      <tbody>
+                        <tr><th scope="row">수집 항목</th><td>아이디, 이름, 휴대폰(선택), 이메일, 비밀번호</td></tr>
+                        <tr><th scope="row">수집 목적</th><td>회원 식별, 치료사례 열람, 상담 안내</td></tr>
+                        <tr><th scope="row">보유 기간</th><td>회원 탈퇴 시까지 (단, 관계 법령에 따라 보관이 필요한 경우 그 기간까지)</td></tr>
+                      </tbody>
+                    </table>
+                    <p>동의를 거부할 수 있으며, 거부하시면 회원가입을 할 수 없습니다. 자세한 내용은 <a href="../privacy.html#member-info">개인정보처리방침</a>을 확인해 주세요.</p>
+                  </div>
+                </details>
+              </div>
+              <div class="join-agree__item">
+                <label class="form__agree"><input type="checkbox" name="marketingAgree" data-agree> [선택] 마케팅 수신 동의</label>
+                <details class="join-agree__more">
+                  <summary>내용 보기</summary>
+                  <div class="join-agree__doc" tabindex="0" aria-label="마케팅 수신 동의 내용">
+                    <p class="join-agree__ph">자리표시 — 병원(법무) 확정 전 문구입니다.</p>
+                    <p>진료 안내·이벤트 소식을 문자·이메일로 받습니다. 동의하지 않아도 가입할 수 있으며, 언제든 철회할 수 있습니다.</p>
+                  </div>
+                </details>
+              </div>
+            </fieldset>
             <button class="btn btn--point btn--lg btn--block" type="submit">가입하기</button>
           </form>
-          <div class="member__links">이미 회원이신가요? <a href="./login.html"><strong>로그인</strong></a></div>
+          <!-- 간편가입 '추가 정보 입력' — 소셜 연결 뒤 이 화면으로 바뀐다(위 가입 폼·버튼은 숨김). 약관 동의 묶음은 위 가입 폼의 것을 그대로 옮겨 쓴다(pages.js initSocial) -->
+          <form class="form u402-extra" data-social-extra novalidate hidden>
+            <div class="u402-extra__head">
+              <h2 class="u402-extra__title" tabindex="-1">추가 정보 입력</h2>
+              <p class="u402-extra__desc"><b data-social-name>카카오</b> 계정이 연결됐어요. 가입을 마치려면 아래 정보를 입력해 주세요.</p>
+            </div>
+            <p class="member__msg" role="alert" data-member-msg hidden></p>
+            <div class="form__row">
+              <label class="form__label" for="extra-name">이름<span class="req">*</span></label>
+              <input class="form__input" id="extra-name" name="name" type="text" autocomplete="name" required>
+            </div>
+            <div class="form__row">
+              <label class="form__label" for="extra-phone">휴대폰<span class="req">*</span></label>
+              <input class="form__input" id="extra-phone" name="phone" type="tel" autocomplete="tel" placeholder="010-0000-0000" required>
+            </div>
+            <div data-agree-slot></div>
+            <button class="btn btn--point btn--lg btn--block" type="submit">가입 완료</button>
+            <button class="u402-extra__back" type="button" data-social-cancel>다른 방법으로 가입하기</button>
+          </form>
+          <div class="member__links" data-join-links>이미 회원이신가요? <a href="./login.html"><strong>로그인</strong></a></div>
         </div>
       </div>
     </section>

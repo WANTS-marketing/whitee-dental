@@ -645,6 +645,9 @@
     cases: { load: async () => (await adminListCases()).map(({ views, ...r }) => r), sort: byDateDesc, label: '치료사례' },
     activities: { load: activityRows, sort: byOrder, ordered: true, label: '치과 활동' },
     faq: { load: async () => (await fetchJson('faq')) || [], sort: byOrder, ordered: true, label: 'FAQ' },
+    // 회원·관리자 계정 — ⚠️ 시연용(브라우저 저장). 개인정보라 '데이터 내보내기'에서 빠진다 (EXPORT_FILES 에 없음)
+    members: { load: memberRows, sort: (a, b) => new Date(b.joinedAt) - new Date(a.joinedAt), label: '회원' },
+    accounts: { load: accountRows, sort: (a, b) => new Date(a.createdAt) - new Date(b.createdAt), label: '관리자 계정' },
   };
   const boardMemory = {};
   // 시안 미리보기 값(?mock 등)이 다르면 다른 저장 칸 — ?mock=3 으로 보다가 ?mock=9 로 바꿔도 섞이지 않게
@@ -670,6 +673,31 @@
     if (!LS.set(boardKey(board), stored)) throw Object.assign(new Error(STORE_FULL), { code: 'STORAGE_FULL' });
     await photoGc();
   }
+  /** 관리자 화면에 줄 때 빼는 값 — 회원 비밀번호(해시)는 관리자에게도 주지 않는다 */
+  const boardPublic = (r) => { const { pwHash, ...rest } = r; return { ...rest }; };
+  /** 게시판별 저장 규칙 — 어기면 fail 결과, 괜찮으면 null. TODO(서버): 같은 규칙을 서버에서 다시 검사 */
+  function boardGuard(board, rows, data, id) {
+    const old = id != null && id !== '' ? rows.find((x) => x.id === String(id)) : null;
+    if (board === 'members') {
+      if (!old) return fail('VALIDATION', '회원은 홈페이지 회원가입으로만 등록됩니다.');
+      const keys = Object.keys(data).filter((k) => data[k] !== undefined);
+      if (keys.some((k) => !['status', 'withdrawnAt'].includes(k))) return fail('VALIDATION', '관리자는 회원 상태만 바꿀 수 있습니다.');
+      if ('status' in data && !MEMBER_STATUS.includes(data.status)) return fail('VALIDATION', '회원 상태 값이 올바르지 않습니다.', { field: 'status' });
+      if (old.status === '탈퇴' && data.status && data.status !== '탈퇴') return fail('VALIDATION', '탈퇴한 회원은 되돌릴 수 없습니다.');
+    }
+    if (board === 'accounts') {
+      const loginId = String(data.loginId ?? old?.loginId ?? '').trim();
+      if (!old && !/^[a-z0-9_]{4,20}$/.test(loginId)) return fail('VALIDATION', '아이디는 영문 소문자·숫자·밑줄 4~20자로 입력해 주세요.', { field: 'loginId' });
+      if (!old && rows.some((x) => x.loginId === loginId)) return fail('VALIDATION', '이미 있는 아이디입니다.', { field: 'loginId' });
+      if (old && data.loginId && data.loginId !== old.loginId) return fail('VALIDATION', '아이디는 바꿀 수 없습니다.', { field: 'loginId' });
+      if (data.role && !ACCOUNT_ROLES.includes(data.role)) return fail('VALIDATION', '권한 값이 올바르지 않습니다.', { field: 'role' });
+      if (old && isSelfAccount(old)) {
+        if (data.active === false) return fail('VALIDATION', '지금 로그인한 자기 계정은 사용 중지할 수 없습니다.', { field: 'active' });
+        if (data.role && data.role !== '최고관리자') return fail('VALIDATION', '지금 로그인한 자기 계정의 최고관리자 권한은 뺄 수 없습니다.', { field: 'role' });
+      }
+    }
+    return null;
+  }
   /** 저장 — 실패하면 화면 메모리를 바꾸기 전(undo)으로 되돌리고 오류를 다시 던진다 */
   async function boardCommit(board, undo) {
     try { await boardStore(board); } catch (e) { boardMemory[board] = JSON.parse(undo); throw e; }
@@ -691,6 +719,8 @@
     if (board === 'notice' || board === 'news') r.pinned = !!r.pinned;
     if (board === 'notice' && r.body) r.summary = String(r.body).replace(/\s+/g, ' ').trim().slice(0, 100); // 카드 보기 요약 = 본문 앞부분
     if (board === 'activities' || board === 'faq') r.featured = !!r.featured;
+    if (board === 'members') { delete r.visible; if (r.status === '탈퇴' && !r.withdrawnAt) r.withdrawnAt = new Date().toISOString(); return r; }
+    if (board === 'accounts') { delete r.visible; r.active = r.active !== false; r.loginId = String(r.loginId || '').trim(); return r; }
     r.visible = r.visible !== false;
     return r;
   }
@@ -702,7 +732,7 @@
   async function adminList(board) {
     try {
       const rows = (await boardLoad(board)).slice().sort(ADMIN_BOARDS[board].sort);
-      return ok({ items: rows.map((r) => ({ ...r })), ordered: !!ADMIN_BOARDS[board].ordered });
+      return ok({ items: rows.map((r) => boardPublic(r)), ordered: !!ADMIN_BOARDS[board].ordered });
     } catch (e) { return boardFail(e); }
   }
 
@@ -711,7 +741,7 @@
     try {
       const r = (await boardLoad(board)).find((x) => x.id === String(id));
       if (!r) return fail('NOT_FOUND', '삭제되었거나 없는 글입니다.');
-      const row = { ...r };
+      const row = boardPublic(r);
       if (board === 'news' && row.body == null) {
         const res = await fetch(`${root()}/assets/data/news/${encodeURIComponent(row.id)}.html`, { cache: 'no-cache' }).catch(() => null);
         row.body = res && res.ok ? await res.text() : '';
@@ -728,6 +758,8 @@
   async function adminSave(board, data, id) {
     try {
       const rows = await boardLoad(board);
+      const guard = boardGuard(board, rows, data, id);
+      if (guard) return guard;
       const undo = JSON.stringify(rows);
       const now = new Date().toISOString();
       let row;
@@ -755,6 +787,8 @@
       const undo = JSON.stringify(rows);
       const i = rows.findIndex((x) => x.id === String(id));
       if (i < 0) return fail('NOT_FOUND', '삭제되었거나 없는 글입니다.');
+      if (board === 'members') return fail('VALIDATION', '회원은 삭제하지 않고 탈퇴 처리합니다.');
+      if (board === 'accounts' && isSelfAccount(rows[i])) return fail('VALIDATION', '지금 로그인한 자기 계정은 삭제할 수 없습니다.');
       rows.splice(i, 1);
       if (ADMIN_BOARDS[board].ordered) rows.sort(byOrder).forEach((r, k) => { r.order = k + 1; });
       await boardCommit(board, undo);
@@ -791,14 +825,150 @@
   }
 
   /* ======================================================================
+     회원 · 관리자 계정 (2026-12-07) — ⚠️ 시연용: 브라우저 저장(localStorage)일 뿐 실제 개인정보 저장이 아니다 (API-SPEC 4-12·4-13)
+     - 회원 데이터 = assets/data/members.json(빈 배열) 또는 ?mock=N 더미 + 이 브라우저의 가입·상태 변경 (게시판 저장소 'members' 를 같이 씀)
+       → 홈페이지에서 가입하면 같은 브라우저의 관리자 '회원 관리'에 바로 보이고, 정지·탈퇴 회원은 홈페이지 로그인이 안 된다
+     - 비밀번호는 시연에서도 원문을 저장하지 않는다(SHA-256 해시) — 그래도 브라우저 저장이라 보안 기능이 아님. 서버는 bcrypt·argon2 등으로
+     - 관리자 화면 표시용 가림: maskPhone · maskEmail (목록에서만 — 상세에서 해제)
+     TODO(서버): signUp·signIn·signOut·isLoggedIn·getCurrentUser 와 admin* 함수 안쪽을 서버 호출로. 아래 저장 방식은 통째로 지운다
+     ====================================================================== */
+  const MEMBER_STATUS = ['정상', '정지', '탈퇴'];
+  const ACCOUNT_ROLES = ['최고관리자', '일반'];
+  const MEMBER_SESSION_KEY = 'witee-member-session'; // sessionStorage — { id } (탭마다)
+  async function memberRows() {
+    const n = mockCount('mock');
+    return n === null ? ((await fetchJson('members').catch(() => [])) || []) : mockMembers(n);
+  }
+  /** 더미 회원 n명 — 이름·연락처·이메일 모두 가짜(010-0000-xxxx · example.com). 로그인은 안 됨(비밀번호 없음) */
+  function mockMembers(n) {
+    const names = ['김민준', '이서연', '박도윤', '최지우', '정하준', '강서윤', '조은우', '윤지민', '장예준', '임수아', '한지호', '오하은'];
+    const day = 86400000;
+    return Array.from({ length: n }, (_, i) => {
+      const joined = new Date(Date.now() - (i * 3 + 1) * day - i * 3600000);
+      return {
+        id: `m${i + 1}`, loginId: `witee${String(i + 1).padStart(2, '0')}`, name: names[i % names.length],
+        phone: `010-0000-${String(1001 + i * 111).slice(-4)}`, email: `member${i + 1}@example.com`,
+        joinedAt: joined.toISOString(), lastLoginAt: i % 4 === 3 ? null : new Date(joined.getTime() + day).toISOString(),
+        marketingAgree: i % 3 === 0, status: i % 7 === 5 ? '정지' : i % 9 === 8 ? '탈퇴' : '정상', _dummy: true,
+        joinPath: ['id', 'kakao', 'id', 'naver', 'google'][i % 5],
+        agreements: { termsAt: joined.toISOString(), privacyAt: joined.toISOString(), marketingAt: i % 3 === 0 ? joined.toISOString() : null },
+      };
+    });
+  }
+  async function accountRows() {
+    const me = readAdminSession();
+    const now = new Date().toISOString();
+    return [{ id: 'acc-1', loginId: me?.id || 'admin', name: me?.name || '관리자', role: '최고관리자', createdAt: now, lastLoginAt: now, active: true }];
+  }
+  const isSelfAccount = (r) => !!r && r.loginId === readAdminSession()?.id;
+  /** 관리자 로그인 때 그 계정 확인 — 없으면 최고관리자로 추가(시안), 사용 중지 계정이면 오류. 있으면 최근 로그인 갱신 */
+  async function touchAccount(loginId) {
+    const rows = await boardLoad('accounts');
+    const undo = JSON.stringify(rows);
+    const now = new Date().toISOString();
+    let acc = rows.find((x) => x.loginId === loginId);
+    if (acc && acc.active === false) return fail('FORBIDDEN', '사용 중지된 관리자 계정입니다. 최고관리자에게 문의해 주세요.');
+    if (!acc) { acc = { id: `accounts-${Date.now()}`, loginId, name: '관리자', role: '최고관리자', createdAt: now, active: true }; rows.push(acc); }
+    acc.lastLoginAt = now;
+    try { await boardCommit('accounts', undo); } catch (e) { /* 기록 못 해도 로그인은 */ }
+    return ok(boardPublic(acc));
+  }
+
+  /** 이메일 가림 ab***@domain (휴대폰 가림은 위 상담문의의 maskPhone 을 같이 씀) */
+  const maskEmail = (e) => { const [u, dom] = String(e || '').split('@'); return dom ? `${u.slice(0, 2)}***@${dom}` : (e ? '***' : ''); };
+
+  /** 비밀번호 해시 (시연용 — 서버는 솔트 포함 느린 해시로) */
+  async function pwHashOf(loginId, pw) {
+    const text = `witee:${loginId}:${pw}`;
+    try {
+      const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
+      return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('');
+    } catch (e) { // http 주소 등 crypto.subtle 이 없을 때 — 시연용 간이 해시
+      let h = 5381; for (let i = 0; i < text.length; i++) h = ((h << 5) + h + text.charCodeAt(i)) >>> 0;
+      return `x${h.toString(16)}`;
+    }
+  }
+  const readMemberSession = () => { try { return JSON.parse(sessionStorage.getItem(MEMBER_SESSION_KEY) || 'null'); } catch (e) { return null; } };
+  /** 지금 로그인한 회원 (동기 — 저장소를 바로 읽음). 정지·탈퇴면 null */
+  function currentMember() {
+    const s = readMemberSession();
+    if (!s) return null;
+    const saved = LS.get(boardKey('members'));
+    const m = Array.isArray(saved) ? saved.find((x) => x.id === s.id) : null;
+    return m && m.status === '정상' ? m : null;
+  }
+
+  /**
+   * 회원가입 (홈페이지 member/join.html)
+   * 입력  { loginId, name, email, password, phone?, marketingAgree, agreeTerms, agreePrivacy }
+   * 반환  ok → { member: { id, loginId, name } } (가입하면 바로 로그인 상태)
+   * 오류  VALIDATION(field) — 아이디 형식·중복, 이메일 형식·중복, 비밀번호 8자 이상, 필수 동의
+   */
+  async function signUp(input = {}) {
+    const loginId = String(input.loginId || '').trim().toLowerCase();
+    const name = String(input.name || '').trim();
+    const email = String(input.email || '').trim().toLowerCase();
+    const phone = String(input.phone || '').trim();
+    const pw = String(input.password || '');
+    if (!/^[a-z0-9_]{4,20}$/.test(loginId)) return fail('VALIDATION', '아이디는 영문 소문자·숫자·밑줄(_) 4~20자로 입력해 주세요.', { field: 'loginId' });
+    if (!name) return fail('VALIDATION', '이름을 입력해 주세요.', { field: 'name' });
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return fail('VALIDATION', '이메일 주소를 확인해 주세요.', { field: 'email' });
+    if (pw.length < 8) return fail('VALIDATION', '비밀번호는 8자 이상 입력해 주세요.', { field: 'password' });
+    if (phone && !/^01[016789]-?\d{3,4}-?\d{4}$/.test(phone)) return fail('VALIDATION', '연락처는 010-0000-0000 형식으로 입력해 주세요.', { field: 'phone' });
+    if (!input.agreeTerms || !input.agreePrivacy) return fail('VALIDATION', '필수 약관에 동의해 주세요.', { field: 'agree' });
+    try {
+      const rows = await boardLoad('members');
+      if (rows.some((x) => x.loginId === loginId)) return fail('VALIDATION', '이미 사용 중인 아이디입니다.', { field: 'loginId' });
+      if (rows.some((x) => x.email === email && x.status !== '탈퇴')) return fail('VALIDATION', '이미 가입된 이메일입니다. 로그인해 주세요.', { field: 'email' });
+      const undo = JSON.stringify(rows);
+      const now = new Date().toISOString();
+      const d = phone.replace(/\D/g, '');
+      const member = {
+        id: `member-${Date.now()}`, loginId, name, email, phone: d ? `${d.slice(0, 3)}-${d.slice(3, -4)}-${d.slice(-4)}` : '',
+        joinPath: 'id', joinedAt: now, lastLoginAt: now, marketingAgree: !!input.marketingAgree, status: '정상', pwHash: await pwHashOf(loginId, pw),
+        // 동의 항목·일시 (관리자 회원 상세에 표시). TODO(서버): 동의한 약관 버전도 함께 저장
+        agreements: { termsAt: now, privacyAt: now, marketingAt: input.marketingAgree ? now : null },
+      };
+      rows.push(member);
+      await boardCommit('members', undo);
+      try { sessionStorage.setItem(MEMBER_SESSION_KEY, JSON.stringify({ id: member.id })); } catch (e) { /* 로그인 유지 못 함 */ }
+      return ok({ member: { id: member.id, loginId, name } });
+    } catch (e) { return boardFail(e); }
+  }
+
+  /**
+   * 회원 로그인 (홈페이지 member/login.html) — 입력 아이디 또는 이메일 + 비밀번호
+   * 반환  ok → { member: { id, loginId, name } }
+   * 오류  VALIDATION · UNAUTHORIZED(틀림 — 아이디가 없는지 비밀번호가 틀렸는지 구분해 알려 주지 않음) · SUSPENDED(정지 회원)
+   * TODO(서버): 로그인 실패 횟수 제한(LOCKED) — 시연에서는 하지 않음
+   */
+  async function signIn(idOrEmail, password) {
+    const key = String(idOrEmail || '').trim().toLowerCase();
+    if (!key) return fail('VALIDATION', '아이디 또는 이메일을 입력해 주세요.', { field: 'id' });
+    if (!password) return fail('VALIDATION', '비밀번호를 입력해 주세요.', { field: 'password' });
+    try {
+      const rows = await boardLoad('members');
+      const m = rows.find((x) => x.status !== '탈퇴' && (x.loginId === key || x.email === key));
+      if (!m || !m.pwHash || m.pwHash !== await pwHashOf(m.loginId, password)) return fail('UNAUTHORIZED', '아이디(이메일) 또는 비밀번호가 올바르지 않습니다.');
+      if (m.status === '정지') return fail('SUSPENDED', '이용이 정지된 계정입니다. 병원에 문의해 주세요.');
+      const undo = JSON.stringify(rows);
+      m.lastLoginAt = new Date().toISOString();
+      try { await boardCommit('members', undo); } catch (e) { /* 기록 못 해도 로그인은 */ }
+      try { sessionStorage.setItem(MEMBER_SESSION_KEY, JSON.stringify({ id: m.id })); } catch (e) { /* 로그인 유지 못 함 */ }
+      return ok({ member: { id: m.id, loginId: m.loginId, name: m.name } });
+    } catch (e) { return boardFail(e); }
+  }
+
+  /* ======================================================================
      시연 데이터 내보내기 · 초기화 (관리자 대시보드) — ⚠️ 시연용. 서버 연결 때 지운다
      ====================================================================== */
   const EXPORT_FILES = { popups: 'popups', notice: 'notice', news: 'news', cases: 'cases', activities: 'activities', faq: 'faq' };
   const EXT = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'image/gif': 'gif', 'image/avif': 'avif', 'image/svg+xml': 'svg' };
   /** 이 브라우저에 관리자 수정본이 있는 게시판 + 상담문의 수정 여부 */
   function adminDemoStatus() {
-    const boards = Object.keys(ADMIN_BOARDS).filter((b) => Array.isArray(LS.get(boardKey(b))));
-    return { boards, labels: boards.map((b) => ADMIN_BOARDS[b].label), inquiries: Array.isArray(LS.get(INQ_KEY)) };
+    // 관리자 계정은 로그인할 때마다 자동 기록되므로 빼고, 회원은 '내보내기 제외'로 표시 (개인정보)
+    const boards = Object.keys(ADMIN_BOARDS).filter((b) => b !== 'accounts' && Array.isArray(LS.get(boardKey(b))));
+    return { boards, labels: boards.map((b) => `${ADMIN_BOARDS[b].label}${EXPORT_FILES[b] ? '' : '(내보내기 제외)'}`), inquiries: Array.isArray(LS.get(INQ_KEY)) };
   }
   /**
    * 내보내기 — assets/data/*.json 과 같은 형식의 파일 목록. 반환 ok → { files: [{ path, data(문자열|Blob) }], photos: [{ path, board, title }] }
@@ -880,6 +1050,10 @@
     if (!demoAdmin()) return fail('UNAUTHORIZED', '아이디 또는 비밀번호가 올바르지 않습니다.');
     const user = { id: uid, name: '관리자', role: 'admin', demo: true };
     writeAdminSession(user);
+    const acc = await touchAccount(uid); // 관리자 계정 목록에 기록(없으면 추가) — 사용 중지 계정이면 막음
+    if (!acc.ok) { try { sessionStorage.removeItem(ADMIN_SESSION_KEY); } catch (e) { /* 없음 */ } return acc; }
+    Object.assign(user, { name: acc.data.name, accountRole: acc.data.role });
+    writeAdminSession(user);
     return ok({ user });
   }
 
@@ -891,9 +1065,16 @@
 
   /** 관리자 세션 확인 — 관리자 화면을 열 때마다. 반환 ok → { user } / 오류 UNAUTHORIZED(로그인 화면으로) */
   async function checkSession() {
-    if (demoAdmin() && !readAdminSession()) writeAdminSession({ id: 'demo', name: '관리자', role: 'admin', demo: true });
+    if (demoAdmin() && !readAdminSession()) {
+      writeAdminSession({ id: 'admin', name: '관리자', role: 'admin', demo: true });
+      const acc = await touchAccount('admin');
+      if (!acc.ok) { try { sessionStorage.removeItem(ADMIN_SESSION_KEY); } catch (e) { /* 없음 */ } return acc; }
+      writeAdminSession({ id: 'admin', name: acc.data.name, role: 'admin', accountRole: acc.data.role, demo: true });
+    }
     const user = readAdminSession();
-    return user ? ok({ user }) : fail('UNAUTHORIZED', '로그인이 필요합니다.');
+    if (!user) return fail('UNAUTHORIZED', '로그인이 필요합니다.');
+    // 시안: 로그인한 계정을 최고관리자로 간주 (TODO(서버): 서버가 준 권한 그대로)
+    return ok({ user: { ...user, accountRole: '최고관리자' } });
   }
 
   /* ---------- 회원 상태 ---------- */
@@ -909,7 +1090,7 @@
       const q = new URLSearchParams(location.search).get('login');
       if (q === '1') sessionStorage.setItem(DEMO_LOGIN_KEY, '1');
       if (q === '0') sessionStorage.removeItem(DEMO_LOGIN_KEY);
-      return sessionStorage.getItem(DEMO_LOGIN_KEY) === '1';
+      return sessionStorage.getItem(DEMO_LOGIN_KEY) === '1' || !!currentMember(); // 시연 회원 로그인(정상 회원만)
     } catch (e) {
       return new URLSearchParams(location.search).get('login') === '1';
     }
@@ -917,7 +1098,8 @@
 
   /** 현재 사용자 { id, name, role } 또는 null */
   function getCurrentUser() {
-    return null;
+    const m = currentMember(); // 시연: 이 브라우저에서 가입·로그인한 회원
+    return m ? { id: m.id, loginId: m.loginId, name: m.name, role: 'member' } : null;
   }
 
   /** 관리자 여부 */
@@ -926,20 +1108,84 @@
     return false;
   }
 
-  /** 카카오 로그인 시작 — returnUrl: 로그인 후 돌아갈 사이트 안 주소(없으면 지금 페이지) */
-  async function signInWithKakao(returnUrl) { // eslint-disable-line no-unused-vars
-    // TODO(서버): 카카오 OAuth 로그인 시작 → 로그인 후 원래 페이지로 돌아오기
-    if (window.UI?.alert) window.UI.alert('카카오 로그인은 준비 중입니다.'); else alert('카카오 로그인은 준비 중입니다.');
+  /* ======================================================================
+     소셜 로그인 (카카오 · 네이버 · Google) — member/join.html · login.html 간편 가입·로그인 버튼 (docs/API-SPEC.md 4-14)
+     ⚠️ 시연용: 실제 연결 없이 '연결됐다'고 치고, 이 브라우저의 같은 가입 경로 회원을 찾는다 (경로마다 시연 계정 1개)
+     TODO(서버): socialLogin 을 OAuth 로 교체 — 서버가 인가 코드 → 토큰 → 사용자 정보 → 회원 찾기/연결/생성. 시크릿 키는 서버에만
+     ====================================================================== */
+  const JOIN_PATHS = { id: '아이디', kakao: '카카오', naver: '네이버', google: 'Google' };
+  const SOCIAL_PENDING_KEY = 'witee-social-pending'; // sessionStorage — 연결은 됐지만 추가 정보 입력 전 { provider, socialId, at }
+  /**
+   * 소셜 연결 + 로그인
+   * 입력  provider: 'kakao' | 'naver' | 'google', { mode: 'join' | 'login' }
+   * 반환  ok → { status: 'signedIn', member } (이미 가입 — 로그인됨) · { status: 'needSignUp', provider } (가입 화면에서 처음 — 추가 정보 입력으로)
+   * 오류  VALIDATION(모르는 provider) · NOT_REGISTERED(로그인 화면에서 가입 안 된 계정) · SUSPENDED(정지 회원)
+   */
+  async function socialLogin(provider, { mode = 'login' } = {}) {
+    if (!JOIN_PATHS[provider] || provider === 'id') return fail('VALIDATION', '지원하지 않는 로그인 방식입니다.');
+    await new Promise((r) => setTimeout(r, 900)); // 시연: 연결 시간 흉내 (서버 연결 시 OAuth 화면으로 이동)
+    try {
+      const socialId = `demo-${provider}`; // 서버: 각 회사가 주는 사용자 고유 번호
+      const rows = await boardLoad('members');
+      const m = rows.find((x) => x.joinPath === provider && x.socialId === socialId && x.status !== '탈퇴');
+      if (m) {
+        if (m.status === '정지') return fail('SUSPENDED', '이용이 정지된 계정입니다. 병원에 문의해 주세요.');
+        const undo = JSON.stringify(rows);
+        m.lastLoginAt = new Date().toISOString();
+        try { await boardCommit('members', undo); } catch (e) { /* 기록 못 해도 로그인은 */ }
+        try { sessionStorage.setItem(MEMBER_SESSION_KEY, JSON.stringify({ id: m.id })); } catch (e) { /* 로그인 유지 못 함 */ }
+        return ok({ status: 'signedIn', member: { id: m.id, loginId: m.loginId, name: m.name } });
+      }
+      if (mode !== 'join') return fail('NOT_REGISTERED', `가입되지 않은 ${JOIN_PATHS[provider]} 계정입니다.`);
+      try { sessionStorage.setItem(SOCIAL_PENDING_KEY, JSON.stringify({ provider, socialId, at: Date.now() })); } catch (e) { /* 없음 */ }
+      return ok({ status: 'needSignUp', provider });
+    } catch (e) { return boardFail(e); }
   }
+  /**
+   * 소셜 가입 마무리 — socialLogin 이 needSignUp 을 준 뒤 '추가 정보 입력' 화면에서
+   * 입력  { name, phone(필수), agreeTerms, agreePrivacy, marketingAgree }
+   * 반환  ok → { member } (바로 로그인 상태). 오류 VALIDATION(field) · EXPIRED(연결 정보 없음 — 처음부터 다시)
+   */
+  async function socialSignUp(input = {}) {
+    let pending = null;
+    try { pending = JSON.parse(sessionStorage.getItem(SOCIAL_PENDING_KEY) || 'null'); } catch (e) { /* 없음 */ }
+    if (!pending || !JOIN_PATHS[pending.provider]) return fail('EXPIRED', '연결 정보가 없습니다. 간편가입 버튼을 다시 눌러 주세요.');
+    const name = String(input.name || '').trim();
+    const phone = String(input.phone || '').trim();
+    if (!name) return fail('VALIDATION', '이름을 입력해 주세요.', { field: 'name' });
+    if (!/^01[016789]-?\d{3,4}-?\d{4}$/.test(phone)) return fail('VALIDATION', '휴대폰 번호를 010-0000-0000 형식으로 입력해 주세요.', { field: 'phone' });
+    if (!input.agreeTerms || !input.agreePrivacy) return fail('VALIDATION', '필수 약관에 동의해 주세요.', { field: 'agree' });
+    try {
+      const rows = await boardLoad('members');
+      if (rows.some((x) => x.joinPath === pending.provider && x.socialId === pending.socialId && x.status !== '탈퇴')) return fail('VALIDATION', `이미 가입된 ${JOIN_PATHS[pending.provider]} 계정입니다. 로그인해 주세요.`);
+      const undo = JSON.stringify(rows);
+      const now = new Date().toISOString();
+      const d = phone.replace(/\D/g, '');
+      const member = {
+        id: `member-${Date.now()}`, loginId: `${pending.provider}_${Math.random().toString(36).slice(2, 8)}`, name, email: '',
+        phone: `${d.slice(0, 3)}-${d.slice(3, -4)}-${d.slice(-4)}`, joinPath: pending.provider, socialId: pending.socialId,
+        joinedAt: now, lastLoginAt: now, marketingAgree: !!input.marketingAgree, status: '정상', pwHash: null,
+        agreements: { termsAt: now, privacyAt: now, marketingAt: input.marketingAgree ? now : null },
+      };
+      rows.push(member);
+      await boardCommit('members', undo);
+      try { sessionStorage.removeItem(SOCIAL_PENDING_KEY); sessionStorage.setItem(MEMBER_SESSION_KEY, JSON.stringify({ id: member.id })); } catch (e) { /* 없음 */ }
+      return ok({ member: { id: member.id, loginId: member.loginId, name } });
+    } catch (e) { return boardFail(e); }
+  }
+  /** (이전 이름) 카카오 로그인 — socialLogin('kakao') 로 바뀜 */
+  const signInWithKakao = () => socialLogin('kakao');
 
   async function signOut() {
     // TODO(서버): 세션 지우기
+    try { sessionStorage.removeItem(MEMBER_SESSION_KEY); sessionStorage.removeItem(DEMO_LOGIN_KEY); } catch (e) { /* 없음 */ }
+    return ok(null);
   }
 
   window.API = {
     getNotices, getNotice, getNews, getNewsPost, mockQuery, getActivities, getCases, getCase, CASE_CATEGORIES, CASE_GROUP, adminListCases, getFaqs, getFees,
     getPopups, popupState, adminList, adminGet, adminSave, adminDelete, adminMove, adminSetVisible, adminExportData, adminResetDemo, adminDemoStatus, login, logout, checkSession,
     listInquiries, getInquiry, createInquiry, isDeliveryReady, adminListInquiries, adminGetInquiry, answerInquiry, updateInquiryStatus, deleteInquiry,
-    isLoggedIn, getCurrentUser, isAdmin, signInWithKakao, signOut,
+    isLoggedIn, getCurrentUser, isAdmin, signInWithKakao, socialLogin, socialSignUp, JOIN_PATHS, signOut, signUp, signIn, maskPhone, maskEmail, MEMBER_STATUS, ACCOUNT_ROLES,
   };
 })();

@@ -338,7 +338,7 @@ function initHero() {
       userMoved();
     },
   };
-  // 첫 진입 애니메이션이 끝났음을 알린다 → onboarding.js 가 이 신호 뒤에 이용 안내를 시작
+  // 첫 진입 애니메이션이 끝났음을 알린다 (hero:introend — 2026-12-07 이용 안내(onboarding.js) 삭제 후에는 받는 곳 없음)
   const introDone = () => {
     window.__heroIntroDone = true;
     document.dispatchEvent(new CustomEvent('hero:introend'));
@@ -546,7 +546,6 @@ function initDoctors() {
   let fitRaf = 0;
   const refit = () => { cancelAnimationFrame(fitRaf); fitRaf = requestAnimationFrame(() => { fitHeight(); fitBios(); }); };
   window.addEventListener('resize', refit);
-  new MutationObserver(refit).observe(document.documentElement, { attributes: true, attributeFilter: ['data-fs'] }); // 글자 크기 단계
   document.fonts?.ready.then(refit);
 
   /* ---------- 약력 팝업 (dialog: 포커스 가두기·ESC 닫기는 브라우저 기본 동작) ---------- */
