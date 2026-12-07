@@ -1,7 +1,7 @@
 /* ==========================================================================
    관리자 화면 (admin/index.html, 2026-12-07 1단계 개편)
    - 들어올 때 API.checkSession() → 실패하면 login.html 로 (⚠️ 시안: 화면 흐름만, 보안 아님 — docs/API-SPEC.md '관리자 인증')
-   - 왼쪽 메뉴: 대시보드 · 상담문의 · 팝업 관리 · 공지사항 · 치과소식 · 치료사례 · 치과활동 · FAQ
+   - 왼쪽 메뉴: 대시보드 · 상담문의 · 팝업 관리 · 공지사항 · 치과소식 · 치료사례 · 치과활동 · FAQ · 회원 관리 · 관리자 계정(최고관리자만)
    - 주소 #메뉴 = 목록, #메뉴/new = 새로 등록, #메뉴/edit/글id = 수정 (뒤로 가기 동작)
    - 목록·폼·삭제·게시·순서는 모두 admin-board.js 공통 틀. 여기에는 메뉴별 '항목 정의(fields)'와 목록 칸(cols)만
    - 데이터는 api.js 함수만 부른다 (상담 = adminListInquiries 등 / 나머지 = adminList·adminSave… / 로그인 = login·logout·checkSession)
@@ -41,6 +41,11 @@
   const POPUP_STATE = { live: ['게시 중', 'on'], scheduled: ['예약', 'wait'], ended: ['기간 끝', 'off'], hidden: ['꺼짐', 'off'] };
   const DEVICE = { all: 'PC·모바일', pc: 'PC만', mobile: '모바일만' };
   const INQ_STATUS = { received: '접수', answered: '답변완료' };
+  const MEMBER_TONE = { 정상: 'wait', 정지: 'warn', 탈퇴: 'off' };
+  // 가입 경로 (아이디 / 카카오 / 네이버 / Google) — 소셜 가입 회원은 비밀번호가 없어 상세의 '비밀번호 초기화'를 숨긴다
+  const joinPathTag = (r) => { const p = r.joinPath || 'id'; return p === 'id' ? '<span class="adm-muted">아이디</span>' : `<span class="adm-path adm-path--${p}">${esc(API.JOIN_PATHS[p] || p)}</span>`; };
+  const ME = session.data.user.id; // 지금 로그인한 관리자 아이디
+  const IS_SUPER = session.data.user.accountRole === '최고관리자';
   const tag = (text, tone) => `<span class="adm-tag adm-tag--${tone}">${esc(text)}</span>`;
   const rowLink = (key, r, text) => `<a class="adm-link" href="#${key}/edit/${encodeURIComponent(r.id)}">${esc(text) || '<span class="adm-muted">(제목 없음)</span>'}</a>`;
 
@@ -278,7 +283,113 @@
         { key: 'featured', type: 'toggle', label: '메인 노출', text: '메인 화면 자주 묻는 질문에 표시 (앞 4개)' },
       ],
     },
+
+    /* 회원 관리 — ⚠️ 시연용(브라우저 저장). 가입은 홈페이지에서만(등록 버튼 없음). 목록은 휴대폰·이메일 가림, 상세에서만 전체 */
+    members: {
+      title: '회원 관리', itemName: '회원', noun: '회원', source: B.apiSource('members'), canCreate: false, canToggle: false, canDelete: false, editLabel: '상세',
+      desc: '홈페이지 회원가입으로만 등록됩니다. 목록에서는 휴대폰·이메일 일부를 가립니다(상세에서 확인).',
+      rowName: (r) => `${r.name}(${r.loginId})`,
+      formTitle: (r) => `회원 상세 — ${r.name} (${r.loginId})`,
+      filter: { options: [['', '전체'], ...API.MEMBER_STATUS.map((v) => [v, v])], match: (r, v) => r.status === v },
+      extraFilter: { label: '가입 경로 필터', options: [['', '가입 경로'], ...Object.entries(API.JOIN_PATHS)], match: (r, v) => (r.joinPath || 'id') === v },
+      searchPlaceholder: '아이디·이름 검색',
+      search: (r, q) => String(r.loginId).toLowerCase().includes(q.toLowerCase()) || String(r.name).includes(q),
+      empty: '가입한 회원이 없습니다. 홈페이지 회원가입으로 가입하면 여기에 바로 보입니다.',
+      formNote: '<b>회원 개인정보는 관리 목적 외 사용·외부 반출 금지</b> — 이 화면의 정보를 복사·캡처해 다른 곳에 옮기지 마세요.',
+      cols: [
+        { label: '아이디', type: 'text', w: 130, render: (r) => rowLink('members', r, r.loginId) },
+        { label: '이름', type: 'text', w: 96, render: (r) => esc(r.name) },
+        { label: '가입 경로', type: 'center', w: 100, render: (r) => joinPathTag(r) },
+        { label: '휴대폰', type: 'center', w: 140, render: (r) => (r.phone ? esc(API.maskPhone(r.phone)) : '') },
+        { label: '이메일', type: 'title', render: (r) => esc(API.maskEmail(r.email)) },
+        { label: '가입일', type: 'date', render: (r) => B.date(r.joinedAt) },
+        { label: '최근 로그인', type: 'date', w: 140, render: (r) => (r.lastLoginAt ? B.dateTime(r.lastLoginAt) : '') },
+        { label: '마케팅 동의', type: 'center', w: 104, render: (r) => (r.marketingAgree ? tag('동의', 'wait') : '<span class="adm-muted">미동의</span>') },
+        { label: '상태', type: 'center', w: 88, render: (r) => tag(r.status, MEMBER_TONE[r.status] || 'off') },
+      ],
+      fields: [
+        { key: 'info', type: 'info', label: '', render: (r) => `
+          <dl class="adm-dl">
+            <div><dt>아이디</dt><dd>${esc(r.loginId)}</dd></div>
+            <div><dt>이름</dt><dd>${esc(r.name)}</dd></div>
+            <div><dt>가입 경로</dt><dd>${joinPathTag(r)}${r.joinPath && r.joinPath !== 'id' ? ' <span class="adm-muted">소셜 계정 연결 — 비밀번호 없음</span>' : ''}</dd></div>
+            <div><dt>휴대폰</dt><dd>${r.phone ? `<a href="tel:${esc(String(r.phone).replace(/\D/g, ''))}">${esc(r.phone)}</a>` : '<span class="adm-muted">없음</span>'}</dd></div>
+            <div><dt>이메일</dt><dd>${esc(r.email || '')}</dd></div>
+            <div><dt>가입일</dt><dd>${B.dateTime(r.joinedAt)}</dd></div>
+            <div><dt>최근 로그인</dt><dd>${r.lastLoginAt ? B.dateTime(r.lastLoginAt) : '<span class="adm-muted">없음</span>'}</dd></div>
+            <div><dt>이용약관</dt><dd>${r.agreements?.termsAt ? `동의 <span class="adm-muted">${B.dateTime(r.agreements.termsAt)}</span>` : '<span class="adm-muted">기록 없음</span>'}</dd></div>
+            <div><dt>개인정보 수집</dt><dd>${r.agreements?.privacyAt ? `동의 <span class="adm-muted">${B.dateTime(r.agreements.privacyAt)}</span>` : '<span class="adm-muted">기록 없음</span>'}</dd></div>
+            <div><dt>마케팅 수신</dt><dd>${r.marketingAgree ? `동의${r.agreements?.marketingAt ? ` <span class="adm-muted">${B.dateTime(r.agreements.marketingAt)}</span>` : ''}` : '미동의'}</dd></div>
+            <div><dt>상태</dt><dd>${tag(r.status, MEMBER_TONE[r.status] || 'off')}${r.status === '탈퇴' && r.withdrawnAt ? ` <span class="adm-muted">${B.dateTime(r.withdrawnAt)} 탈퇴</span>` : ''}</dd></div>
+          </dl>` },
+        { key: 'status', type: 'radio', label: '이용 상태', required: true, options: [['정상', '정상'], ['정지', '정지 (홈페이지 로그인 안 됨)']], showIf: (d) => !d.withdrawnAt, help: '정지하면 그 회원은 홈페이지에 로그인할 수 없습니다. 다시 \'정상\'으로 바꾸면 해제됩니다.' },
+      ],
+      formActions: [
+        { label: '비밀번호 초기화', show: (r) => !r.joinPath || r.joinPath === 'id', run: () => window.UI.alert('시안 — 비밀번호 초기화는 서버 연결 후 동작합니다. (회원에게 임시 비밀번호 또는 재설정 메일을 보내는 방식)', { title: '비밀번호 초기화' }) },
+        { label: '탈퇴 처리', danger: true, show: (r) => r.status !== '탈퇴', run: async (r, h) => {
+          const yes = await window.UI.confirm(`${r.name}(${r.loginId}) 회원을 탈퇴 처리할까요? 탈퇴하면 홈페이지에 로그인할 수 없고, 되돌릴 수 없습니다.`, { title: '탈퇴 처리', okLabel: '탈퇴 처리', danger: true });
+          if (!yes) return;
+          const res = await h.source.save({ status: '탈퇴' }, r.id);
+          if (!res.ok) { window.UI.alert(res.error.message); return; }
+          h.toast('탈퇴 처리했습니다.');
+          h.go(h.list);
+        } },
+      ],
+    },
+
+    /* 관리자 계정 — 최고관리자에게만 메뉴가 보임. ⚠️ 시안: 로그인은 지금처럼 ?mock=admin 통과(이 화면이 보안을 만들지 않음) */
+    accounts: {
+      title: '관리자 계정', itemName: '관리자 계정', source: B.apiSource('accounts'), canToggle: false,
+      desc: '관리자 화면에 들어올 수 있는 계정입니다. 지금 로그인한 자기 계정은 삭제·사용 중지할 수 없습니다.',
+      rowName: (r) => `${r.name}(${r.loginId})`,
+      formTitle: (r) => `관리자 계정 수정 — ${r.loginId}`,
+      filter: { options: [['', '전체'], ['on', '사용'], ['off', '중지']], match: (r, v) => (v === 'on' ? r.active !== false : r.active === false) },
+      searchPlaceholder: '아이디·이름 검색',
+      search: (r, q) => String(r.loginId).includes(q.toLowerCase()) || String(r.name).includes(q),
+      canDeleteRow: (r) => r.loginId !== ME, noDeleteLabel: '본인', noun: '계정',
+      defaults: () => ({ role: '일반', active: true }),
+      formNote: '시안 — 계정을 추가·수정해도 로그인 보안이 생기지는 않습니다(로그인은 지금처럼 <code>?mock=admin</code> 통과). 비밀번호는 서버 연결 후 계정 추가 때 설정합니다.',
+      cols: [
+        { label: '아이디', type: 'text', w: 160, render: (r) => `${rowLink('accounts', r, r.loginId)}${r.loginId === ME ? ' <span class="adm-muted">(나)</span>' : ''}` },
+        { label: '이름', type: 'title', render: (r) => esc(r.name) },
+        { label: '권한', type: 'center', w: 120, render: (r) => tag(r.role, r.role === '최고관리자' ? 'point' : 'off') },
+        { label: '만든 날', type: 'date', render: (r) => B.date(r.createdAt) },
+        { label: '최근 로그인', type: 'date', w: 140, render: (r) => (r.lastLoginAt ? B.dateTime(r.lastLoginAt) : '') },
+        { label: '사용', type: 'center', w: 88, render: (r) => (r.active !== false ? tag('사용', 'on') : tag('중지', 'off')) },
+      ],
+      fields: [
+        { key: 'loginId', type: 'text', label: '아이디', required: true, maxlength: 20, placeholder: '영문 소문자·숫자 4~20자', showIf: (d) => !d.id, help: '만든 뒤에는 바꿀 수 없습니다.' },
+        { key: 'loginIdView', type: 'info', label: '아이디', showIf: (d) => !!d.id, render: (r) => `${esc(r.loginId)}${r.loginId === ME ? ' <span class="adm-muted">(지금 로그인한 계정)</span>' : ''}` },
+        { key: 'name', type: 'text', label: '이름', required: true, maxlength: 20 },
+        { key: 'role', type: 'radio', label: '권한', required: true, options: API.ACCOUNT_ROLES.map((v) => [v, v === '최고관리자' ? '최고관리자 (관리자 계정 메뉴 포함 전체)' : '일반 (관리자 계정 메뉴 제외)']) },
+        { key: 'active', type: 'toggle', label: '사용 여부', text: '이 계정 사용 (끄면 관리자 화면에 로그인할 수 없음)' },
+      ],
+      validate: (d) => {
+        const errs = [];
+        if (!d.id && d.loginId && !/^[a-z0-9_]{4,20}$/.test(d.loginId)) errs.push({ key: 'loginId', message: '아이디는 영문 소문자·숫자·밑줄 4~20자로 입력해 주세요' });
+        if (d.loginId === ME && d.id) {
+          if (d.active === false) errs.push({ key: 'active', message: '지금 로그인한 자기 계정은 사용 중지할 수 없습니다' });
+          if (d.role !== '최고관리자') errs.push({ key: 'role', message: '지금 로그인한 자기 계정의 최고관리자 권한은 뺄 수 없습니다' });
+        }
+        return errs;
+      },
+      formActions: [
+        { label: '비밀번호 변경', run: async (r) => {
+          const v = await window.UI.dialog({
+            title: `비밀번호 변경 — ${r.loginId}`,
+            body: `<p class="site-dialog__text">시안 — 입력 화면만 있습니다. 서버 연결 후 실제로 바뀝니다.</p>
+              <div class="form__row"><label class="form__label" for="pw-new">새 비밀번호</label><input class="form__input" id="pw-new" type="password" autocomplete="new-password" minlength="8"></div>
+              <div class="form__row"><label class="form__label" for="pw-new2">새 비밀번호 확인</label><input class="form__input" id="pw-new2" type="password" autocomplete="new-password"></div>`,
+            actions: [{ label: '취소', value: false }, { label: '변경', value: true, variant: 'point' }],
+          });
+          if (v === true) window.UI.alert('시안 — 비밀번호 변경은 서버 연결 후 동작합니다. 입력한 비밀번호는 저장하지 않았습니다.', { title: '비밀번호 변경' });
+        } },
+      ],
+    },
   };
+  // 최고관리자만 '관리자 계정' 메뉴 (시안: 로그인한 계정을 최고관리자로 간주 — API.checkSession). TODO(서버): 서버가 준 권한으로
+  if (!IS_SUPER) delete MENUS.accounts;
+  document.querySelector('[data-menu="accounts"]')?.closest('li')?.toggleAttribute('hidden', !IS_SUPER);
   Object.entries(MENUS).forEach(([key, m]) => { m.key = key; });
 
   /* ======================================================================
@@ -286,14 +397,16 @@
      ====================================================================== */
   async function dashboard(el) {
     el.innerHTML = '<header class="adm-head"><div><h1 class="adm-title">대시보드</h1></div></header><p class="empty">불러오는 중…</p>';
-    const [inq, pop, cases, notice, news, acts] = await Promise.all([
+    const [inq, pop, cases, notice, news, acts, mem] = await Promise.all([
       API.adminListInquiries({ perPage: 1 }), API.adminList('popups'), API.adminList('cases'),
-      API.adminList('notice'), API.adminList('news'), API.adminList('activities'),
+      API.adminList('notice'), API.adminList('news'), API.adminList('activities'), API.adminList('members'),
     ]);
     const items = (r) => (r.ok ? r.data.items : []);
     const newInq = inq.ok ? inq.data.counts.received : '-';
     const livePop = items(pop).filter((r) => API.popupState(r) === 'live').length;
     const noConsent = items(cases).filter((r) => !r.consentChecked).length;
+    const weekAgo = Date.now() - 7 * 86400000;
+    const newMembers = items(mem).filter((r) => new Date(r.joinedAt).getTime() >= weekAgo).length;
     const when = (r) => r.createdAt || r.date || '';
     const recent = [
       ...items(notice).map((r) => ({ key: 'notice', r, title: r.title })),
@@ -309,6 +422,7 @@
         ${card(newInq, '새 상담문의 (접수)', '#inquiries?f=received', '답변하러 가기', newInq > 0 ? 'alert' : '')}
         ${card(livePop, '게시 중인 팝업', '#popups', '팝업 관리')}
         ${card(noConsent, '동의 미확인 치료사례', '#cases', '치료사례', noConsent > 0 ? 'alert' : '')}
+        ${card(newMembers, '새 가입 회원 (7일)', '#members', '회원 관리')}
       </div>
       <section class="adm-sec">
         <h2 class="adm-sec__title">최근 등록 글</h2>
@@ -324,7 +438,7 @@
   /* ---------- 시연 데이터 (내보내기 · 초기화) — ⚠️ 시연용. 서버 연결 때 지운다 ---------- */
   function demoSection() {
     const st = API.adminDemoStatus();
-    const edited = [...st.labels, ...(st.inquiries ? ['상담문의'] : [])];
+    const edited = [...st.labels, ...(st.inquiries ? ['상담문의(내보내기 제외)'] : [])];
     return `
       <section class="adm-sec adm-demo" id="dashboard-data" aria-labelledby="adm-demo-title">
         <h2 class="adm-sec__title" id="adm-demo-title">시연 데이터</h2>
@@ -334,8 +448,8 @@
             : '이 브라우저에서 수정한 내용이 없습니다 (원본 파일 상태).'}</p>
           <ul class="adm-demo__help">
             <li>관리자에서 바꾼 내용은 <b>이 브라우저에서만</b> 홈페이지에 반영됩니다. 다른 기기·다른 사람에게는 보이지 않습니다.</li>
-            <li><b>데이터 내보내기</b>: 메뉴별 현재 데이터(assets/data/*.json 형식)와 새로 고른 사진을 zip 하나로 내려받습니다. 이 파일을 전달해 저장소에 반영하면 누가 열어도 보입니다. (상담문의는 개인정보라 제외)</li>
-            <li><b>시연 데이터 초기화</b>: 이 브라우저의 수정본·사진·상담문의 시연 기록을 지우고 원본 파일 상태로 돌립니다.</li>
+            <li><b>데이터 내보내기</b>: 메뉴별 현재 데이터(assets/data/*.json 형식)와 새로 고른 사진을 zip 하나로 내려받습니다. 이 파일을 전달해 저장소에 반영하면 누가 열어도 보입니다. (상담문의·회원·관리자 계정은 개인정보라 제외)</li>
+            <li><b>시연 데이터 초기화</b>: 이 브라우저의 수정본·사진·상담문의·회원가입 시연 기록을 지우고 원본 파일 상태로 돌립니다.</li>
           </ul>
           <div class="adm-demo__btns">
             <button type="button" class="btn adm-btn-accent" data-demo-export>데이터 내보내기</button>
@@ -362,7 +476,7 @@
       }
     });
     el.querySelector('[data-demo-reset]')?.addEventListener('click', async () => {
-      const yes = await window.UI.confirm('이 브라우저에서 관리자로 수정한 내용(글·사진·상담문의 답변)을 모두 지우고 원본 파일 상태로 돌립니다. 지운 내용은 되돌릴 수 없습니다. 먼저 \'데이터 내보내기\'로 받아 두셨나요?', { title: '시연 데이터 초기화', okLabel: '초기화', danger: true });
+      const yes = await window.UI.confirm('이 브라우저에서 수정한 내용(글·사진·상담문의 답변·회원가입·관리자 계정)을 모두 지우고 원본 파일 상태로 돌립니다. 지운 내용은 되돌릴 수 없습니다. 먼저 \'데이터 내보내기\'로 받아 두셨나요?', { title: '시연 데이터 초기화', okLabel: '초기화', danger: true });
       if (!yes) return;
       await API.adminResetDemo();
       B.toast('시연 데이터를 초기화했습니다. 원본 파일 상태입니다.');

@@ -681,31 +681,13 @@
     document.querySelectorAll('img').forEach((el) => { if (el.complete && el.naturalWidth === 0) handleMissing(el); });
   });
 
-  /* ---------- 글자 크기 조절 ----------
-     html[data-fs] = md(보통 100%) / lg(크게 112.5%) / xl(아주 크게 125%). 선택값은 localStorage 에 저장해 다른 페이지에서도 유지.
-     스크립트가 읽히자마자 적용해 깜빡임을 줄이고, 버튼(헤더·모바일 메뉴)은 위임으로 처리 */
-  const FS_KEY = 'witee-font-size';
-  const FS_STEPS = ['md', 'lg', 'xl'];
-  function applyFontSize(step) {
-    if (!FS_STEPS.includes(step)) step = 'md';
-    if (step === 'md') delete document.documentElement.dataset.fs;
-    else document.documentElement.dataset.fs = step;
-    document.querySelectorAll('[data-fs-set]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.fsSet === step)));
-    return step;
-  }
-  let savedFs = 'md';
-  try { savedFs = localStorage.getItem(FS_KEY) || 'md'; } catch (e) { /* 저장소 사용 불가 — 보통으로 */ }
-  applyFontSize(savedFs);
-  document.addEventListener('click', (e) => {
-    const btn = e.target.closest('[data-fs-set]');
-    if (!btn) return;
-    const step = applyFontSize(btn.dataset.fsSet);
-    try { localStorage.setItem(FS_KEY, step); } catch (err) { /* 저장 실패해도 이번 페이지에는 적용됨 */ }
-  });
+  /* ---------- 글자 크기 조절 삭제 (2026-12-07) ----------
+     헤더 '가 가 가'를 없앴다. 예전에 저장된 값(localStorage witee-font-size)이 남아 있어도 적용하지 않고 지운다.
+     글자를 키우려면 브라우저 확대(Ctrl + / -) — 글자 크기는 rem 기준이라 그대로 커진다 */
+  try { localStorage.removeItem('witee-font-size'); localStorage.removeItem('witee-onboarding-seen'); } catch (e) { /* 저장소 사용 불가 */ }
 
   /* ---------- 컴포넌트 로드 후 ---------- */
   document.addEventListener('components:loaded', () => {
-    applyFontSize(document.documentElement.dataset.fs || 'md'); // 헤더 버튼 선택 표시
     initHeader();
     initMegaMenu();
     initCurrentMenu();
@@ -717,7 +699,34 @@
     renderBranchBar();
     initCallSheet();
     initRollText(); // 헤더·푸터 등 컴포넌트 안의 .roll-text
+    initMemberLinks();
   });
+
+  /* ---------- 헤더 로그인 상태 (2026-12-07 시연 회원) ----------
+     로그인한 회원이면 헤더·모바일 메뉴의 '로그인' → '로그아웃', '회원가입' → 'OOO 님'(글자). 로그아웃 = API.signOut 후 새로고침
+     회원 데이터·로그인은 api.js signUp·signIn (⚠️ 시연용 브라우저 저장 — API-SPEC 4-12) */
+  function initMemberLinks() {
+    const user = window.API?.getCurrentUser?.();
+    if (!user) return;
+    document.querySelectorAll('a[href$="/member/login.html"]').forEach((a) => {
+      if (!a.closest('header, .mnav, .util')) return;
+      a.textContent = '로그아웃';
+      a.setAttribute('href', '#logout');
+      a.addEventListener('click', async (e) => {
+        e.preventDefault();
+        await window.API.signOut();
+        location.reload();
+      });
+    });
+    document.querySelectorAll('a[href$="/member/join.html"]').forEach((a) => {
+      if (!a.closest('header, .mnav, .util')) return;
+      const span = document.createElement('span');
+      span.className = `${a.className} member-hello`.trim();
+      span.textContent = `${user.name} 님`;
+      a.replaceWith(span);
+      span.parentNode.prepend(span); // 표시 순서: '홍길동 님 | 로그아웃'
+    });
+  }
 
   function initHeader() {
     const header = document.getElementById('header');
@@ -789,7 +798,6 @@
     };
     fitMegaHeight();
     window.addEventListener('resize', fitMegaHeight);
-    new MutationObserver(fitMegaHeight).observe(document.documentElement, { attributes: true, attributeFilter: ['data-fs'] });
     document.fonts?.ready.then(fitMegaHeight);
 
     let escaping = false; // ESC 로 닫으며 포커스를 옮길 때 focusin 으로 다시 열리지 않게

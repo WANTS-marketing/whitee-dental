@@ -24,7 +24,7 @@
   const { esc } = window.UI;
   const PER_PAGE = 10;
   const state = {}; // 메뉴별 { page, filter, branch, q } — 폼에 다녀와도 목록 위치 유지
-  const st = (key) => (state[key] = state[key] || { page: 1, filter: '', branch: '', q: '' });
+  const st = (key) => (state[key] = state[key] || { page: 1, filter: '', branch: '', extra: '', q: '' });
   const root = () => document.documentElement.dataset.root || '..';
 
   /* ---------- 작은 도구 ---------- */
@@ -115,6 +115,7 @@
       <div class="adm-filters">
         <div class="adm-seg" role="group" aria-label="상태 필터">${flt.options.map(([v, l]) => `<button type="button" data-flt="${esc(v)}" aria-pressed="${v === s.filter}">${esc(l)}</button>`).join('')}</div>
         ${cfg.branchFilter ? `<select class="form__select" data-branch aria-label="지점 필터"><option value="">전체 지점</option><option value="changwon">창원점</option><option value="masan">마산점</option></select>` : ''}
+        ${cfg.extraFilter ? `<select class="form__select" data-extra aria-label="${esc(cfg.extraFilter.label)}">${cfg.extraFilter.options.map(([v, l]) => `<option value="${esc(v)}">${esc(l)}</option>`).join('')}</select>` : ''}
         ${cfg.search ? `<input class="form__input" type="search" data-q placeholder="${esc(cfg.searchPlaceholder || '검색')}" aria-label="검색" value="${esc(s.q)}">` : ''}
         <p class="adm-count" data-count aria-live="polite"></p>
       </div>
@@ -123,6 +124,8 @@
     const $ = (sel) => el.querySelector(sel);
     const branchSel = $('[data-branch]');
     if (branchSel) branchSel.value = s.branch;
+    const extraSel = $('[data-extra]'); // 두 번째 필터 (회원 가입 경로 등 — cfg.extraFilter { label, options, match })
+    if (extraSel) extraSel.value = s.extra;
     window.UI.initSelects(el);
 
     let rows = [];
@@ -139,6 +142,7 @@
       const q = s.q.trim();
       const filtered = rows.filter((r) => (!s.filter || flt.match(r, s.filter))
         && (!s.branch || !r.branch || r.branch === s.branch || r.branch === 'both')
+        && (!s.extra || !cfg.extraFilter || cfg.extraFilter.match(r, s.extra))
         && (!q || (cfg.search ? cfg.search(r, q) : true)));
       const totalPages = Math.max(1, Math.ceil(filtered.length / PER_PAGE));
       s.page = Math.min(Math.max(1, s.page), totalPages);
@@ -151,7 +155,7 @@
       } });
       cols.push(...cfg.cols.filter((c) => !(c.type === 'desc' && narrow.matches))); // 1280px 이하: 설명 칸 빼기 (수정 화면에서 확인)
       if (canToggle) cols.push({ label: '게시', type: 'vis', render: (r) => `<button type="button" class="adm-switch" role="switch" aria-checked="${r.visible !== false}" data-vis="${esc(r.id)}" aria-label="${esc(cfg.rowName(r))} 게시"><span class="adm-switch__track"></span><span class="adm-switch__text">${r.visible !== false ? '게시' : '숨김'}</span></button>` });
-      cols.push({ label: '관리', type: 'act', render: (r) => `<div class="adm-actions"><a class="adm-mini" href="#${cfg.key}/edit/${encodeURIComponent(r.id)}">${cfg.editLabel || '수정'}</a>${cfg.canDelete === false ? '' : `<button type="button" class="adm-mini adm-mini--danger" data-del="${esc(r.id)}">삭제</button>`}</div>` });
+      cols.push({ label: '관리', type: 'act', render: (r) => `<div class="adm-actions"><a class="adm-mini" href="#${cfg.key}/edit/${encodeURIComponent(r.id)}">${cfg.editLabel || '수정'}</a>${cfg.canDelete === false ? '' : cfg.canDeleteRow && !cfg.canDeleteRow(r) ? `<span class="adm-mini is-static">${esc(cfg.noDeleteLabel || '-')}</span>` : `<button type="button" class="adm-mini adm-mini--danger" data-del="${esc(r.id)}">삭제</button>`}</div>` });
 
       // 칸 종류(type) → 정렬·폭 클래스 (admin.css '표 정렬 규칙'). 설명 칸이 없으면 제목 칸이 남은 폭을 가진다
       const hasDesc = cols.some((c) => c.type === 'desc');
@@ -163,7 +167,7 @@
       table.style.minWidth = `${cols.reduce((sum, c) => sum + (c.width || AUTO_MIN[c.type] || 120), 0)}px`;
       $('[data-thead]').innerHTML = `<tr>${cols.map((c) => `<th scope="col" class="${c.cls}"${c.width ? ` style="width:${c.width}px"` : ''}>${esc(c.label)}</th>`).join('')}</tr>`;
       const counts = flt.options.filter(([v]) => v).map(([v, l]) => `${esc(l)} <b>${rows.filter((r) => flt.match(r, v)).length}</b>`).join(' · ');
-      $('[data-count]').innerHTML = `전체 <b>${rows.length}</b> · ${counts}${cfg.countNote ? ` ${cfg.countNote(rows)}` : ''}${filtered.length !== rows.length ? ` — 조건에 맞는 글 <b>${filtered.length}</b>` : ''}`;
+      $('[data-count]').innerHTML = `전체 <b>${rows.length}</b> · ${counts}${cfg.countNote ? ` ${cfg.countNote(rows)}` : ''}${filtered.length !== rows.length ? ` — 조건에 맞는 ${cfg.noun || '글'} <b>${filtered.length}</b>` : ''}`;
 
       const tbody = $('[data-tbody]');
       if (!rows.length) {
@@ -184,6 +188,7 @@
       draw();
     });
     branchSel?.addEventListener('change', () => { s.branch = branchSel.value; s.page = 1; draw(); });
+    extraSel?.addEventListener('change', () => { s.extra = extraSel.value; s.page = 1; draw(); });
     $('[data-q]')?.addEventListener('input', (e) => { s.q = e.target.value; s.page = 1; draw(); });
     $('[data-pager]').addEventListener('click', (e) => { const b = e.target.closest('[data-page]'); if (b) { s.page = Number(b.dataset.page); draw(); el.querySelector('.adm-table-wrap').scrollIntoView({ block: 'nearest' }); } });
     $('[data-tbody]').addEventListener('click', async (e) => {
@@ -219,7 +224,7 @@
   }
 
   async function confirmDelete(cfg, r) {
-    const yes = await window.UI.confirm(`'${cfg.rowName(r)}' 글을 삭제할까요? 삭제하면 되돌릴 수 없습니다.`, { title: `${cfg.title} 삭제`, okLabel: '삭제', danger: true });
+    const yes = await window.UI.confirm(`'${cfg.rowName(r)}' ${cfg.noun || '글'}을 삭제할까요? 삭제하면 되돌릴 수 없습니다.`, { title: `${cfg.title} 삭제`, okLabel: '삭제', danger: true });
     if (!yes) return false;
     const res = await cfg.source.remove(r.id);
     if (!res.ok) { window.UI.alert(res.error.message); return false; }
@@ -371,7 +376,8 @@
           <div class="adm-form__bar">
             <button class="btn adm-btn-accent" type="submit">저장</button>
             <a class="btn btn--line" href="#${cfg.key}" data-cancel>취소</a>
-            ${editing && cfg.canDelete !== false ? '<button class="btn btn--danger adm-form__del" type="button" data-delete>삭제</button>' : ''}
+            ${editing && cfg.canDelete !== false && (!cfg.canDeleteRow || cfg.canDeleteRow(row)) ? '<button class="btn btn--danger adm-form__del" type="button" data-delete>삭제</button>' : ''}
+            ${editing && cfg.formActions ? `<span class="adm-form__acts">${cfg.formActions.filter((a) => !a.show || a.show(row)).map((a, i) => `<button class="btn ${a.danger ? 'btn--danger' : 'btn--line'}" type="button" data-form-act="${i}">${esc(a.label)}</button>`).join('')}</span>` : ''}
           </div>
         </form>
         ${cfg.preview ? '<aside class="adm-preview" aria-label="미리보기"><p class="adm-preview__label">미리보기</p><div data-preview></div></aside>' : ''}
@@ -461,6 +467,9 @@
     el.querySelector('[data-delete]')?.addEventListener('click', async () => {
       if (await confirmDelete(cfg, row)) go(`#${cfg.key}`);
     });
+    // 메뉴별 추가 버튼 (회원 탈퇴 처리 · 비밀번호 초기화 등) — run(row, { source, toast, go, list }) 
+    const acts = editing && cfg.formActions ? cfg.formActions.filter((a) => !a.show || a.show(row)) : [];
+    el.querySelectorAll('[data-form-act]').forEach((b) => b.addEventListener('click', () => acts[Number(b.dataset.formAct)].run(row, { source: cfg.source, toast, go, list: `#${cfg.key}` })));
 
     const showErrors = (errs) => {
       el.querySelectorAll('.adm-row.is-error').forEach((r) => r.classList.remove('is-error'));
@@ -480,6 +489,8 @@
       e.preventDefault();
       if (saving) return;
       const out = readAll();
+      // 조건에 따라 숨긴 칸(showIf)은 저장하지 않는다 — 숨은 빈 값이 원래 값을 덮지 않게 (예: 탈퇴 회원의 상태 칸, 수정 화면의 아이디 칸)
+      fields.forEach((f) => { if (f.showIf && !f.showIf({ ...data, ...out })) delete out[f.key]; });
       const errs = validate(cfg, fields, { ...data, ...out }, ctx);
       if (errs.length) { showErrors(errs); return; }
       showErrors([]);

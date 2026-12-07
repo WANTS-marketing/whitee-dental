@@ -67,7 +67,6 @@
   // 다른 화면이 위에 열려 있음: 그 화면이 키·휠을 그대로 쓴다(약력 팝업 안 스크롤 등)
   const overlayOpen = () => document.getElementById('header')?.classList.contains('is-mega') // 메가메뉴
     || root.classList.contains('is-modal-open') // 약력 팝업
-    || root.classList.contains('is-coach') // 이용 안내(코치마크)
     || root.classList.contains('is-popup-open') // 메인 레이어 팝업 — popup.js
     || root.classList.contains('is-select-open'); // 선택 목록(select) 펼침 — common.js enhanceSelect
   // 넘김만 잠금: 첫 진입 히어로 펼침 중
@@ -358,7 +357,6 @@
   window.addEventListener('resize', () => { if (active) { fitTail(); setIndex(nearest()); if (!inFree()) window.scrollTo(0, topOf(index)); } }); // 일반 스크롤 구간에서는 위치를 맞추지 않음
   window.addEventListener('scroll', () => { syncFree(); if (active && !animating && performance.now() > lockedUntil) { setIndex(nearest()); arrive(index); } }, { passive: true });
   mq.addEventListener('change', sync);
-  new MutationObserver(() => { if (active) { fitTail(); if (!inFree()) window.scrollTo(0, topOf(index)); } }).observe(root, { attributes: true, attributeFilter: ['data-fs'] }); // 글자 크기 단계 → 푸터 높이
   // 주소창에서 해시만 바꿨을 때(#doctors 등)도 그 섹션으로
   window.addEventListener('hashchange', () => {
     if (!active) return;

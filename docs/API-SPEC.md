@@ -269,6 +269,11 @@ api.js 안에서 HTTP 상태 코드를 위 오류 코드로 바꿔 주면 됩니
 | 개인정보 보관·파기 | 없음 | 보관 기간이 지나면 자동 파기(스케줄 작업) 또는 관리자 파기 절차. **기간은 개인정보처리방침과 같게** (병원 확인 필요 — 지금 동의 문구는 '병원 정책 확인 후 기재 예정'). 파기 기록 보관 |
 | 통신 | — | HTTPS 만. 관리자 API 는 CORS 를 사이트 도메인으로 제한 |
 | 백업 | — | 정기 백업 + 백업본도 같은 보관 기간 적용 |
+| 회원·관리자 비밀번호 | 시연: 브라우저에 SHA-256 해시만(원문 저장 안 함 — 그래도 보안 아님) | **단방향 암호화 저장**(bcrypt·argon2 등 솔트 포함 느린 해시). 관리자에게도 비밀번호·해시를 주지 않음. 비밀번호 초기화는 임시 비밀번호·재설정 메일로 |
+| 회원·관리자 로그인 실패 제한 | 없음(시연) | 아이디·IP 기준 연속 실패 횟수 → 일정 시간 잠금(`LOCKED`, `retryAfter`) |
+| 관리자 권한 검사 | 메뉴 숨김만(시안: 로그인한 계정을 최고관리자로 간주) | 모든 관리자 API 에서 세션 + 권한(`최고관리자`/`일반`) 확인. **관리자 계정 API 는 최고관리자만**. 사용 중지 계정은 로그인·API 모두 거부 |
+| 회원 개인정보 열람 기록 | 없음 | 관리자가 회원 상세를 열거나 상태를 바꿀 때 **누가·언제·누구를·무엇을** 기록(개인정보 접속기록 — 보관 기간은 법령·방침 확인) |
+| 탈퇴 회원 정보 파기 | 시연: 상태만 '탈퇴'로(정보는 브라우저에 남음) | 탈퇴 즉시 또는 방침에 정한 기간 뒤 이름·연락처·이메일 등 파기(아이디는 재사용 막기용 해시만 남기는 방식 권장). **기준은 개인정보처리방침과 맞출 것** |
 
 개인정보처리방침에 추가할 것: 수집 항목(이름·연락처·상담 내용·비밀번호), 보관 기간, 처리 위탁(서버·메일 서비스 업체, 국외 이전 여부), 파기 방법.
 
@@ -408,11 +413,12 @@ api.js 안에서 HTTP 상태 코드를 위 오류 코드로 바꿔 주면 됩니
 
 ### 4-5. 로그인·회원가입 — `isLoggedIn()`, `getCurrentUser()`, `isAdmin()`, `signInWithKakao()`, `signOut()`
 
-- 화면: `member/login.html`·`member/join.html`(지금은 화면만 — 전송 안 함), 헤더 로그인·회원가입 링크, 치료사례 사진 잠금
+- 화면: `member/login.html`·`member/join.html`, 헤더 로그인·회원가입 링크(로그인하면 'OOO 님 | 로그아웃') · `member/find.html`(아이디·비밀번호 찾기 입력 화면 — 서버 연결 후 동작, 예정 `POST /api/member/find-id` · `POST /api/member/reset-password`) · 회원가입 약관 동의(전체 동의 · [필수] 이용약관 · [필수] 개인정보 수집·이용 · [선택] 마케팅 수신 — 필수 없으면 VALIDATION). 회원 데이터에 `agreements: { termsAt, privacyAt, marketingAt|null }` 동의 일시 저장(관리자 회원 상세에 표시, 서버에서는 약관 버전도 함께), 치료사례 사진 잠금
+- **지금(2026-12-07)은 시연용 이메일 가입·로그인이 동작** — `signUp`·`signIn`(4-12). 이 브라우저에만 저장되고 관리자 '회원 관리'와 같은 데이터. 실제 개인정보 저장이 아님
 - **`isLoggedIn`·`getCurrentUser`·`isAdmin` 은 화면에서 동기(바로 값)로 부릅니다.** 페이지가 열릴 때 세션을 한 번 읽어 두고(쿠키·저장소) 그 값을 돌려주도록 만들고, 세션을 읽은 뒤 화면을 다시 그려야 하면 `document.dispatchEvent(new Event('auth:change'))` 같은 이벤트를 추가해 board.js·main.js 에서 받게 하세요
-- `getCurrentUser()` 반환: `{ id: string, name: string, role: 'user'|'admin' }` 또는 `null`
-- `signInWithKakao()`: 카카오 OAuth 로그인 시작(로그인 후 원래 페이지로). Kakao Developers 앱 등록 · Redirect URI 에 시안 주소와 최종 도메인 둘 다 등록 · 앱 키는 병원 명의 계정으로
-- 이메일 회원가입을 유지할지, 카카오만 쓸지 결정 필요 (회원가입 폼 필드: 이름·이메일·비밀번호 8자 이상·연락처(선택)·약관 동의·개인정보 동의). 회원 이용약관 문서도 필요
+- `getCurrentUser()` 반환: `{ id, loginId, name, role: 'member' }` 또는 `null` (정지·탈퇴 회원은 `null`)
+- 소셜 로그인(카카오·네이버·Google): `socialLogin(provider)` — 4-14 참고. (`signInWithKakao()` 는 예전 이름, `socialLogin('kakao')` 와 같음)
+- 이메일 회원가입을 유지할지, 카카오만 쓸지 결정 필요 (회원가입 폼 필드: 아이디·이름·이메일·비밀번호 8자 이상·연락처(선택)·약관 동의·개인정보 동의·[선택] 마케팅 수신 동의). 회원 이용약관 문서도 필요
 - `isAdmin()` 은 화면 표시용일 뿐, 관리자 권한은 서버 API 마다 다시 확인
 
 ### 4-6. 이벤트 배너 (메인 히어로)
@@ -489,6 +495,7 @@ api.js 안에서 HTTP 상태 코드를 위 오류 코드로 바꿔 주면 됩니
 | 관리자에서 고른 사진 | IndexedDB `witee-admin` / `photos` | 키 → 사진 파일. 글 데이터에는 `idb:키` 로 적고, 화면에 줄 때 브라우저 안 주소(`blob:`)로 바꿈 |
 | 상담문의 새 글·답변·삭제 | localStorage | `witee-inquiries-demo` |
 | 관리자 로그인 표시 | sessionStorage | `witee-admin-session` (탭마다 — 새 탭은 다시 로그인) |
+| 회원·관리자 계정 | localStorage | `witee-admin-members-…` · `witee-admin-accounts-…` (게시판과 같은 저장소 — 4-12·4-13). 홈페이지 회원 로그인 표시 = sessionStorage `witee-member-session` |
 
 - **홈페이지 공개 함수**(`getNotices` · `getNews`/`getNewsPost` · `getActivities` · `getCases` · `getFaqs` · `getPopups`)는 이 브라우저에 관리자 수정본이 있으면 그것을, 없으면 `assets/data/*.json` 을 읽는다(`sourceRows`) → 숨김·순서·대표·고정·게시 기간이 홈페이지에 그대로 반영. 치과소식 본문을 고쳤으면 `assets/data/news/{id}.html` 대신 고친 본문
 - 같은 브라우저 + 같은 주소(origin)에서만 보인다. 로컬(`localhost`)과 develop 미리보기 주소는 서로 다른 저장소. **다른 기기·다른 사람에게는 보이지 않는다**
@@ -502,15 +509,92 @@ api.js 안에서 HTTP 상태 코드를 위 오류 코드로 바꿔 주면 됩니
   - `assets/data/news/{id}.html` — 관리자에서 고친 치과소식 본문
   - `assets/images/admin/{키}.{확장자}` — 새로 고른 사진. 데이터에는 `admin/{키}.webp` 처럼 `assets/images/` 기준 이름으로 적힘
   - `PHOTOS.txt`(사진 파일 ↔ 메뉴·글 목록) · `README.txt`(반영 방법)
-  - 상담문의는 개인정보라 **내보내지 않음**. `?mock=N` 미리보기 주소에서는 내보내기 막음(예시 글이 실제 데이터로 섞이지 않게)
+  - 상담문의·회원·관리자 계정은 개인정보라 **내보내지 않음**. `?mock=N` 미리보기 주소에서는 내보내기 막음(예시 글이 실제 데이터로 섞이지 않게)
 - `adminResetDemo()` → '시연 데이터 초기화'(확인 창 후): 위 localStorage 키와 IndexedDB 사진을 모두 지우고 원본 파일 상태로
 - 서버 연결 때: 이 절의 저장소 코드(`api.js` '시연용 브라우저 저장소' 덩어리 · `sourceRows` · 내보내기·초기화)와 `admin-export.js`, 대시보드 '시연 데이터' 칸을 지운다
+
+### 4-12. 회원 — `signUp` · `signIn` · `signOut` · `isLoggedIn` · `getCurrentUser` + 관리자 `adminList('members')` 등 (2026-12-07)
+
+> ⚠️ **현재 회원·계정 기능은 브라우저 저장 시연용이며, 실제 개인정보 저장이 아닙니다.** 가입 정보는 그 브라우저의 localStorage(`witee-admin-members-…`)에만 있고 다른 기기에는 안 보입니다. 가입 화면에도 '실제 개인정보를 넣지 마세요' 안내.
+
+- 데이터: `assets/data/members.json`(빈 배열) · 시안 `?mock=N` = 더미 회원 N명(이름·`010-0000-xxxx`·`example.com` 모두 가짜, 비밀번호 없어 로그인 안 됨)
+- 흐름(같은 브라우저): 홈페이지 가입 → 바로 로그인 상태 → 관리자 '회원 관리' 목록에 바로 표시 · 관리자가 정지하면 홈페이지 로그인 안 됨(로그인 중이었으면 바로 풀림) · 탈퇴 처리하면 로그인 안 됨
+- 관리자 화면: 등록 버튼 없음(가입은 홈페이지에서만) · 목록은 휴대폰 `010-****-1234`·이메일 `ab***@domain` 가림 · 상태 필터(전체/정상/정지/탈퇴) · 아이디·이름 검색 · 상세에서만 전체 표시 + 안내 '회원 개인정보는 관리 목적 외 사용·외부 반출 금지' · 상태 변경(정상↔정지) · 탈퇴 처리(확인 창, 되돌릴 수 없음) · 비밀번호 초기화(시안: '서버 연결 후 동작합니다' 안내) · 대시보드 '새 가입 회원(7일)'
+- 관리자 '데이터 내보내기'에서 빠짐(개인정보)
+
+| 필드 | 타입 | 설명 |
+|---|---|---|
+| `id` | string | |
+| `loginId` | string | 영문 소문자·숫자·밑줄 4~20자, 중복 불가(탈퇴 회원 아이디도 재사용 막음) |
+| `name` · `phone` · `email` | string | 휴대폰 선택. 이메일은 탈퇴하지 않은 회원끼리 중복 불가 |
+| `joinedAt` · `lastLoginAt` | ISO 날짜 | 최근 로그인은 없으면 `null` |
+| `joinPath` · `socialId` | `'id'`\|`'kakao'`\|`'naver'`\|`'google'` · string | 가입 경로(없으면 `id`) · 소셜 회사가 준 사용자 고유 번호(소셜 가입만). 소셜 가입 회원은 비밀번호 없음 → 관리자 상세 '비밀번호 초기화' 숨김 · 목록·상세·필터에 가입 경로 |
+| `marketingAgree` | boolean | [선택] 마케팅 수신 동의 — 동의 일시도 남길 것(서버) |
+| `status` | `'정상'`\|`'정지'`\|`'탈퇴'` | `withdrawnAt` = 탈퇴 일시 |
+| (서버만) `passwordHash` | string | 관리자 응답에도 넣지 않음 |
+
+| 함수 | 입력 | 성공 `data` | 오류 |
+|---|---|---|---|
+| `signUp(input)` | `{ loginId, name, email, password, phone?, marketingAgree, agreeTerms, agreePrivacy }` | `{ member: { id, loginId, name } }` — 가입하면 로그인 상태 | `VALIDATION`(field `loginId`·`name`·`email`·`password`·`phone`·`agree`, 중복 포함) |
+| `signIn(idOrEmail, password)` | 아이디 또는 이메일 | `{ member }` | `VALIDATION` · `UNAUTHORIZED`(없는 아이디·틀린 비밀번호·탈퇴 — 구분해 알리지 않음) · `SUSPENDED`(정지 — 비밀번호가 맞을 때만 알림) · `LOCKED`(서버) |
+| `signOut()` | — | `null` | |
+| `isLoggedIn()` · `getCurrentUser()` | — | 동기. 정상 회원만 로그인으로 봄 (4-5) | |
+| 관리자 `adminList('members')` · `adminGet` | — | 비밀번호(해시) 뺀 회원 | `UNAUTHORIZED` |
+| 관리자 `adminSave('members', { status }, id)` | `status` 만 | 바뀐 회원 | `VALIDATION` — 새 회원 만들기·상태 외 항목 변경·탈퇴 회원 되돌리기 거부 |
+| 관리자 `adminDelete('members', …)` | — | — | 항상 `VALIDATION`(삭제 대신 탈퇴 처리) |
+| (서버에서 추가) 비밀번호 초기화 | 회원 id | — | 임시 비밀번호 또는 재설정 메일 |
+
+### 4-13. 관리자 계정 — `adminList('accounts')` · `adminSave` · `adminDelete` (2026-12-07)
+
+> ⚠️ 시안: 계정 관리 화면이 생겨도 **로그인 보안이 생기는 것은 아닙니다.** 로그인은 지금처럼 `?mock=admin` 이면 통과(4-8). 서버 연결 시 4-8의 인증과 함께 만들 것.
+
+- 메뉴 '관리자 계정'은 **최고관리자에게만** 보임 — 시안은 로그인한 계정을 최고관리자로 간주(`checkSession` 이 `accountRole: '최고관리자'`). 서버는 실제 권한을 줄 것
+- 로그인하면 그 아이디가 계정 목록에 기록(없으면 최고관리자로 추가 — 시안), 최근 로그인 갱신. **사용 중지 계정은 로그인 거부**(`FORBIDDEN` '사용 중지된 관리자 계정입니다')
+- 목록 + 추가·수정(이름·권한·사용 여부 — 아이디는 만든 뒤 못 바꿈)·삭제 · '비밀번호 변경'(시안: 입력 화면만, '서버 연결 후 동작' 안내 — 입력값 저장 안 함)
+- **자기 자신은 삭제·사용 중지·최고관리자 권한 빼기 불가**(화면 + api 둘 다 막음 — 서버도 같은 규칙)
+- 관리자 '데이터 내보내기'에서 빠짐
+
+| 필드 | 타입 | 설명 |
+|---|---|---|
+| `id` | string | |
+| `loginId` | string | 영문 소문자·숫자·밑줄 4~20자, 중복 불가, 변경 불가 |
+| `name` | string | |
+| `role` | `'최고관리자'`\|`'일반'` | 일반 = 관리자 계정 메뉴 제외 전체 |
+| `createdAt` · `lastLoginAt` | ISO 날짜 | |
+| `active` | boolean | 끄면 로그인·API 모두 거부 |
+| (서버만) `passwordHash` · 2단계 인증 정보 | | 응답에 넣지 않음 |
+
+- (서버에서 추가) 비밀번호 변경(본인: 현재 비밀번호 확인 / 최고관리자: 다른 계정 재설정) · 계정 변경 기록(누가·언제·무엇을)
+
+### 4-14. 소셜 로그인 (카카오 · 네이버 · Google) — `socialLogin` · `socialSignUp` (2026-12-07)
+
+> ⚠️ 지금은 **시연용** — 실제 연결 없이 '연결됐다'고 치고, 이 브라우저에 같은 가입 경로 회원이 있는지만 본다(경로마다 시연 계정 1개, `socialId = demo-{provider}`). 화면 안내: "시안 — 실제 카카오·네이버·Google 연결은 서버 연결 후 동작합니다"
+
+- 화면: `member/join.html`·`login.html` 맨 위 버튼 3개(`.u402`, pages.js `initSocial`). 누르면 누른 버튼만 남아 가운데로 모임 → 스피너 → 체크 '연결됐어요'
+  - 가입 화면: 처음 연결 → '추가 정보 입력'(이름·휴대폰 필수 + 가입 폼의 약관 동의 묶음 그대로) → `socialSignUp` → 로그인 상태 / 이미 가입한 계정 → 로그인
+  - 로그인 화면: 가입한 계정 → 로그인 / 없으면 '가입되지 않은 계정입니다 — 회원가입으로'
+
+| 함수 | 입력 | 성공 `data` | 오류 |
+|---|---|---|---|
+| `socialLogin(provider, { mode })` | `'kakao'`\|`'naver'`\|`'google'`, `mode: 'join'`\|`'login'` | `{ status: 'signedIn', member }` · `{ status: 'needSignUp', provider }`(가입 화면만) | `VALIDATION` · `NOT_REGISTERED`(로그인 화면, 가입 안 된 계정) · `SUSPENDED` |
+| `socialSignUp(input)` | `{ name, phone, agreeTerms, agreePrivacy, marketingAgree }` | `{ member }` — 로그인 상태 | `VALIDATION`(field `name`·`phone`·`agree`) · `EXPIRED`(연결 정보 없음 — 버튼부터 다시) |
+| `JOIN_PATHS` | — | `{ id: '아이디', kakao: '카카오', naver: '네이버', google: 'Google' }` | |
+
+**서버 연결 시 (OAuth — 모두 서버에서)**
+1. 버튼 → 서버 주소(예: `GET /api/auth/{provider}/start?mode=join|login&return=…`)로 이동 → 서버가 state(위조 방지 값)를 만들어 각 회사 로그인 화면으로 보냄
+2. 회사 로그인·동의 → 등록한 **리다이렉트 주소**(서버 콜백 `/api/auth/{provider}/callback`)로 **인가 코드** 전달
+3. 서버: state 확인 → 인가 코드로 **토큰** 받기 → 토큰으로 **사용자 정보**(고유 번호, 동의한 경우 이름·이메일·휴대폰) 받기
+4. 서버: `(provider, socialId)` 로 회원 찾기 → 있으면 로그인(세션 쿠키) / 없으면 가입 대기 상태로 `member/join.html?social=pending` 으로 보냄 → 추가 정보 입력 → `socialSignUp` 이 서버에서 회원 생성. 같은 이메일의 아이디 회원이 이미 있으면 **자동 연결하지 말고** 안내(본인 확인 뒤 연결)
+5. 화면은 돌아온 뒤 `socialLogin` 결과와 같은 모양(`signedIn` / `needSignUp` / 오류)을 받아 지금 흐름을 그대로 잇는다
+- **시크릿 키(Client Secret)는 서버에만** — api.js·HTML 에 넣지 않음. 화면에 필요한 것은 없음(시작 주소만)
+- 토큰은 서버에서 쓰고 버림(필요하면 서버에 암호화 보관). 탈퇴 시 각 회사 '연결 끊기' API 호출
+- 버튼 문구: 각 회사 가이드 허용 문구만 — 카카오 '카카오 로그인'('카카오로 시작하기'는 카카오싱크 적용 시에만), 네이버 '네이버 로그인', Google 'Google 계정으로 가입 / 로그인' (docs/HANDOVER.md '소셜 로그인')
 
 ### 4-10. 팝업 (메인 레이어 팝업) — `getPopups({ device })`, `popupState(row)` (2026-12-07)
 
 - 데이터: `assets/data/popups.json`(지금 0건 → 메인에 아무것도 안 뜸) · 관리자 '팝업 관리' · 메인 표시 `assets/js/popup.js`(index.html 에서만 — 서브페이지에는 안 뜸)
 - **시안 `?mockPopup=N`** = 더미 팝업 N개(모두 게시 중, 회색 자리표시 이미지 '팝업 예시 1-1', 이미지 1·2·3장 돌아가며) — `index.html?mockPopup=3`, `admin/index.html?mockPopup=3`. 서버 연결 후 지울 것
-- 메인 동작: 0.5초 뒤 표시 · 딤 `rgba(0,0,0,0.5)` · 스크롤·한 화면씩 넘기기 잠금(`html.is-popup-open`) · PC 최대 3개 가로(폭 500px, 간격 24px, 화면보다 크면 비율 유지하며 줄임) · 모바일(768px 이하) 하나씩 화면 폭 90%, 닫으면 다음 · 여러 장이면 ‹ ›·밀기·4초 자동 넘김(마우스·포커스 시 멈춤) + 탭 줄 · 이미지 `link` 가 있으면 클릭 시 이동(https 는 새 창) · 첫 방문 이용 안내(코치마크)는 팝업을 닫은 뒤에 시작
+- 메인 동작: 0.5초 뒤 표시 · 딤 `rgba(0,0,0,0.5)` · 스크롤·한 화면씩 넘기기 잠금(`html.is-popup-open`) · PC 최대 3개 가로(폭 500px, 간격 24px, 화면보다 크면 비율 유지하며 줄임) · 모바일(768px 이하) 하나씩 화면 폭 90%, 닫으면 다음 · 여러 장이면 ‹ ›·밀기·4초 자동 넘김(마우스·포커스 시 멈춤) + 탭 줄 · 이미지 `link` 가 있으면 클릭 시 이동(https 는 새 창)
 - '오늘 하루 보지 않기': 브라우저 localStorage `witee-popup-hide` = `{ 팝업id: 'YYYY-MM-DD' }` → 그날 자정까지 그 팝업만 숨김. 서버 없이 브라우저에서만 처리(서버 할 일 없음)
 - `getPopups({ device: 'pc'|'mobile' })` 반환: 지금 보여 줄 팝업 — 켜짐 + 오늘이 기간 안 + 기기 맞음, `order` 순
 - `popupState(row)` = `'hidden'`(꺼짐) · `'scheduled'`(기간 전 — 관리자 '예약') · `'live'`(게시 중) · `'ended'`(기간 끝)

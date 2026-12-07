@@ -69,15 +69,17 @@ const treatments = blocks.map((b) => {
   const optSection = (title) => { try { return sectionOf(b, title); } catch (e) { return ''; } };
   const slotOf = (s) => {
     // 'implant/implant-lab (3:2, …)' 처럼 '폴더/이름' 이면 다른 진료의 이미지를 같이 씀(공용 — 심미치료 기공센터 = 임플란트와 같은 사진)
-    const m = s.trim().match(/^((?:[\w-]+\/)?[\w-]+)\s*\((\d+):(\d+),\s*([\d×x]+)\)$/);
+    // '/intro-digital-ct (…)' 처럼 '/' 로 시작하면 assets/images/ 바로 아래 파일(치과소개 '디지털 장비'와 같은 사진)
+    const m = s.trim().match(/^(\/?(?:[\w-]+\/)?[\w-]+)\s*\((\d+):(\d+),\s*([\d×x]+)\)$/);
     if (!m) throw new Error(`${slug} 이미지 칸 형식: ${s}`);
-    const shared = m[1].includes('/');
-    return { file: shared ? `treatment/${m[1]}` : `treatment/${slug}/${m[1]}`, name: m[1].split('/').pop(), ratio: `${m[2]}/${m[3]}`, size: m[4] };
+    const root = m[1].startsWith('/');
+    const shared = !root && m[1].includes('/');
+    return { file: root ? m[1].slice(1) : shared ? `treatment/${m[1]}` : `treatment/${slug}/${m[1]}`, name: m[1].split('/').pop(), ratio: `${m[2]}/${m[3]}`, size: m[4] };
   };
   const lineOf = (sec, label) => (sec.match(new RegExp(`^- ${label}: (.+)$`, 'm')) || [])[1]?.trim() || '';
   const extras = {};
   const photoSec = optSection('추가 블록 — 사진 띠');
-  if (photoSec) extras.photos = photoSec.split('\n').filter((l) => /^- [\w/-]+ \(/.test(l)).map((l) => { const [slot, caption] = l.slice(2).split(/\):\s*/); return { ...slotOf(`${slot})`), caption: (caption || '').trim() }; });
+  if (photoSec) extras.photos = photoSec.split('\n').filter((l) => /^- [\w/-]+ \(/.test(l)).map((l) => { const [slot, caption] = l.slice(2).split(/\):\s*/); return { ...slotOf(caption === undefined ? slot : `${slot})`), caption: (caption || '').trim() }; }); // 문구 없는 사진 = '- 이름 (비율, 크기)' 만
   const stepImgSec = optSection('추가 블록 — 단계 이미지');
   if (stepImgSec) {
     const [stepPart, slot, altPart] = stepImgSec.replace(/^- /, '').split(/\s+\/\s+/);

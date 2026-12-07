@@ -73,8 +73,8 @@
     setTimeout(() => whenFree(open), SHOW_DELAY);
   }
 
-  // 이용 안내(코치마크)·약력 팝업·사이트 팝업이 떠 있으면 닫힌 뒤에
-  const busy = () => ['is-coach', 'is-modal-open', 'is-dialog-open'].some((c) => html.classList.contains(c));
+  // 약력 팝업·사이트 팝업이 떠 있으면 닫힌 뒤에
+  const busy = () => ['is-modal-open', 'is-dialog-open'].some((c) => html.classList.contains(c));
   function whenFree(fn) {
     if (!busy()) { fn(); return; }
     const mo = new MutationObserver(() => { if (!busy()) { mo.disconnect(); fn(); } });
