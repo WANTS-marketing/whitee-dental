@@ -60,10 +60,12 @@ VS Code Live Server 는 `fetch` 로 불러오는 컴포넌트(`components/*.html
 
 ### 배포 때만 하는 작업과 로컬에서 똑같이 만들기
 
-`.github/workflows/deploy.yml` 이 배포 때 하는 일은 두 가지뿐입니다. 파일 합치기·변환(번들·압축)은 없습니다.
+`.github/workflows/deploy.yml` 이 배포 때 하는 일입니다. 파일 합치기·변환(번들·압축)은 없습니다.
+**main · develop 어느 쪽에 push 해도 두 브랜치를 모두 받아** main = 사이트 루트, develop = `develop/` 하위 주소로 함께 배포합니다 (주소·용도는 `docs/HANDOVER.md` '배포 주소').
 
 1. `node scripts/build-config.js` — GitHub Secrets 값으로 `assets/js/config.js` 생성 (로컬은 `.env` 에서 읽음).
-2. 배포 대상만 `_site/` 로 복사 — `index.html 404.html fee.html privacy.html favicon.svg robots.txt sitemap.xml .nojekyll about treatment community faq member admin components assets` (`docs/`·`scripts/`·`README.md` 등은 올라가지 않음)
+2. 배포 대상만 `_site/` 로 복사 — `index.html 404.html fee.html privacy.html favicon.svg robots.txt sitemap.xml .nojekyll about treatment community faq member admin components assets` (`docs/`·`scripts/`·`README.md` 등은 올라가지 않음) — 두 브랜치 각각
+3. develop 쪽만 `node scripts/build-preview.js _site/develop` — 모든 페이지에 noindex + 맨 위 '작업 중 미리보기' 띠(`assets/js/preview.js`)
 
 배포본과 똑같은 결과물로 확인하고 싶을 때 (Git Bash):
 

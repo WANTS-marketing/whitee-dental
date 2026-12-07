@@ -26,11 +26,14 @@
      - 같은 브라우저·같은 주소(origin)에서는 홈페이지 공개 함수도 이 수정본을 먼저 읽는다(sourceRows) → 관리자에서 바꾸면 홈페이지에 바로 보임
      - 다른 기기·다른 사람에게는 보이지 않는다 → 관리자 대시보드 '데이터 내보내기' 파일을 저장소 assets/data·assets/images 에 반영해야 함
      ====================================================================== */
+  /* develop 미리보기(주소에 /develop/ — 2026-12-07 하위 주소 배포)는 저장 이름 앞에 'dev:' · 사진 저장소 'witee-admin-dev'
+     → 같은 주소(origin)인 main 확정본과 시연 데이터가 섞이지 않는다. keys() 는 'dev:' 를 뗀 이름을 돌려준다 */
+  const NS = /\/develop\//.test(location.pathname) ? 'dev:' : '';
   const LS = {
-    get(key) { try { const v = localStorage.getItem(key); return v ? JSON.parse(v) : null; } catch (e) { return null; } },
-    set(key, val) { try { localStorage.setItem(key, JSON.stringify(val)); return true; } catch (e) { console.warn('[api] 저장 실패', e); return false; } },
-    del(key) { try { localStorage.removeItem(key); } catch (e) { /* 없음 */ } },
-    keys(prefix) { try { return Object.keys(localStorage).filter((k) => k.startsWith(prefix)); } catch (e) { return []; } },
+    get(key) { try { const v = localStorage.getItem(NS + key); return v ? JSON.parse(v) : null; } catch (e) { return null; } },
+    set(key, val) { try { localStorage.setItem(NS + key, JSON.stringify(val)); return true; } catch (e) { console.warn('[api] 저장 실패', e); return false; } },
+    del(key) { try { localStorage.removeItem(NS + key); } catch (e) { /* 없음 */ } },
+    keys(prefix) { try { return Object.keys(localStorage).filter((k) => k.startsWith(NS + prefix)).map((k) => k.slice(NS.length)); } catch (e) { return []; } },
   };
   const PHOTO_FULL = '사진 용량이 커서 이 브라우저에 저장하지 못했습니다.';
   const STORE_FULL = '브라우저 저장 공간이 부족해 저장하지 못했습니다.';
@@ -38,7 +41,7 @@
     let dbp = null;
     const open = () => dbp || (dbp = new Promise((resolve, reject) => {
       if (!window.indexedDB) { reject(new Error('IndexedDB 를 쓸 수 없는 브라우저')); return; }
-      const rq = indexedDB.open('witee-admin', 1);
+      const rq = indexedDB.open(NS ? 'witee-admin-dev' : 'witee-admin', 1);
       // 다른 탭·이전 화면이 저장소를 만드는 중이면 응답이 늦을 수 있다 → 3초 안에 안 열리면 포기(화면이 멈추지 않게, 다음에 다시 시도)
       const timer = setTimeout(() => { dbp = null; reject(new Error('IndexedDB 응답 없음')); }, 3000);
       rq.onupgradeneeded = () => rq.result.createObjectStore('photos');
@@ -111,7 +114,7 @@
   async function photoGc() {
     try {
       const used = new Set();
-      LS.keys('witee-admin-').forEach((k) => { (String(localStorage.getItem(k) || '').match(/idb:[a-z0-9]+/g) || []).forEach((m) => used.add(m.slice(4))); });
+      LS.keys('witee-admin-').forEach((k) => { (JSON.stringify(LS.get(k) || '').match(/idb:[a-z0-9]+/g) || []).forEach((m) => used.add(m.slice(4))); });
       const keys = await Photos.keys();
       await Promise.all(keys.filter((k) => !used.has(k)).map((k) => Photos.del(k)));
     } catch (e) { /* 정리 실패는 무시 */ }
@@ -500,11 +503,14 @@
    * TODO(서버): 서버에 저장·알림이 연결되면 true 를 돌려줄 것 (키 여부와 상관없이)
    */
   function isDeliveryReady() {
-    return !!config.WEB3FORMS_ACCESS_KEY;
+    return !isPreview() && !!config.WEB3FORMS_ACCESS_KEY;
   }
+  /** develop 미리보기 주소(/develop/)인지 — 상담 폼은 이 주소에서 병원에 보내지 않는다(메일 알림 생략, 화면은 '미리보기 화면에서는 실제로 접수되지 않습니다'). 2026-12-07 */
+  function isPreview() { return !!NS; }
 
   /** 병원 메일 알림 (Web3Forms) — createInquiry 안에서만 쓴다. 키가 없으면(로컬·키 미설정) 보내지 않고 false */
   async function notifyByEmail(row) {
+    if (isPreview()) { console.info('[api] develop 미리보기 — 메일 알림을 보내지 않았습니다.'); return false; }
     if (!config.WEB3FORMS_ACCESS_KEY) { console.warn('[api] WEB3FORMS_ACCESS_KEY 가 없어 메일 알림을 보내지 않았습니다.'); return false; }
     const branchName = { changwon: '창원점', masan: '마산점' }[row.branch] || row.branch;
     const res = await fetch('https://api.web3forms.com/submit', {
@@ -1197,7 +1203,7 @@
   window.API = {
     getNotices, getNotice, getNews, getNewsPost, mockQuery, getActivities, getCases, getCase, CASE_CATEGORIES, CASE_GROUP, adminListCases, getFaqs, FAQ_CATEGORIES, getFees,
     getPopups, popupState, adminList, adminGet, adminSave, adminDelete, adminMove, adminSetVisible, adminExportData, adminResetDemo, adminDemoStatus, login, logout, checkSession,
-    listInquiries, getInquiry, createInquiry, isDeliveryReady, adminListInquiries, adminGetInquiry, answerInquiry, updateInquiryStatus, deleteInquiry,
+    listInquiries, getInquiry, createInquiry, isDeliveryReady, isPreview, adminListInquiries, adminGetInquiry, answerInquiry, updateInquiryStatus, deleteInquiry,
     isLoggedIn, getCurrentUser, isAdmin, signInWithKakao, socialLogin, socialSignUp, JOIN_PATHS, signOut, signUp, signIn, maskPhone, maskEmail, MEMBER_STATUS, ACCOUNT_ROLES,
   };
 })();

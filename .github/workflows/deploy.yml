@@ -1,11 +1,17 @@
-# main 브랜치에 push 하면 GitHub Pages 로 배포
-# 필요한 설정: Settings → Secrets and variables → Actions
-#   Secrets: WEB3FORMS_ACCESS_KEY (2차: SUPABASE_URL, SUPABASE_ANON_KEY)
+# main 또는 develop 에 push 하면 두 브랜치를 함께 받아 GitHub Pages 사이트 하나로 배포 (2026-12-07)
+#   main    → https://wants-marketing.github.io/whitee-dental/          (확정본)
+#   develop → https://wants-marketing.github.io/whitee-dental/develop/  (작업 중 미리보기 — noindex · 맨 위 안내 띠)
+# 이 파일은 main · develop 두 브랜치에 똑같이 있어야 한다 (어느 쪽에 push 해도 두 브랜치를 모두 다시 올리므로).
+#   한쪽에만 예전 파일이 있으면 그쪽 push 때 develop/ 하위 주소가 사라진다
+# 필요한 설정
+#   Settings → Secrets and variables → Actions → Secrets: WEB3FORMS_ACCESS_KEY (2차: SUPABASE_URL, SUPABASE_ANON_KEY)
+#   Settings → Environments → github-pages → Deployment branches: main · develop 둘 다 허용 (develop push 로도 배포하므로)
+# 정식 도메인 연결 때: develop 하위 주소는 빼고(아래 'develop 받기'·'develop/ 에 복사' 단계 삭제, 트리거는 main 만) — docs/HANDOVER.md '배포 주소'
 name: Deploy to GitHub Pages
 
 on:
   push:
-    branches: [main]
+    branches: [main, develop]
   workflow_dispatch:
 
 permissions:
@@ -13,6 +19,7 @@ permissions:
   pages: write
   id-token: write
 
+# 실행이 겹치면 앞의 것은 취소 — 매번 두 브랜치의 최신본을 모두 받아 올리므로 마지막 실행 하나면 된다
 concurrency:
   group: pages
   cancel-in-progress: true
@@ -24,24 +31,43 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - uses: actions/checkout@v4
+      - name: main 받기
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          path: main
+
+      - name: develop 받기
+        uses: actions/checkout@v4
+        with:
+          ref: develop
+          path: develop
 
       - uses: actions/setup-node@v4
         with:
           node-version: 20
 
-      - name: 환경변수로 config.js 생성
-        run: node scripts/build-config.js
+      - name: 환경변수로 config.js 생성 (두 브랜치 각각)
+        run: |
+          (cd main && node scripts/build-config.js)
+          (cd develop && node scripts/build-config.js)
         env:
           WEB3FORMS_ACCESS_KEY: ${{ secrets.WEB3FORMS_ACCESS_KEY }}
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
 
-      - name: 배포 대상만 복사
+      # 배포 대상만 복사 (docs/ · scripts/ · .git · README 등은 올리지 않음 — 예전과 같은 목록)
+      - name: main → 루트, develop → develop/ 에 복사
         run: |
-          mkdir -p _site
-          cp -r index.html 404.html fee.html privacy.html favicon.svg robots.txt sitemap.xml .nojekyll \
-                about treatment community faq member admin components assets _site/
+          FILES="index.html 404.html fee.html privacy.html favicon.svg robots.txt sitemap.xml .nojekyll about treatment community faq member admin components assets"
+          mkdir -p _site/develop
+          (cd main && cp -r $FILES ../_site/)
+          (cd develop && cp -r $FILES ../_site/develop/)
+          # develop/ 안의 robots.txt · sitemap.xml · 404.html 은 쓰이지 않음(검색엔진·GitHub Pages 는 사이트 맨 위 것만 읽음) → 지움
+          rm -f _site/develop/robots.txt _site/develop/sitemap.xml _site/develop/404.html
+
+      - name: develop/ 미리보기 표시 (noindex + 맨 위 안내 띠)
+        run: node develop/scripts/build-preview.js _site/develop
 
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
