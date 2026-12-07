@@ -983,7 +983,36 @@ a.article-nav__item:hover .article-nav__title { color: var(--color-accent); }
 .doc-intro__bar strong { font-weight: 700; }
 /* 사진: 박스 높이에 맞춰 잘림(cover) — 진료 의자(왼쪽)와 화이트e치과 로고 칸막이(가운데)가 보이게 가로 28% 기준 */
 .doc-intro__photo { position: relative; min-height: 0; }
-.doc-intro__photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 28% 65%; filter: grayscale(1) contrast(1.05); }
+.doc-intro__photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center; } /* 컬러 그대로(2026-12-07 흑백 해제) · 잘리는 위치는 사진마다 HTML style */
+
+/* 소개 블록 사진 갤러리 (2026-12-07 — pages.js initDocGallery · Swiper 14.5.0): 큰 사진 = 사진 칸을 꽉 채우는 슬라이드(컬러) · 박스 아래 작은 미리보기 한 줄
+   화살표: 박스 양옆 바깥 가는 선(point → hover accent, 처음·끝 흐리게) — 자리가 없으면 사진 칸 안 좌우(.is-nav-inside) · 768px 이하 숨김
+   빈 칸(.is-empty): 사진이 들어오기 전 자리 — 공통 이미지 자리 바탕(.img-ph) */
+.doc-gal__frame { position: relative; }
+.doc-gal__main.swiper { position: absolute; inset: 0; }
+.doc-gal__slide.swiper-slide { height: 100%; }
+/* 세로 사진(.is-portrait): PC 는 칸이 거의 정사각이라 꽉 채움(위치는 HTML style) — 1024px 이하는 칸이 가로로 길고 낮아 꽉 채우면 일부만 보여서
+   사진 전체를 보이고(contain) 양옆은 같은 사진을 흐리게 깔아 채움(.doc-gal__backdrop) */
+.doc-gal__backdrop { display: none; }
+.doc-gal__arrow { position: absolute; z-index: 2; top: 50%; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--color-point); cursor: pointer; translate: 0 -50%; transition: color var(--dur), opacity var(--dur), background-color var(--dur); }
+.doc-gal__arrow svg { width: 32px; height: 32px; }
+.doc-gal__arrow:hover { color: var(--color-accent); }
+.doc-gal__arrow:focus-visible { outline: 3px solid rgba(var(--color-accent-rgb), 0.35); outline-offset: 2px; }
+.doc-gal__arrow--prev { right: calc(100% + 16px); }
+.doc-gal__arrow--next { left: calc(100% + 16px); }
+.doc-gal__arrow.swiper-button-disabled { opacity: 0.3; cursor: default; pointer-events: none; }
+.doc-gal__arrow.swiper-button-lock { display: none; } /* 사진이 1장뿐이면 */
+.doc-gal.is-nav-inside .doc-gal__arrow { background: rgba(255, 255, 255, 0.82); }
+.doc-gal.is-nav-inside .doc-gal__arrow svg { width: 26px; height: 26px; }
+.doc-gal.is-nav-inside .doc-gal__arrow--prev { right: auto; left: 10px; }
+.doc-gal.is-nav-inside .doc-gal__arrow--next { left: auto; right: calc(10px + var(--doc-gal-next-shift, 0px)); } /* 퀵메뉴가 덮으면 비켜 둠(pages.js) */
+.doc-gal__thumbs { margin-top: 16px; }
+.doc-gal__thumb.swiper-slide { width: 112px; }
+.doc-gal__thumb-btn { display: block; width: 100%; height: 72px; padding: 0; border: 2px solid transparent; border-radius: var(--radius-md); cursor: pointer; opacity: 0.5; transition: opacity var(--dur), border-color var(--dur); }
+.doc-gal__thumb-btn.is-empty { border-color: #e3e8f0; } /* 빈 칸은 흰 바탕 위에서 자리가 보이게 */
+.doc-gal__thumb-btn:hover { opacity: 0.8; }
+.doc-gal__thumb-btn:focus-visible { outline: 3px solid rgba(var(--color-accent-rgb), 0.35); outline-offset: 2px; }
+.swiper-slide-thumb-active .doc-gal__thumb-btn { border-color: var(--color-accent); opacity: 1; }
 
 /* ---------- 의료진 소개 — 원장 (about/doctors.html — pages.js renderDoctorsPage) ----------
    지점 묶음: [지점 색 작은 라벨 + 28px 제목] → 원장들. 카드 상자 없음 — 원장 사이 가는 가로선 + 위아래 100px
@@ -1089,6 +1118,8 @@ html:has(body.has-subnav .page-doctors) { scroll-padding-top: calc(var(--header-
   /* 소개 박스: 사진 위(높이 260px, 의자·로고 칸막이 보이게) · 문구 아래 */
   .doc-intro { grid-template-columns: 1fr; }
   .doc-intro__photo { order: -1; height: 260px; }
+  .doc-gal__slide.is-portrait > img:not(.doc-gal__backdrop) { object-fit: contain; object-position: center !important; }
+  .doc-gal__slide.is-portrait > .doc-gal__backdrop { display: block; filter: blur(18px) brightness(0.85); transform: scale(1.15); }
   .doc-intro__title { font-size: min(2rem, calc(6.2cqi - 3px)); }
   .doctor-profile { --mh: 440px; --pop: 100px; --ph0: var(--mh); display: flex; flex-direction: column; padding-block: 64px; }
   .doctor-profile:first-child { padding-top: 40px; }
@@ -1109,6 +1140,10 @@ html:has(body.has-subnav .page-doctors) { scroll-padding-top: calc(var(--header-
   .doctor-profile__career.is-2col .doctor-profile__list { display: flex; }
   .doctor-profile__logos img { height: 40px; }
   .doc-intro__photo { height: 200px; }
+  .doc-gal__arrow { display: none; } /* 손가락으로 넘김 */
+  .doc-gal__thumbs { margin-top: 12px; }
+  .doc-gal__thumb.swiper-slide { width: 84px; }
+  .doc-gal__thumb-btn { height: 56px; }
   .doc-intro__text { padding: 28px 24px 0; }
   .doc-intro__title { font-size: 1.625rem; }
   .doc-intro__line { white-space: normal; } /* 좁은 화면은 줄바꿈 허용 */

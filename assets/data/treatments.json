@@ -1364,8 +1364,8 @@
               "image": {
                 "file": "treatment/scaling/scaling-gum-1",
                 "name": "scaling-gum-1",
-                "ratio": "4/3",
-                "size": "800×600"
+                "ratio": "1/1",
+                "size": "700×700"
               },
               "verified": true,
               "values": [
@@ -1379,8 +1379,8 @@
               "image": {
                 "file": "treatment/scaling/scaling-gum-2",
                 "name": "scaling-gum-2",
-                "ratio": "4/3",
-                "size": "800×600"
+                "ratio": "1/1",
+                "size": "700×700"
               },
               "verified": true,
               "values": [
@@ -1394,8 +1394,8 @@
               "image": {
                 "file": "treatment/scaling/scaling-gum-3",
                 "name": "scaling-gum-3",
-                "ratio": "4/3",
-                "size": "800×600"
+                "ratio": "1/1",
+                "size": "700×700"
               },
               "verified": true,
               "values": [

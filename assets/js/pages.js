@@ -259,6 +259,17 @@ function renderTreatmentPage() {
    글자 탭 ↔ 슬라이드: 탭 클릭 = slideTo, 넘기면 탭 선택도 따라감(탭 위에서 방향키로 넘겼으면 포커스도 새 탭으로) · 탭 위 Home/End
    보이지 않는 카드는 inert(링크에 Tab 으로 들어가지 않게 — 탭 패널처럼 선택 카드만)
    화살표 자리: 카드 양옆 바깥(세로 가운데) — 양옆에 화살표 + 플로팅 퀵메뉴 자리가 없으면 카드 아래 가운데(.is-nav-below, 크기 바뀔 때마다 다시 잼) */
+/** 갤러리 화살표를 박스 양옆 바깥에 둘 자리가 있는지 — 왼쪽은 화면 끝, 오른쪽은 플로팅 퀵메뉴(없으면 화면 끝)와 16px 이상 떨어져야 함
+    need = 박스와 화살표 사이 간격 + 화살표 폭. 진료과목 갤러리(initTreatmentGallery) · 의료진 소개 사진(initDocGallery) 공용 */
+function navFitsOutside(frame, need) {
+  const r = frame.getBoundingClientRect();
+  const vw = document.documentElement.clientWidth;
+  const q = document.querySelector('.quick--float');
+  const qr = q && q.offsetWidth ? q.getBoundingClientRect() : null;
+  const rightLimit = qr && qr.width ? qr.left - 16 : vw - 16;
+  return r.left - need >= 16 && r.right + need <= rightLimit;
+}
+
 function initTreatmentGallery(root) {
   const tabs = [...root.querySelectorAll('[role="tab"]')];
   const tabList = root.querySelector('[role="tablist"]');
@@ -337,13 +348,7 @@ function initTreatmentGallery(root) {
   const frame = root.querySelector('.t-gal__frame');
   const placeNav = () => {
     if (!frame || !prevBtn) return;
-    const r = frame.getBoundingClientRect();
-    const vw = document.documentElement.clientWidth;
-    const q = document.querySelector('.quick--float');
-    const qr = q && q.offsetWidth ? q.getBoundingClientRect() : null;
-    const rightLimit = qr && qr.width ? qr.left - 16 : vw - 16;
-    const need = 24 + 48;
-    root.classList.toggle('is-nav-below', !(r.left - need >= 16 && r.right + need <= rightLimit));
+    root.classList.toggle('is-nav-below', !navFitsOutside(frame, 24 + 48));
   };
   placeNav();
   let rt = 0;
@@ -559,7 +564,80 @@ function fadeIn(el) {
      스타일: common.css '의료진 소개'. 1024px 이하 = 사진 위 · 정보 아래, 이름 36px, 약력 1열
    지점 이동 버튼(.doc-branch-nav): 화면 아래 고정 [창원점 N][마산점 N] — 누르면 그 지점 제목이 헤더 + 24px 아래에 오게 스크롤, 스크롤 위치로 현재 지점 표시(aria-current),
      배너 구간에서는 숨기고 의료진 목록에 들어오면 나타나며 푸터에 닿으면 사라짐. 주소 해시 #changwon / #masan 반영(이 주소로 들어오면 그 지점으로 바로) */
+/* ---------- 의료진 소개 — 소개 블록 사진 갤러리 ([data-doc-gal], 2026-12-07 — doctors.html · 모양: common.css '.doc-gal') ----------
+   Swiper 14.5.0: 큰 사진(박스 오른쪽 칸) 1장씩 · loop 없음 · 자동 넘김 없음 · 전환 600ms(동작 줄이기면 0) · 키보드 좌우 · a11y(한국어)
+   작은 미리보기(박스 아래): Swiper thumbs 로 연결 — 큰 사진을 넘기면 선택(swiper-slide-thumb-active)도 따라감, 누르면(버튼 · 키보드 Enter 포함) 그 장으로
+     한 줄을 넘치면 옆으로 넘김(freeMode), 넘치지 않으면 가운데(centerInsufficientSlides)
+   화살표: 박스 양옆 바깥(세로 가운데) — 자리가 없으면 사진 칸 안 좌우로 옮김(.is-nav-inside, 버튼을 사진 칸으로 옮김). 768px 이하는 숨김(손가락으로 넘김) */
+function initDocGallery() {
+  const root = document.querySelector('[data-doc-gal]');
+  const mainEl = root?.querySelector('[data-doc-gal-main]');
+  const thumbsEl = root?.querySelector('[data-doc-gal-thumbs]');
+  if (!mainEl || !thumbsEl || typeof window.Swiper !== 'function') return;
+  const frame = root.querySelector('.doc-gal__frame');
+  const photo = root.querySelector('.doc-intro__photo');
+  const prevBtn = root.querySelector('[data-doc-gal-prev]');
+  const nextBtn = root.querySelector('[data-doc-gal-next]');
+  const mqReduce = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const speed = () => (mqReduce.matches ? 0 : 600);
+
+  const thumbs = new window.Swiper(thumbsEl, {
+    slidesPerView: 'auto',
+    spaceBetween: 12,
+    freeMode: true,
+    watchSlidesProgress: true,
+    centerInsufficientSlides: true,
+    speed: speed(),
+  });
+  const thumbBtns = [...thumbsEl.querySelectorAll('.doc-gal__thumb-btn')];
+  const main = new window.Swiper(mainEl, {
+    slidesPerView: 1,
+    speed: speed(),
+    loop: false,
+    navigation: { prevEl: prevBtn, nextEl: nextBtn },
+    thumbs: { swiper: thumbs },
+    keyboard: { enabled: true, onlyInViewport: true, pageUpDown: false },
+    a11y: {
+      enabled: true,
+      prevSlideMessage: '이전 사진',
+      nextSlideMessage: '다음 사진',
+      firstSlideMessage: '첫 번째 사진입니다',
+      lastSlideMessage: '마지막 사진입니다',
+      slideLabelMessage: '{{index}} / {{slidesLength}}',
+      containerMessage: null,
+      containerRoleDescriptionMessage: null,
+      itemRoleDescriptionMessage: null,
+    },
+    on: {
+      init: (s) => thumbBtns.forEach((b, k) => b.setAttribute('aria-current', String(k === s.activeIndex))),
+      slideChange: (s) => thumbBtns.forEach((b, k) => b.setAttribute('aria-current', String(k === s.activeIndex))),
+    },
+  });
+  // 미리보기 버튼: Swiper thumbs 는 마우스·터치 탭만 받으므로 키보드 Enter·Space 도 되게 직접 연결
+  thumbBtns.forEach((b, k) => b.addEventListener('click', () => main.slideTo(k)));
+  mqReduce.addEventListener?.('change', () => { main.params.speed = speed(); thumbs.params.speed = speed(); });
+
+  // 화살표 자리: 박스 양옆 바깥에 [16px + 화살표 44px] 이 들어가면 바깥(frame), 아니면 사진 칸 안
+  const placeNav = () => {
+    const inside = !navFitsOutside(frame, 16 + 44);
+    root.classList.toggle('is-nav-inside', inside);
+    const host = inside ? photo : frame;
+    if (prevBtn.parentElement !== host) host.append(prevBtn, nextBtn);
+    // 사진 칸 안일 때 플로팅 퀵메뉴가 사진 오른쪽 끝을 덮으면(태블릿 너비) 오른쪽 화살표를 퀵메뉴 왼쪽으로 비켜 둠
+    const q = document.querySelector('.quick--float');
+    const ql = q && q.offsetWidth ? q.getBoundingClientRect().left : Infinity;
+    const cover = inside ? Math.max(0, photo.getBoundingClientRect().right - ql) : 0;
+    root.style.setProperty('--doc-gal-next-shift', cover ? `${Math.ceil(cover) + 8}px` : '0px');
+  };
+  placeNav();
+  let rt = 0;
+  window.addEventListener('resize', () => { cancelAnimationFrame(rt); rt = requestAnimationFrame(placeNav); });
+  document.addEventListener('components:loaded', placeNav); // 퀵메뉴(include)가 들어온 뒤
+  window.addEventListener('load', () => { placeNav(); main.update(); thumbs.update(); }, { once: true });
+}
+
 function renderDoctorsPage() {
+  initDocGallery();
   const box = document.querySelector('[data-doctors-page]');
   if (!box) return;
   const { esc, img } = window.UI;
