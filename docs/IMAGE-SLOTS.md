@@ -8,6 +8,16 @@
 - 동작: `assets/js/pages.js` renderTreatmentPage · 자리 정의: `docs/content/treatments-6-content.md` 각 진료 '추가 블록' → `node scripts/content/md-to-treatments.js` → `node scripts/content/build-treatments.js`
 - 기존 홈페이지 상세에서 잘라낸 이미지(`자료/기존상세/…/crops`)는 저해상도·확인 필요 표현이 있어 쓰지 않습니다. 병원 원본 사진을 받아 넣어 주세요
 
+## 디자인 이미지 현황 (2026-12-07)
+
+| 이미지 | 상태 | 크기 · 기준 | 메모 |
+|---|---|---|---|
+| SNS 공유 썸네일 `assets/images/og-image.jpg` | **완료** | 1200×630 | 로고·병원명 디자인(원본 `자료/서브/img/og-image.png`). 25개 페이지 og:image(+ width·height·alt). 주소는 github.io 기준 — 정식 도메인 때 교체 |
+| 파비콘 · 홈 화면 아이콘 | **완료 (교체 예정)** | 원본 `assets/images/favicon-source.png` → `node scripts/build-icons.js` | `favicon.ico`(16·32·48) · `apple-touch-icon.png`(180) · `icons/icon-192.png` · `icon-512.png` · `site.webmanifest`. 지금 원본 444px · 16px 에서 'e'·별이 뭉개짐 → **512px 이상 원본과 작은 크기 전용 심볼(굵은 선, 별 없음)을 받으면 교체** |
+| 지점 바로가기 배경 `assets/images/branch-bar-bg.jpg` | **필요** (지금 `temp/` 스톡 사진) | **2400×1200** | 모든 페이지 푸터 위 사진 띠, 원내 데스크 전경. 화면 전체 폭 × 높이 260px(PC 일반) · 메인·치과소개 PC 는 화면 높이에 맞춰 최대 약 500px · 1024px 이하 260 · 768px 이하 160 — 가로 7:1 ~ 2.3:1 로 잘리므로 **중심 피사체는 세로 가운데 40% 안**. 사진 위 글자 없음(메인·치과소개 PC 만 위쪽에 투명 헤더 흰 로고·메뉴, 위 160px 어두운 그라데이션 자동) |
+| 소식 대체 썸네일 `assets/images/news-dummy-01.jpg` | **필요** (지금 `temp/` 임시) | **750×750** (1:1) | 메인 치과소식 카드에서 썸네일 없는 글에 표시. 지금 소식 88개는 모두 썸네일이 있어 안 보임 — 새 글을 사진 없이 올릴 때 대비 |
+| 진료과목 빈 칸 7개 | **대기** (이미지 받을 때까지) | 아래 각 진료 표 | 심미 `aes-whitening-light` · `aes-whitening-material`(800×600) / 일반 `general-material-inlay` · `general-material-resin`(800×600) · `general-case-crown` · `general-case-bridge` · `general-case-denture`(1200×900). 업로드본(FTP)에서는 자리표시 글자만 숨김 |
+
 ## 의료진 소개 상단 박스 사진 갤러리 — `assets/images/doctors-gallery/` (2026-12-07)
 - 위치: about/doctors.html 소개 블록(첫 섹션) 오른쪽 큰 사진(넘기는 슬라이드) + 박스 아래 작은 미리보기. 지금 7장 = 기존 사진(tour-masan-04.jpg) + doctors-gallery-01~06.jpg
 - 원본: `자료/의료진/진료사진/` — 01 = KakaoTalk_20261207_152046295_02 · 02 = _152051341 · 03 = _152051341_01 (1) · 04 = _152056625 · 05 = _152056625_02 · 06 = _152056625_04 (세로 사진). 가로 1200px(세로 사진은 900px) jpg 로 줄임

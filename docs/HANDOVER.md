@@ -39,6 +39,29 @@
 - **상담 폼: develop 은 전송 차단** (2026-12-07) — `/develop/` 주소에서는 Web3Forms 로 보내지 않음(`api.js` `isPreview` → `isDeliveryReady` false · `notifyByEmail` 생략). 입력 검사는 main 과 같고, 폼 버튼 아래·접수 뒤 화면에 '미리보기 화면에서는 실제로 접수되지 않습니다'. main 확정본은 지금처럼 실제 전송(키가 있을 때)
 - **정식 도메인 연결 시 develop 하위 주소는 뺀다** — 워크플로에서 'develop 받기' · 'develop/ 에 복사' · '미리보기 표시' 단계를 지우고 트리거를 main 만으로 (미리보기가 필요하면 별도 비공개 주소로)
 
+## FTP 업로드 (병원 서버 · Apache, 2026-12-07)
+
+> 접속 정보(호스트·계정·비밀번호)는 이 문서·저장소에 적지 않는다 — 따로 전달받아 보관
+
+1. 올릴 내용을 **main 에 먼저 반영**(develop → main merge · push). 스크립트는 작업 폴더가 아니라 git 의 `main` 을 읽는다
+2. 상담 폼 메일 알림을 쓰려면 프로젝트 루트 `.env` 에 `WEB3FORMS_ACCESS_KEY` 를 넣어 둔다(`.env.example` 참고, 커밋 금지). 없으면 폼이 '시안 화면입니다'로 보이고 병원에 전달되지 않는다
+3. `node scripts/build-ftp.js` 실행 → `dist-ftp/` 가 새로 만들어짐 (실행할 때마다 비우고 다시). 마지막 줄이 '검사 통과' 인지 확인
+4. FTP 프로그램으로 **`dist-ftp` 폴더 안의 파일·폴더들**을 서버 웹 루트(예: `public_html/`, `www/` — 호스팅마다 다름)에 올린다. `dist-ftp` 폴더 자체를 올리지 않는다(주소가 `/dist-ftp/…` 가 됨)
+   - `.htaccess` 는 점(.)으로 시작하는 숨김 파일이라 FTP 프로그램에서 안 보일 수 있음 → 숨김 파일 표시를 켜고 함께 올릴 것
+   - 다시 올릴 때 서버에서 지워진 파일은 자동으로 지워지지 않는다 → 이름이 바뀐 파일이 있으면 서버의 예전 파일을 지울 것
+
+`dist-ftp/` 에 들어가는 것 · 빠지는 것 (`scripts/build-ftp.js` 맨 위 INCLUDE · EXCLUDE)
+
+- 넣음: 페이지 HTML(`index.html` · `404.html` · `fee.html` · `privacy.html` · `about/` · `treatment/` · `community/` · `faq/` · `member/`), `components/`, `assets/`, `favicon.ico` · `apple-touch-icon.png` · `site.webmanifest`, `robots.txt`, `.htaccess`(생성), `assets/js/config.js`(생성)
+- 뺌: `admin/` 과 관리자 전용 `assets/js/admin*.js` · `assets/css/admin.css` — **서버 인증이 붙기 전이라 `?mock=admin` 으로 누구나 들어갈 수 있어서.** 관리자 시안은 github.io 주소에서 확인
+- 뺌: `assets/js/preview.js`(develop 미리보기 띠), `docs/` · `scripts/` · `README.md` · `.github/` · `.nojekyll`, `sitemap.xml`(주소가 github.io 기준 — 정식 오픈 때 도메인으로 고쳐 다시 넣기)
+- 뺌: 안 쓰는 이미지 — 퀵바 아이콘 5개(`icons/quick-*.png`), `promise-lab.jpg`, `temp/` 중 쓰는 곳 없는 것(`hero-bg` · `hero-03-event-implant` · `visual-general`)과 같은 이름의 실제 사진이 있어 안 쓰이는 임시 사진(자동)
+- **검색 차단(정식 오픈 전):** `robots.txt` 를 전체 금지(`Disallow: /`)로 바꾸고 모든 페이지에 `<meta name="robots" content="noindex, nofollow">`. 저장소(main)의 파일은 그대로이고 업로드본에만 들어감
+  - 정식 오픈(검색 허용) 때: `node scripts/build-ftp.js --allow-index` — 이때 페이지 안 github.io 주소(canonical · og:url · og:image · 구조화 데이터)와 `robots.txt` Sitemap 줄을 도메인 주소로 먼저 고칠 것
+- `.htaccess`: 404 → `/404.html`(기존 사이트 `/bbs/board.php?bo_table=story…` 주소 이동도 여기서), http → https 이동은 **주석 처리** — 인증서 적용(https 로 정상 접속) 확인 후 주석 해제
+- 빈 이미지 칸(사진이 아직 없는 칸)의 자리표시 글자(파일명 · 권장 크기)는 **업로드본에서만 숨김** — `sub.css` 끝에 `.t-slot__ph { visibility: hidden; }` 추가. 회색 칸은 남고, 사진을 넣으면 그대로 채워짐. 저장소·github.io 에서는 글자가 보임(어떤 파일을 넣을지 확인용)
+- 아이콘: 원본 `assets/images/favicon-source.png` 를 바꾼 뒤 `node scripts/build-icons.js` → `favicon.ico`(16·32·48) · `apple-touch-icon.png`(180) · `assets/images/icons/icon-192.png` · `icon-512.png` · `site.webmanifest` 다시 생성(Node 만 있으면 됨). 원본은 업로드본에 넣지 않음
+
 ## 기존 사이트 글 가져오기 (치과스토리 → 치과소식, 2026-11-05)
 
 - 원본: https://whiteedental.co.kr/bbs/board.php?bo_table=story — 공개된 글 88개 전부 (게시판 상단 'Total 96건'은 삭제된 글이 포함된 카운터. 목록 7페이지는 비어 있고 wr_id 1·5·91 이후는 '글이 존재하지 않습니다')
@@ -122,7 +145,7 @@
 | hero-01.jpg | [3779713](https://www.pexels.com/photo/3779713/) | Andrea Piacquadio | Pexels License |
 | hero-02.jpg | [3845625](https://www.pexels.com/photo/3845625/) | Pexels 페이지에서 확인 | Pexels License |
 | hero-03-event-implant.jpg | [6502306](https://www.pexels.com/photo/6502306/) | cottonbro studio | Pexels License |
-| hero-bg.jpg, og-image.jpg, tour-*-01/05 | [6812453](https://www.pexels.com/photo/6812453/) | Pavel Danilyuk | Pexels License |
+| hero-bg.jpg, tour-*-01/05 (temp/og-image.jpg 도 — 실제 og-image.jpg 는 2026-12-07 병원 로고 디자인으로 교체) | [6812453](https://www.pexels.com/photo/6812453/) | Pavel Danilyuk | Pexels License |
 | doctors-bg.jpg, tour-*-04/01 | [8459996](https://www.pexels.com/photo/8459996/) | Pexels 페이지에서 확인 | Pexels License |
 | branch-bar-bg.jpg, tour-*-05/03 | [305568](https://www.pexels.com/photo/305568/) | Pexels 페이지에서 확인 | Pexels License |
 | clinic-implant.jpg | [6502340](https://www.pexels.com/photo/6502340/) | cottonbro studio | Pexels License |
@@ -250,7 +273,7 @@
 - [ ] 상담문의 8개 함수 연결 (`listInquiries` · `getInquiry` · `createInquiry` · `adminListInquiries` · `adminGetInquiry` · `answerInquiry` · `updateInquiryStatus` · `deleteInquiry`)
 - [ ] **API-SPEC 3장 '서버에서 반드시 처리할 것'** 전부 — 비밀번호 해시·틀린 횟수 제한, 목록은 공개 필드만, 관리자 인증·권한, 스팸(같은 연락처 10분 내 재등록·링크 글)·요청 횟수 제한, 보관 기간 지나면 파기
 - [ ] 관리자 로그인 + `/admin/` 접근 막기 — 지금 `admin/login.html` 은 화면 흐름만 있는 시안(`?mock=admin` 이면 통과, 보안 아님). 서버 인증·세션·모든 관리자 API 권한 검사 필요 (API-SPEC 4-8) → 교체할 때 **`?mock=admin` 시연 로그인 처리(`api.js` `demoAdmin`)는 삭제**
-- [ ] ⚠️ **정식 오픈 시 서버 인증 연결 전까지 `admin/` 배포 제외 또는 접근 차단 필요** — 지금은 배포 대상에 `admin` 이 들어 있음(`.github/workflows/deploy.yml` 복사 목록 · README '배포 때만 하는 작업'). 검색 노출은 `robots.txt` `Disallow: /admin/` + 모든 admin 페이지 `noindex, nofollow` 로 막아 두었지만 주소를 알면 열림
+- [ ] ⚠️ **정식 오픈 시 서버 인증 연결 전까지 `admin/` 배포 제외 또는 접근 차단 필요** — 지금은 배포 대상에 `admin` 이 들어 있음(`.github/workflows/deploy.yml` 복사 목록 · README '배포 때만 하는 작업'). 검색 노출은 `robots.txt` `Disallow: /admin/` + 모든 admin 페이지 `noindex, nofollow` 로 막아 두었지만 주소를 알면 열림 — **FTP 업로드본(`scripts/build-ftp.js`)은 `admin/` 을 뺌(2026-12-07)**, GitHub Pages 확정본에는 아직 들어 있음
 - [ ] **현재 관리자 저장은 브라우저 저장소(시연용) — 서버 연결 시 `api.js` 함수만 교체** (2026-12-07, API-SPEC 4-11). 관리자에서 바꾼 글·사진(localStorage·IndexedDB)은 **같은 브라우저에서만** 홈페이지에 반영되고, 다른 기기·다른 사람에게는 안 보임. 서버 연결 때 api.js '시연용 브라우저 저장소' 덩어리 · `sourceRows` · 내보내기·초기화 · `admin-export.js` · 대시보드 '시연 데이터' 칸을 지움
 - **관리자 수정 내용을 누구에게나 보이게 반영하는 법 (서버 연결 전)**
   1. 관리자에서 수정 → 대시보드 아래 '시연 데이터' → **데이터 내보내기** → `witee-admin-data-날짜-시각.zip` 이 내려받아짐 (`?mock=N` 미리보기 주소에서는 막힘)

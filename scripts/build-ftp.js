@@ -1,0 +1,198 @@
+/* ==========================================================================
+   FTP 업로드용 폴더 만들기 — main 브랜치 내용으로 dist-ftp/ 를 새로 만든다 (2026-12-07)
+     node scripts/build-ftp.js                 main 기준 (기본)
+     node scripts/build-ftp.js --ref develop   다른 브랜치·커밋으로 (확인용)
+     node scripts/build-ftp.js --allow-index   검색 차단을 넣지 않음 — 정식 오픈(검색 허용) 때만
+   - 지금 작업 폴더(develop·수정 중인 파일)가 아니라 git 에 커밋된 main 을 읽는다 → main 에 올린 뒤 실행할 것
+   - 실행할 때마다 dist-ftp/ 를 비우고 다시 만든다. dist-ftp/ 는 git 에 올리지 않음(.gitignore)
+   - 업로드: dist-ftp 폴더 '안의 파일들'을 서버 웹 루트에 (폴더 자체 말고) — docs/HANDOVER.md 'FTP 업로드'
+
+   하는 일
+     1) 사이트가 쓰는 파일만 복사 (INCLUDE) — docs · scripts · admin · README · .github 등은 넣지 않음
+     2) 빼는 파일 (EXCLUDE): 관리자 전용 JS·CSS, develop 미리보기 띠(preview.js), 안 쓰는 이미지
+     3) assets/js/config.js 생성 (scripts/build-config.js 와 같은 방식 — 프로젝트 루트 .env 또는 환경변수)
+     4) 검색 차단: robots.txt 전체 금지 + 모든 페이지 <meta name="robots" content="noindex, nofollow">
+     5) .htaccess (Apache): 404 → /404.html, http→https 이동은 주석(인증서 적용 확인 후 해제)
+        + 빈 이미지 칸의 자리표시 글자(파일명 · 권장 크기) 숨김 — sub.css 끝에 한 줄 추가 (업로드본만)
+     6) 마지막에 검사 — 검색 차단·admin 제외·빠진 파일이 없는지. 문제가 있으면 오류로 끝남
+   ========================================================================== */
+const fs = require('fs');
+const path = require('path');
+const { execFileSync, spawnSync } = require('child_process');
+
+const ROOT = path.resolve(__dirname, '..');
+const OUT = path.join(ROOT, 'dist-ftp');
+const args = process.argv.slice(2);
+const REF = args.includes('--ref') ? args[args.indexOf('--ref') + 1] : 'main';
+const ALLOW_INDEX = args.includes('--allow-index');
+
+/* ---------- 1) 넣을 것: 맨 위 파일·폴더 ----------
+   admin/ 은 넣지 않는다 — 서버 인증이 붙기 전이라 ?mock=admin 으로 누구나 들어갈 수 있음 (관리자 시안은 github.io 주소에서 확인)
+   sitemap.xml 은 넣지 않는다 — 주소가 github.io 기준이고, 지금은 검색 차단 중. 정식 오픈 때 도메인 주소로 고쳐 다시 넣을 것
+   .nojekyll(GitHub Pages 전용)도 넣지 않음 */
+const INCLUDE = [
+  'index.html', '404.html', 'fee.html', 'privacy.html', 'favicon.ico', 'apple-touch-icon.png', 'site.webmanifest', 'robots.txt',
+  'about/', 'treatment/', 'community/', 'faq/', 'member/', 'components/', 'assets/',
+];
+
+/* ---------- 2) 빼는 것 ---------- */
+const EXCLUDE = new Set([
+  // 관리자 페이지 전용 (admin/ 을 빼므로 쓰는 곳 없음)
+  'assets/js/admin.js', 'assets/js/admin-board.js', 'assets/js/admin-export.js', 'assets/css/admin.css',
+  // develop 미리보기 띠 — develop/ 하위 주소 배포 때만 쓰임 (scripts/build-preview.js)
+  'assets/js/preview.js',
+  // 작업용 메모 · 원본
+  'assets/images/README.md',
+  'assets/images/favicon-source.png', // 아이콘 원본 (scripts/build-icons.js 가 읽음) — 사이트에서 쓰지 않음
+  // 안 쓰는 이미지 — 2026-12-07 확인 (교체 전·삭제된 화면용)
+  'assets/images/icons/quick-implant.png', 'assets/images/icons/quick-orthodontics.png', 'assets/images/icons/quick-general.png',
+  'assets/images/icons/quick-wisdom-scaling.png', 'assets/images/icons/quick-aesthetic.png', // 히어로 퀵바 아이콘 — 퀵바 삭제(117b2e0)
+  'assets/images/promise-lab.jpg', // 메인 4가지 약속 예전 사진 — 지금 site-data.js 약속 목록에 없음
+  'assets/images/temp/hero-bg.jpg', // 예전 히어로 배경 — 쓰는 곳 없음
+  'assets/images/temp/hero-03-event-implant.jpg', // 히어로 이벤트 슬라이드 — 2026-11-09 삭제
+  'assets/images/temp/visual-general.jpg', // 예전 서브 배너 임시 사진 — 쓰는 곳 없음
+]);
+// temp/ 의 임시 사진은 assets/images/ 에 같은 이름의 실제 사진이 있으면 쓰이지 않는다(실제 사진이 위에 덮임) → 자동으로 뺀다
+const isShadowedTemp = (f, all) => f.startsWith('assets/images/temp/') && all.has(`assets/images/${f.slice('assets/images/temp/'.length)}`);
+
+const ROBOTS_META = '<meta name="robots" content="noindex, nofollow">';
+const ROBOTS_TXT = `# 검색 차단 — 정식 오픈 전 (scripts/build-ftp.js 가 만든 파일)
+# 정식 오픈 때: node scripts/build-ftp.js --allow-index 로 다시 만들면 저장소의 robots.txt 가 그대로 들어감
+User-agent: *
+Disallow: /
+`;
+const HTACCESS = `# Apache 설정 — scripts/build-ftp.js 가 만든 파일 (dist-ftp/.htaccess)
+# 서버가 .htaccess 를 읽지 않으면(AllowOverride None) 아무 효과가 없다 — 호스팅 업체에 확인
+
+# 한글이 깨지지 않게
+AddDefaultCharset UTF-8
+AddType image/webp .webp
+AddType image/svg+xml .svg
+AddType application/json .json
+
+# 없는 주소 → 404.html (기존 사이트 주소 /bbs/board.php?bo_table=story… 도 404.html 이 새 주소로 보내 줌)
+ErrorDocument 404 /404.html
+
+# http → https 이동 — 인증서 적용 확인 후 주석 해제
+#   https:// 로 사이트가 정상으로 열리는지 먼저 확인할 것 (인증서 없이 켜면 사이트 전체가 안 열림)
+# <IfModule mod_rewrite.c>
+#   RewriteEngine On
+#   RewriteCond %{HTTPS} off
+#   RewriteRule ^(.*)$ https://%{HTTP_HOST}/$1 [R=301,L]
+# </IfModule>
+`;
+
+/* ---------- git 에서 REF 의 파일 읽기 ---------- */
+const git = (...a) => execFileSync('git', a, { cwd: ROOT, maxBuffer: 1 << 28, stdio: ['ignore', 'pipe', 'pipe'] });
+let commit;
+try { commit = git('rev-parse', '--short', `${REF}^{commit}`).toString().trim(); } catch (e) {
+  console.error(`'${REF}' 브랜치(커밋)를 찾을 수 없습니다.`); process.exit(1);
+}
+try { // 원격보다 뒤처졌으면 알려 주기만 (가져오지는 않음)
+  const remote = git('rev-parse', '--short', `origin/${REF}`).toString().trim();
+  if (remote !== commit) console.warn(`⚠ 로컬 ${REF}(${commit}) 가 origin/${REF}(${remote}) 와 다릅니다 — 필요하면 git pull 후 다시 실행`);
+} catch (e) { /* 원격 브랜치 없음 */ }
+
+const tree = git('ls-tree', '-r', '-z', '--full-tree', REF).toString('utf8').split('\0').filter(Boolean).map((line) => {
+  const [meta, file] = line.split('\t');
+  const [mode, type, sha] = meta.split(' ');
+  return { mode, type, sha, file };
+}).filter((x) => x.type === 'blob' && x.mode !== '120000'); // 바로가기(심볼릭 링크) 제외
+const allFiles = new Set(tree.map((x) => x.file));
+const included = (f) => INCLUDE.some((p) => (p.endsWith('/') ? f.startsWith(p) : f === p));
+const picked = tree.filter((x) => included(x.file) && !EXCLUDE.has(x.file) && !isShadowedTemp(x.file, allFiles));
+const skippedImages = tree.filter((x) => included(x.file) && (EXCLUDE.has(x.file) || isShadowedTemp(x.file, allFiles)) && x.file.startsWith('assets/images/'));
+const missingExclude = [...EXCLUDE].filter((f) => !allFiles.has(f));
+
+// git cat-file --batch 로 한 번에 읽기
+const batch = spawnSync('git', ['cat-file', '--batch'], { cwd: ROOT, input: picked.map((x) => x.sha).join('\n') + '\n', maxBuffer: 1 << 30 });
+if (batch.status !== 0) { console.error(batch.stderr.toString()); process.exit(1); }
+const buf = batch.stdout;
+let pos = 0;
+const blobs = new Map();
+for (const x of picked) {
+  const nl = buf.indexOf(0x0a, pos);
+  const size = Number(buf.slice(pos, nl).toString().split(' ')[2]);
+  blobs.set(x.file, buf.slice(nl + 1, nl + 1 + size));
+  pos = nl + 1 + size + 1;
+}
+
+/* ---------- 쓰기 ---------- */
+fs.rmSync(OUT, { recursive: true, force: true });
+const write = (rel, data) => {
+  const p = path.join(OUT, rel);
+  fs.mkdirSync(path.dirname(p), { recursive: true });
+  fs.writeFileSync(p, data);
+};
+for (const x of picked) write(x.file, blobs.get(x.file));
+
+// 3) config.js — build-config.js 와 같은 값 (.env 또는 환경변수, 공개용 키만)
+const PUBLIC_KEYS = ['WEB3FORMS_ACCESS_KEY', 'SUPABASE_URL', 'SUPABASE_ANON_KEY'];
+const envFile = path.join(ROOT, '.env');
+const dotenv = fs.existsSync(envFile) ? Object.fromEntries(fs.readFileSync(envFile, 'utf8').split(/\r?\n/).map((l) => l.trim())
+  .filter((l) => l && !l.startsWith('#') && l.includes('='))
+  .map((l) => { const i = l.indexOf('='); return [l.slice(0, i).trim(), l.slice(i + 1).trim().replace(/^["']|["']$/g, '')]; })) : {};
+const env = { ...dotenv, ...process.env };
+const config = Object.fromEntries(PUBLIC_KEYS.map((k) => [k, env[k] || '']));
+write('assets/js/config.js', `/* 자동 생성 파일 — 직접 수정하지 말 것 (scripts/build-ftp.js) */\nwindow.SITE_CONFIG = ${JSON.stringify(config, null, 2)};\n`);
+const emptyKeys = PUBLIC_KEYS.filter((k) => !config[k]);
+
+// 4) 검색 차단 — 페이지 = 맨 위·하위 폴더의 .html (조각 파일 components/ · assets/ 안 html 은 제외)
+const isPage = (f) => f.endsWith('.html') && !f.startsWith('components/') && !f.startsWith('assets/');
+const pages = picked.map((x) => x.file).filter(isPage);
+if (!ALLOW_INDEX) {
+  write('robots.txt', ROBOTS_TXT);
+  for (const f of pages) {
+    const p = path.join(OUT, f);
+    let html = fs.readFileSync(p, 'utf8');
+    html = /<meta\s+name=["']robots["'][^>]*>/i.test(html)
+      ? html.replace(/<meta\s+name=["']robots["'][^>]*>/i, ROBOTS_META)
+      : html.replace('</head>', `  ${ROBOTS_META}\n</head>`);
+    fs.writeFileSync(p, html);
+  }
+}
+
+// 5) .htaccess
+write('.htaccess', HTACCESS);
+
+// 5-1) 빈 이미지 칸의 자리표시 글자('파일명 · 권장 크기') 숨김 — 업로드본에서만. 회색 칸은 그대로 (사진이 들어오면 pages.js 가 위에 덮음)
+//      저장소·github.io 에서는 그대로 보여 어떤 파일을 넣을지 확인할 수 있게
+const SLOT_CSS = 'assets/css/sub.css';
+const SLOT_RULE = '\n/* 업로드본 전용 (scripts/build-ftp.js): 빈 이미지 칸 자리표시 글자 숨김 */\n.t-slot__ph { visibility: hidden; }\n';
+fs.appendFileSync(path.join(OUT, SLOT_CSS), SLOT_RULE);
+
+/* ---------- 6) 검사 ---------- */
+const problems = [];
+const exists = (rel) => fs.existsSync(path.join(OUT, rel));
+if (exists('admin')) problems.push('admin/ 폴더가 들어 있음');
+if (!fs.readFileSync(path.join(OUT, SLOT_CSS), 'utf8').includes('.t-slot__ph { visibility: hidden; }')) problems.push('자리표시 글자 숨김 규칙이 없음');
+for (const f of [...EXCLUDE].filter((f) => f.startsWith('assets/js/') || f.startsWith('assets/css/'))) if (exists(f)) problems.push(`빼야 할 파일이 들어 있음: ${f}`);
+for (const f of ['index.html', '404.html', 'robots.txt', 'favicon.ico', 'apple-touch-icon.png', 'site.webmanifest', 'assets/images/icons/icon-192.png', 'assets/images/icons/icon-512.png', '.htaccess', 'assets/js/config.js']) if (!exists(f)) problems.push(`없음: ${f}`);
+if (!ALLOW_INDEX) {
+  const robots = fs.readFileSync(path.join(OUT, 'robots.txt'), 'utf8');
+  if (!/^User-agent:\s*\*\s*$/m.test(robots) || !/^Disallow:\s*\/\s*$/m.test(robots)) problems.push('robots.txt 가 전체 금지가 아님');
+  const noMeta = pages.filter((f) => !fs.readFileSync(path.join(OUT, f), 'utf8').includes(ROBOTS_META));
+  if (noMeta.length) problems.push(`noindex 없는 페이지: ${noMeta.join(', ')}`);
+}
+// 남은 페이지·스크립트가 빠진 파일(admin · preview.js)을 부르고 있지 않은지
+const shipped = picked.map((x) => x.file).filter((f) => /\.(html|js|css)$/.test(f));
+for (const f of shipped) {
+  const s = fs.readFileSync(path.join(OUT, f), 'utf8');
+  if (/(src|href)=["'][^"']*admin\//.test(s)) problems.push(`${f}: admin/ 링크가 있음`);
+  if (/<script[^>]+src=["'][^"']*assets\/js\/(preview|admin[\w-]*)\.js/.test(s) || /<link[^>]+href=["'][^"']*assets\/css\/admin\.css/.test(s)) problems.push(`${f}: 뺀 JS·CSS 를 부름`);
+}
+
+/* ---------- 결과 ---------- */
+const sizeOf = (dir) => fs.readdirSync(dir, { withFileTypes: true }).reduce((n, e) => n + (e.isDirectory() ? sizeOf(path.join(dir, e.name)) : fs.statSync(path.join(dir, e.name)).size), 0);
+const count = (dir) => fs.readdirSync(dir, { withFileTypes: true }).reduce((n, e) => n + (e.isDirectory() ? count(path.join(dir, e.name)) : 1), 0);
+const mb = (n) => `${(n / 1048576).toFixed(1)}MB`;
+console.log(`dist-ftp/ 생성 — ${REF} (${commit}) · 파일 ${count(OUT)}개 · ${mb(sizeOf(OUT))}`);
+console.log(`  검색 차단: ${ALLOW_INDEX ? '넣지 않음 (--allow-index)' : `robots.txt 전체 금지 + 페이지 ${pages.length}개 noindex`}`);
+console.log(`  뺀 이미지 ${skippedImages.length}개 (${mb(skippedImages.reduce((n, x) => n + Number(git('cat-file', '-s', x.sha).toString()), 0))}) — 목록은 이 파일 EXCLUDE · temp/ 중 실제 사진이 있는 것`);
+if (emptyKeys.length) console.warn(`  ⚠ config.js 비어 있는 값: ${emptyKeys.join(', ')} — 상담 폼이 '시안 화면입니다'로 보이고 병원에 전달되지 않음 (.env 확인)`);
+if (missingExclude.length) console.warn(`  참고: EXCLUDE 에 있지만 ${REF} 에 없는 파일 ${missingExclude.length}개 (지워졌으면 목록에서 빼도 됨): ${missingExclude.join(', ')}`);
+if (problems.length) {
+  console.error(`\n✖ 검사 실패 ${problems.length}건\n  - ${problems.join('\n  - ')}`);
+  process.exit(1);
+}
+console.log('  검사 통과 — admin 없음 · 빠진 필수 파일 없음' + (ALLOW_INDEX ? '' : ' · 검색 차단 확인'));
