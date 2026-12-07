@@ -207,6 +207,19 @@
 - [ ] 회원 이용약관 (서버 연결·회원가입 때)
 - [ ] 주차·대중교통 안내
 
+## 정식 오픈 전 할 일
+
+시안용으로 넣어 둔 장치 — 정식 오픈 때 끄거나 지운다. 서버 연결 항목은 아래 '서버 연결'에 있다.
+
+- [ ] 관리자 `?mock=admin` 시연 로그인 제거 → 실제 관리자 인증(API-SPEC 4-8)으로 교체 — 아래 '서버 연결' '관리자 로그인 + `/admin/` 접근 막기' 항목
+- [ ] **다른 `?mock=` 주소 장치 끄기** (2026-12-07 추가) — 지금은 주소만 붙이면 누구나 더미 화면을 볼 수 있음. 모두 `assets/js/api.js` 안 (`mockCount` · `mockRows` · `mockBranch` · `mockQuery` 와 이를 부르는 곳)
+  - `?mock=N` — 공지사항 더미 글 N개 · 치료사례·치과 활동 등 미리보기 (관리자 `?mock=admin` 과 같은 이름이라 함께 정리)
+  - `?mockNews=N` — 치과소식 글 N개
+  - `?mockBranch=changwon|masan|both` — 더미 공지 지점 바꾸기
+  - `?mockPopup=N` — 메인 레이어 팝업 미리보기
+  - 같은 성격: `?login=1` / `?login=0` — 비로그인인데 로그인 상태로 보이게(치료사례 사진 등 확인용, `isLoggedIn`)
+- [ ] 관리자 시연 데이터(브라우저 localStorage·IndexedDB 저장, 대시보드 '데이터 내보내기'·'시연 데이터 초기화')는 시안용 → 서버 연결 시 대체 — 지울 곳은 아래 '서버 연결' '현재 관리자 저장은 브라우저 저장소(시연용)' 항목
+
 ## 서버 연결 (회원·게시판·상담문의·관리자)
 
 **`docs/API-SPEC.md` 참고 — `assets/js/api.js` 만 교체하면 서버 연결됨.** 화면 코드는 `window.API` 함수만 부르고 저장 방식을 모른다.
@@ -218,7 +231,7 @@
 - [ ] 서버 선택 (병원 또는 회사 명의 계정 — 개인 계정 금지) · 비용·데이터 보관 위치(국외 이전 여부) 확인
 - [ ] 상담문의 8개 함수 연결 (`listInquiries` · `getInquiry` · `createInquiry` · `adminListInquiries` · `adminGetInquiry` · `answerInquiry` · `updateInquiryStatus` · `deleteInquiry`)
 - [ ] **API-SPEC 3장 '서버에서 반드시 처리할 것'** 전부 — 비밀번호 해시·틀린 횟수 제한, 목록은 공개 필드만, 관리자 인증·권한, 스팸(같은 연락처 10분 내 재등록·링크 글)·요청 횟수 제한, 보관 기간 지나면 파기
-- [ ] 관리자 로그인 + `/admin/` 접근 막기 — 지금 `admin/login.html` 은 화면 흐름만 있는 시안(`?mock=admin` 이면 통과, 보안 아님). 서버 인증·세션·모든 관리자 API 권한 검사 필요 (API-SPEC 4-8)
+- [ ] 관리자 로그인 + `/admin/` 접근 막기 — 지금 `admin/login.html` 은 화면 흐름만 있는 시안(`?mock=admin` 이면 통과, 보안 아님). 서버 인증·세션·모든 관리자 API 권한 검사 필요 (API-SPEC 4-8) → 교체할 때 **`?mock=admin` 시연 로그인 처리(`api.js` `demoAdmin`)는 삭제**
 - [ ] ⚠️ **정식 오픈 시 서버 인증 연결 전까지 `admin/` 배포 제외 또는 접근 차단 필요** — 지금은 배포 대상에 `admin` 이 들어 있음(`.github/workflows/deploy.yml` 복사 목록 · README '배포 때만 하는 작업'). 검색 노출은 `robots.txt` `Disallow: /admin/` + 모든 admin 페이지 `noindex, nofollow` 로 막아 두었지만 주소를 알면 열림
 - [ ] **현재 관리자 저장은 브라우저 저장소(시연용) — 서버 연결 시 `api.js` 함수만 교체** (2026-12-07, API-SPEC 4-11). 관리자에서 바꾼 글·사진(localStorage·IndexedDB)은 **같은 브라우저에서만** 홈페이지에 반영되고, 다른 기기·다른 사람에게는 안 보임. 서버 연결 때 api.js '시연용 브라우저 저장소' 덩어리 · `sourceRows` · 내보내기·초기화 · `admin-export.js` · 대시보드 '시연 데이터' 칸을 지움
 - **관리자 수정 내용을 누구에게나 보이게 반영하는 법 (서버 연결 전)**
