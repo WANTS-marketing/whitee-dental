@@ -218,9 +218,16 @@ ${F.items.map((s, i) => `            <li class="t-flow__item"><span class="t-flo
   <meta property="og:description" content="${esc(t.description)}">
   <meta property="og:url" content="${url}">
   <meta property="og:image" content="${SITE_URL}/assets/images/og-image.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="화이트e치과 창원점·마산점">
   <meta property="og:locale" content="ko_KR">
   <meta name="twitter:card" content="summary_large_image">
-  <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="../favicon.ico" sizes="16x16 32x32 48x48">
+  <link rel="icon" href="../assets/images/icons/icon-192.png" type="image/png" sizes="192x192">
+  <link rel="apple-touch-icon" href="../apple-touch-icon.png">
+  <link rel="manifest" href="../site.webmanifest">
+  <meta name="theme-color" content="#16233F">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 ${cases.length ? '  <link rel="stylesheet" href="../assets/vendor/swiper/swiper-bundle.min.css"><!-- 갤러리(Swiper 14.5.0, MIT) — 갤러리가 있는 페이지만. sub.css 보다 먼저(사이트 모양이 덮어씀) -->\n' : ''}  <link rel="stylesheet" href="../assets/css/variables.css">
   <link rel="stylesheet" href="../assets/css/common.css">
@@ -342,7 +349,11 @@ write('treatment/wisdom-scaling.html', `<!DOCTYPE html>
   <meta name="robots" content="noindex, follow">
   <link rel="canonical" href="${SITE_URL}/treatment/wisdom-tooth.html">
   <meta http-equiv="refresh" content="0; url=wisdom-tooth.html">
-  <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="../favicon.ico" sizes="16x16 32x32 48x48">
+  <link rel="icon" href="../assets/images/icons/icon-192.png" type="image/png" sizes="192x192">
+  <link rel="apple-touch-icon" href="../apple-touch-icon.png">
+  <link rel="manifest" href="../site.webmanifest">
+  <meta name="theme-color" content="#16233F">
   <link rel="stylesheet" href="../assets/css/variables.css">
   <link rel="stylesheet" href="../assets/css/common.css">
   <style>.moved { max-width: 520px; margin: 120px auto; padding: 0 24px; text-align: center; line-height: 1.8; } .moved a { color: var(--color-accent); font-weight: 600; text-decoration: underline; } .moved ul { margin-top: 16px; display: flex; justify-content: center; gap: 24px; }</style>

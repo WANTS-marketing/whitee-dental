@@ -10,6 +10,8 @@ assets/js/config.js
 node_modules/
 dist/
 _site/
+# FTP 업로드용 폴더 (scripts/build-ftp.js 가 main 으로 새로 만듦)
+dist-ftp/
 
 # OS·에디터
 .DS_Store
