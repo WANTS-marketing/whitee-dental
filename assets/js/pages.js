@@ -866,15 +866,18 @@ function renderClinic() {
 /* ---------- 커뮤니티 게시판 (치과소식·공지사항·치료사례 목록 + 상세) — assets/js/board.js ---------- */
 
 /* ---------- 자주 묻는 질문 ---------- */
-/* FAQ 게시판 — 카테고리(자주 찾는 질문 = featured) + 검색(질문+답변 즉시 필터) + 아코디언
-   카테고리 이름은 assets/data/faq.json 의 category 값과 같아야 한다 */
-const FAQ_CATS = ['자주 찾는 질문', '전체', '임플란트', '치아교정', '일반치료', '사랑니·스케일링', '심미치료', '진료·예약', '비용'];
+/* FAQ 게시판 — 분류 탭('전체' + 주요 질문 · 진료별 질문 · 일반 질문 · 창원점 · 마산점) + 아코디언 (2026-12-07 FAQ 50문항)
+   분류 = api.js FAQ_CATEGORIES (데이터 category 키) · 주소 ?cat=changwon 처럼 열면 그 탭으로 시작, 탭을 누르면 주소도 바뀜(뒤로 가기 X — replaceState)
+   창원점·마산점 탭은 지점색 점만(글자·바탕은 다른 탭과 같음) · 처음엔 모두 닫힘 · 답변 안 전화번호는 tel: 링크 · 검색 없음 (2026-12-07)
+   구조화 데이터(FAQPage)는 faq/index.html 에 정적으로 — scripts/content/md-to-faq.js 가 faq.json 과 함께 만든다 */
 async function renderFaqList() {
   const box = document.querySelector('[data-faq-list]');
   if (!box) return;
   const catsEl = document.querySelector('[data-faq-cats]');
   const catsWrap = document.querySelector('[data-faq-cats-wrap]');
   const countEl = document.querySelector('[data-faq-count]');
+  const CATS = [['all', '전체'], ...Object.entries(window.API.FAQ_CATEGORIES || {})];
+  const BRANCH_TABS = ['changwon', 'masan'];
   // 칩 줄이 넘칠 때: 오른쪽 끝 흐림(.is-fade-end) — 끝까지 밀면 없앰. 선택한 칩은 보이게 스크롤
   function fadeEdge() {
     const over = catsWrap.scrollWidth > catsWrap.clientWidth + 1;
@@ -883,64 +886,63 @@ async function renderFaqList() {
   }
   catsWrap.addEventListener('scroll', fadeEdge, { passive: true });
   window.addEventListener('resize', fadeEdge);
-  new ResizeObserver(fadeEdge).observe(catsWrap); // 글자 크기 단계 바뀔 때도
-  const search = document.querySelector('[data-faq-search]');
+  new ResizeObserver(fadeEdge).observe(catsWrap);
   const { esc } = window.UI;
   const chevron = '<svg class="faq-item__arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M5 9l7 7 7-7"/></svg>';
   let rows = [];
-  let cat = FAQ_CATS[0];
+  const fromUrl = new URLSearchParams(location.search).get('cat');
+  let cat = CATS.some(([k]) => k === fromUrl) ? fromUrl : 'all';
 
   const item = (f, i) => `
     <li class="faq-item">
       <button class="accordion__btn faq-item__btn" type="button" id="faq-q${i}" aria-expanded="false" aria-controls="faq-a${i}">
         <span class="faq-item__mark" aria-hidden="true">Q</span>
-        <span class="faq-item__cat">${esc(f.category || '')}</span>
+        <span class="faq-item__cat">${esc(f.categoryName || '')}</span>
         <span class="faq-item__text">${esc(f.question)}</span>
         ${chevron}
       </button>
       <div class="accordion__panel" id="faq-a${i}" role="region" aria-labelledby="faq-q${i}">
         <div class="faq-item__answer">
           <span class="faq-item__mark" aria-hidden="true">A</span>
-          <p class="faq-item__a">${esc(f.answer || '답변 준비 중입니다.')}</p>
+          <p class="faq-item__a">${window.UI.answerHtml(f.answer)}</p>
         </div>
       </div>
     </li>`;
 
-  const inCat = (c, list) => (c === '자주 찾는 질문' ? list.filter((r) => r.featured) : c === '전체' ? list : list.filter((r) => r.category === c));
-  // 분류 칩 (커뮤니티 게시판 분류 칩과 같은 .board-cats__btn) — 옆 숫자 = 지금 검색어 기준 질문 수
-  function drawCats(found) {
-    catsEl.innerHTML = FAQ_CATS.map((c) => `<li><button type="button" class="board-cats__btn" data-faq-cat="${esc(c)}" aria-pressed="${c === cat}">${esc(c)} <span class="board-cats__n">${inCat(c, found).length}</span></button></li>`).join('');
+  const inCat = (c) => (c === 'all' ? rows : rows.filter((r) => r.category === c));
+  // 분류 칩 (커뮤니티 게시판 분류 칩과 같은 .board-cats__btn) — 옆 숫자 = 질문 수, 지점 탭은 앞에 지점색 점
+  function drawCats() {
+    catsEl.innerHTML = CATS.map(([k, name]) => `<li><button type="button" class="board-cats__btn" data-faq-cat="${esc(k)}" aria-pressed="${k === cat}">${BRANCH_TABS.includes(k) ? `<i class="faq-cats__dot faq-cats__dot--${esc(k)}" aria-hidden="true"></i>` : ''}${esc(name)} <span class="board-cats__n">${inCat(k).length}</span></button></li>`).join('');
   }
   function draw() {
-    const q = search.value.trim().toLowerCase();
-    const found = q ? rows.filter((r) => `${r.question} ${r.answer || ''}`.toLowerCase().includes(q)) : rows;
-    const list = inCat(cat, found);
-    drawCats(found);
-    countEl.innerHTML = `총 <b>${list.length}</b>개 질문`; // 현재 분류·검색 기준
+    const list = inCat(cat);
+    drawCats();
+    countEl.innerHTML = `총 <b>${list.length}</b>개 질문`;
     fadeEdge();
-    box.innerHTML = list.length
-      ? list.map(item).join('')
-      : `<li class="faq-list__empty">${q ? '검색 결과가 없습니다.' : '등록된 질문이 없습니다.'}</li>`;
+    box.innerHTML = list.length ? list.map(item).join('') : '<li class="faq-list__empty">등록된 질문이 없습니다.</li>';
   }
 
-  drawCats(rows);
   catsEl.addEventListener('click', (e) => {
     const btn = e.target.closest('[data-faq-cat]');
     if (!btn) return;
     cat = btn.dataset.faqCat;
+    const url = new URL(location.href);
+    if (cat === 'all') url.searchParams.delete('cat'); else url.searchParams.set('cat', cat);
+    history.replaceState(history.state, '', url);
     draw();
     const cur = catsEl.querySelector(`[data-faq-cat="${CSS.escape(cat)}"]`);
     cur?.focus({ preventScroll: true }); // 칩을 다시 그려도 키보드 위치 유지
     if (cur) { const r = cur.getBoundingClientRect(), w = catsWrap.getBoundingClientRect(); if (r.left < w.left || r.right > w.right) catsWrap.scrollBy({ left: r.left < w.left ? r.left - w.left - 24 : r.right - w.right + 24, behavior: 'smooth' }); }
     fadeIn(box);
   });
-  search.addEventListener('input', draw);
-  document.querySelector('[data-faq-search-form]').addEventListener('submit', (e) => e.preventDefault());
   window.UI.accordion(box); // 목록을 다시 그려도 위임 방식이라 그대로 동작
 
+  drawCats();
   try {
     rows = await window.API.getFaqs();
     draw();
+    const cur = catsEl.querySelector('[aria-pressed="true"]');
+    if (cur && cat !== 'all') catsWrap.scrollLeft = Math.max(0, cur.offsetLeft - 24); // ?cat= 으로 열었을 때 그 칩이 보이게
   } catch (err) {
     console.error(err);
     box.innerHTML = '<li class="faq-list__empty">질문을 불러오지 못했습니다.</li>';

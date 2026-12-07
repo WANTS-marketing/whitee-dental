@@ -1172,6 +1172,9 @@ html:has(body.has-subnav .page-doctors) { scroll-padding-top: calc(var(--header-
 .faq-cats.is-fade-start.is-fade-end { -webkit-mask-image: linear-gradient(90deg, transparent, #000 56px, #000 calc(100% - 56px), transparent); mask-image: linear-gradient(90deg, transparent, #000 56px, #000 calc(100% - 56px), transparent); }
 .board-cats__btn[aria-pressed="true"] { border-color: var(--color-accent); background: var(--color-accent); color: #fff; font-weight: 600; } /* 버튼형 칩(FAQ) — 링크형 칩 [aria-current] 과 같은 모양 */
 .board-cats__btn[aria-pressed="true"] .board-cats__n { opacity: 0.85; }
+.faq-cats__dot { display: inline-block; width: 7px; height: 7px; margin-right: 6px; border-radius: 50%; vertical-align: 0.12em; } /* 창원점·마산점 탭 앞 지점색 점 (글자·바탕은 다른 탭과 같음, 2026-12-07) */
+.faq-cats__dot--changwon { background: var(--color-changwon); }
+.faq-cats__dot--masan { background: var(--color-masan); }
 .board-cats__btn[aria-pressed="true"]:hover { border-color: var(--color-accent-hover); background: var(--color-accent-hover); color: #fff; }
 /* 도구 줄: 커뮤니티 게시판 도구 줄(.board-tools — 위 굵은 선, 왼쪽 개수 / 오른쪽 검색)과 같은 모양. 칩 줄 ↔ 16px ↔ 도구 줄 ↔ 16px ↔ 질문 목록 */
 .faq-board .faq-tools { margin-bottom: 16px; }
@@ -1200,6 +1203,7 @@ html:has(body.has-subnav .page-doctors) { scroll-padding-top: calc(var(--header-
 .faq-item__answer .faq-item__mark { grid-column: 2; justify-self: end; width: 40px; }
 .faq-item__a { grid-column: 3; font-size: 1.0625rem; line-height: 1.75; color: #4a5160; white-space: pre-line; word-break: keep-all; } /* 답변 17px */
 @media (max-width: 1280px) { .faq-list .faq-item__btn { font-size: 1.0625rem; } .faq-item__a { font-size: 1rem; } }
+.faq-tel { color: var(--color-accent); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; } /* FAQ 답변 안 전화번호 — 누르면 전화 */
 .faq-list__empty { padding: 60px 0; text-align: center; color: var(--color-text-sub); border-bottom: 1px solid #e5e5e5; }
 
 /* ---------- 좁은 본문 (.sub-body 실제 폭 기준) ----------

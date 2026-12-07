@@ -4,7 +4,7 @@
    ========================================================================== */
 
 /* 진료시간 — 창원점·마산점 공통, 한 곳에서 관리 (병원 제공 자료로 확정 2026-11-10, 24시간 표기 — 일요일·명절 휴진 포함)
-   쓰는 곳(모두 이 값): 메인 히어로 진료시간 카드 · 진료과목 '지점 안내' · 푸터 · 오시는길 · 상담문의 작성 지점 카드 · FAQ 답변의 {hours} · 진료과목 구조화 데이터(평일·토요일만)
+   쓰는 곳(모두 이 값 — 지점별 hours 를 읽음): 메인 히어로 진료시간 카드 · 진료과목 '지점 안내' · 푸터 · 오시는길 · 상담문의 작성 지점 카드 · FAQ 답변의 {hours} · 진료과목 구조화 데이터(평일·토요일만)
    지점별로 달라지면 branches[].hours 에 그 지점 값을 따로 넣으면 된다 */
 const CLINIC_HOURS = [
   { label: '평일', time: '10:00–21:00' },
@@ -14,6 +14,16 @@ const CLINIC_HOURS = [
   { label: '일요일·명절', time: '휴진' }, // 병원 자료 '평일 매일 오후9시까지 야간진료, 공휴일 진료 (단, 일요일, 명절 제외)' (2026-11-10)
 ];
 const CLINIC_HOURS_NOTE = '대체공휴일은 정상 진료합니다'; // 진료시간 아래 작은 글씨(파랑)
+
+/* 마산점 진료시간 — 공통 + 점심·저녁시간 (2026-12-07 FAQ 원고 '마산점 질문 08': 점심 오후 1시~2시, 평일 저녁 오후 5시 30분~6시)
+   창원점은 병원 확인 중이라 공통 그대로(docs/HOSPITAL-CHECK.md). 쉬는 시간 줄(label 점심·저녁)은 진료과목 구조화 데이터(openingHours)에서 빠진다(평일·토요일 줄만) */
+const MASAN_HOURS = [
+  CLINIC_HOURS[0], // 평일 10:00–21:00
+  CLINIC_HOURS[1], // 토요일 10:00–16:00
+  { label: '점심시간', time: '13:00–14:00' },
+  { label: '저녁시간(평일)', time: '17:30–18:00' },
+  ...CLINIC_HOURS.slice(2),
+];
 
 window.SITE = {
   branches: [
@@ -50,12 +60,12 @@ window.SITE = {
       tel: '055-255-2000',
       email: 'whitee2024@naver.com',
       hoursVerified: true, // 병원 제공 자료(2026-11-10, 일요일·명절 휴진 포함) — 확인 완료(docs/HOSPITAL-CHECK.md #1)
-      hours: CLINIC_HOURS,
+      hours: MASAN_HOURS, // 점심·저녁시간 포함 (위 MASAN_HOURS)
       hoursNote: CLINIC_HOURS_NOTE,
       naverMap: 'https://naver.me/xWTYEspr',
       naverBooking: '', // TODO: 마산점 네이버 예약 링크 병원 확인 — 비어 있으면 퀵메뉴 네이버예약이 네이버 지도(naverMap)로 연결
       landmark: '마산역 도보 3분',
-      parking: '', // TODO: 마산점 주차 안내 병원 확인
+      parking: '건물 지하주차장', // 2026-12-07 FAQ 원고(일반 질문 10 · 마산점 01) 기준 — 무료 주차 시간 등 세부 내용은 병원 확인 중(docs/HOSPITAL-CHECK.md #48)
       amenities: ['예약', '주차', '무선인터넷', '남/녀 화장실 구분'],
       transit: [
         { type: '자가용', lines: ['경상남도 창원시 마산회원구 3·15대로 686, 9~10층 (석전동 365병원)'] },
