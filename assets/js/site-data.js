@@ -44,7 +44,7 @@ window.SITE = {
       naverMap: 'https://naver.me/FY3f3LdP',
       naverBooking: '', // TODO: 창원점 네이버 예약 링크 병원 확인 — 비어 있으면 퀵메뉴 네이버예약이 네이버 지도(naverMap)로 연결
       landmark: '상남동 다이소 앞 건물',
-      parking: '건물 지하주차장 무료 · 상남동 공영주차빌딩 1시간 무료',
+      parking: ['건물 지하주차장 무료', '상남동 공영주차빌딩 2시간 무료'], // 2026-12-07 병원 제공 — 한 줄씩 표시
       amenities: ['예약', '주차', '무선인터넷', '남/녀 화장실 구분'],
       transit: [], // TODO: 창원점 대중교통 안내 병원 확인
     },
@@ -65,7 +65,7 @@ window.SITE = {
       naverMap: 'https://naver.me/xWTYEspr',
       naverBooking: '', // TODO: 마산점 네이버 예약 링크 병원 확인 — 비어 있으면 퀵메뉴 네이버예약이 네이버 지도(naverMap)로 연결
       landmark: '마산역 도보 3분',
-      parking: '건물 지하주차장', // 2026-12-07 FAQ 원고(일반 질문 10 · 마산점 01) 기준 — 무료 주차 시간 등 세부 내용은 병원 확인 중(docs/HOSPITAL-CHECK.md #48)
+      parking: ['365병원 건물 지하주차장', '마산역 공영주차장 지원'], // 2026-12-07 병원 제공(docs/HOSPITAL-CHECK.md #48) — 한 줄씩 표시
       amenities: ['예약', '주차', '무선인터넷', '남/녀 화장실 구분'],
       transit: [
         { type: '자가용', lines: ['경상남도 창원시 마산회원구 3·15대로 686, 9~10층 (석전동 365병원)'] },
