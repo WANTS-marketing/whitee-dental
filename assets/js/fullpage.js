@@ -68,6 +68,7 @@
   const overlayOpen = () => document.getElementById('header')?.classList.contains('is-mega') // 메가메뉴
     || root.classList.contains('is-modal-open') // 약력 팝업
     || root.classList.contains('is-coach') // 이용 안내(코치마크)
+    || root.classList.contains('is-popup-open') // 메인 레이어 팝업 — popup.js
     || root.classList.contains('is-select-open'); // 선택 목록(select) 펼침 — common.js enhanceSelect
   // 넘김만 잠금: 첫 진입 히어로 펼침 중
   // (의료진 사진 위 hover 는 잠그지 않는다 — 사진이 섹션 대부분을 차지해 휠이 먹히지 않았음.

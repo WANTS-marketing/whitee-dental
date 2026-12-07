@@ -1,298 +1,404 @@
 /* ==========================================================================
-   관리자 화면 (admin/index.html) — 시안: 로그인 없이 열린다. 실제 운영 시 관리자 인증 필요 (docs/API-SPEC.md)
-   상담문의 탭: 목록(전체 항목) · 지점·상태 필터 · 검색(이름·연락처) · 페이지 번호(15개)
-     행을 누르면 상세 팝업 → 문의 내용 + 답변 작성칸 + '답변 등록'(상태 자동 답변완료) + 상태 변경 + 삭제(사이트 확인 팝업)
-     데이터는 api.js 함수만: adminListInquiries · adminGetInquiry · answerInquiry · updateInquiryStatus · deleteInquiry
-   나머지 탭(공지·소식·사례·FAQ): 목록 보기만 — 등록·수정·삭제는 서버 연결 때 (API-SPEC '그 밖의 데이터')
-   치료사례 탭(2026-11-09): 게시 동의 확인 전 사례까지 모두(api.js adminListCases) + 동의 상태 배지(확인 = 파랑 / 미확인 = 회색 — 지점색 쓰지 않음)
-     '게시 동의 확인' 체크 → 확인 팝업('환자의 게시 동의서를 확인하셨나요?') 후 consentChecked 변경 — 시안은 이 화면 안에서만(새로고침하면 처음대로), 저장은 API 연결 후
-     사진(전·후)이 비어 있으면 '사진 등록 필요'
-     2026-11-10: 기존 사이트 14건은 이관하지 않음 → 0건이면 빈 상태 문구('환자 게시 동의를 받은 사례만 등록해 주세요') + 글쓰기 버튼 강조
-   치과 활동 탭(2026-12-04): 목록(순서 ↑↓ · 대표 체크 · 사진 수) + 글쓰기/수정 팝업(활동명·날짜·한 줄 설명·사진 여러 장·대표) + 삭제 — 시안은 이 화면 안에서만, 저장은 API 연결 후
+   관리자 화면 (admin/index.html, 2026-12-07 1단계 개편)
+   - 들어올 때 API.checkSession() → 실패하면 login.html 로 (⚠️ 시안: 화면 흐름만, 보안 아님 — docs/API-SPEC.md '관리자 인증')
+   - 왼쪽 메뉴: 대시보드 · 상담문의 · 팝업 관리 · 공지사항 · 치과소식 · 치료사례 · 치과활동 · FAQ
+   - 주소 #메뉴 = 목록, #메뉴/new = 새로 등록, #메뉴/edit/글id = 수정 (뒤로 가기 동작)
+   - 목록·폼·삭제·게시·순서는 모두 admin-board.js 공통 틀. 여기에는 메뉴별 '항목 정의(fields)'와 목록 칸(cols)만
+   - 데이터는 api.js 함수만 부른다 (상담 = adminListInquiries 등 / 나머지 = adminList·adminSave… / 로그인 = login·logout·checkSession)
    ========================================================================== */
-document.addEventListener('DOMContentLoaded', () => {
-  const { esc, formatDate, branchBadge } = window.UI;
-  const titleEl = document.querySelector('[data-admin-title]');
-  const thead = document.querySelector('[data-admin-thead]');
-  const tbody = document.querySelector('[data-admin-tbody]');
-  const branchSel = document.querySelector('[data-admin-branch]');
-  const statusSel = document.querySelector('[data-admin-status]');
-  const searchInput = document.querySelector('[data-admin-search]');
-  const newBtn = document.querySelector('[data-admin-new]');
-  const countEl = document.querySelector('[data-admin-count]');
-  const pagerEl = document.querySelector('[data-admin-pager]');
-  const actions = '<div class="admin__actions"><button type="button" data-todo>수정</button><button type="button" data-todo>삭제</button></div>';
-  const STATUS_LABEL = { received: '접수', answered: '답변완료' };
-  const pad = (n) => String(n).padStart(2, '0');
-  const dateTime = (iso) => { if (!iso) return '-'; const d = new Date(iso); return `${d.getFullYear()}.${pad(d.getMonth() + 1)}.${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`; };
-  const statusBadge = (s) => `<span class="inq-status inq-status--${esc(s)}">${STATUS_LABEL[s] || esc(s)}</span>`;
-  const short = (s, n = 40) => { const t = String(s || '').replace(/\s+/g, ' ').trim(); return t.length > n ? `${t.slice(0, n)}…` : t; };
+(async function () {
+  await new Promise((r) => (document.readyState === 'loading' ? document.addEventListener('DOMContentLoaded', r, { once: true }) : r()));
+  const API = window.API;
+  const { esc } = window.UI;
+  const B = window.AdminBoard;
 
-  // 목록만 보는 탭: 제목, 데이터 함수, 컬럼 [머리글, 셀 렌더러], empty(글이 하나도 없을 때 문구 — 있으면 글쓰기 버튼 강조)
-  const TABS = {
-    notice: {
-      title: '공지사항', load: () => window.API.getNotices(), // 기본 0개(더미 숨김) — 주소에 ?mock=N 이면 더미 N개 (api.js)
-      empty: "등록된 공지사항이 없습니다. '글쓰기'로 첫 공지를 등록해 보세요.",
-      cols: [['고정', (r) => (r.pinned ? '📌' : '')], ['지점', (r) => branchBadge(r.branch)], ['제목', (r) => esc(r.title), 'is-wrap'], ['작성일', (r) => formatDate(r.date)], ['관리', () => actions]],
+  /* ---------- 로그인 확인 ---------- */
+  const session = await API.checkSession();
+  if (!session.ok) {
+    const back = `index.html${location.search.replace(/([?&])mock=admin(&|$)/, '$1').replace(/[?&]$/, '')}${location.hash}`;
+    location.replace(`login.html?return=${encodeURIComponent(back)}`);
+    return;
+  }
+  document.body.classList.remove('is-checking');
+  document.querySelector('[data-admin-user]').textContent = `${session.data.user.name || '관리자'}${session.data.user.demo ? ' (시안)' : ''}`;
+  document.querySelector('[data-logout]').addEventListener('click', async () => {
+    await API.logout();
+    location.replace('login.html');
+  });
+
+  /* ---------- 공통 값 ---------- */
+  const BRANCH_OPTS = [['both', '창원·마산 공통'], ['changwon', '창원점'], ['masan', '마산점']];
+  const today = () => B.ymd(new Date().toISOString());
+  const addDays = (n) => B.ymd(new Date(Date.now() + n * 86400000).toISOString());
+  const CASE_GROUPS = (() => {
+    const all = Object.entries(API.CASE_CATEGORIES);
+    return [
+      { label: '치아교정', options: all.filter(([k]) => k.startsWith('ortho-')) },
+      { label: '심미치료', options: all.filter(([k]) => k.startsWith('aes-')) },
+    ];
+  })();
+  const isOrtho = (d) => String(d.category || '').startsWith('ortho-');
+  const POPUP_STATE = { live: ['게시 중', 'on'], scheduled: ['예약', 'wait'], ended: ['기간 끝', 'off'], hidden: ['꺼짐', 'off'] };
+  const DEVICE = { all: 'PC·모바일', pc: 'PC만', mobile: '모바일만' };
+  const INQ_STATUS = { received: '접수', answered: '답변완료' };
+  const tag = (text, tone) => `<span class="adm-tag adm-tag--${tone}">${esc(text)}</span>`;
+  const rowLink = (key, r, text) => `<a class="adm-link" href="#${key}/edit/${encodeURIComponent(r.id)}">${esc(text) || '<span class="adm-muted">(제목 없음)</span>'}</a>`;
+
+  /* ---------- 상담문의 — 기존 상담 함수(api.js)를 공통 틀 형식으로 ---------- */
+  const inquirySource = {
+    async list() {
+      const res = await API.adminListInquiries({ perPage: 100000 });
+      return res.ok ? { ok: true, data: { items: res.data.items, ordered: false } } : res;
     },
-    news: {
-      title: '치과소식', load: () => window.API.getNews(),
-      cols: [['지점', (r) => branchBadge(r.branch)], ['제목', (r) => esc(r.title), 'is-wrap'], ['썸네일', (r) => esc(r.thumbnail)], ['작성일', (r) => formatDate(r.date, true)], ['관리', () => actions]],
+    get: (id) => API.adminGetInquiry(Number(id)),
+    async save(data, id) {
+      const old = await API.adminGetInquiry(Number(id));
+      if (!old.ok) return old;
+      let out = old;
+      if (data.answer !== (old.data.answer || '')) { // 답변을 쓰거나 고치면 상태가 자동으로 답변완료
+        out = await API.answerInquiry(old.data.id, data.answer);
+        if (!out.ok) return out;
+      }
+      if (data.status !== old.data.status) { // 상태를 직접 바꿨을 때만
+        out = await API.updateInquiryStatus(old.data.id, data.status);
+        if (!out.ok) return out;
+      }
+      return { ok: true, data: out.data };
     },
-    cases: {
-      title: '치료사례', load: () => window.API.adminListCases(), // 동의 확인 전까지 모두(지금 0건) — 주소에 ?mock=N 이면 예시 사례 N개
-      empty: '등록된 치료사례가 없습니다. 환자 게시 동의를 받은 사례만 등록해 주세요.',
-      cols: [
-        ['게시 동의', (r) => `<span class="case-consent case-consent--${r.consentChecked ? 'on' : 'off'}">${r.consentChecked ? '동의 확인' : '동의 미확인'}</span><label class="case-consent__check"><input type="checkbox" data-case-consent="${esc(r.id)}"${r.consentChecked ? ' checked' : ''}> 게시 동의 확인</label>`],
-        ['분류', (r) => esc([r.categoryName, r.categoryLabel].filter(Boolean).join(' · '))], ['지점', (r) => branchBadge(r.branch)], ['제목', (r) => esc(r.title), 'is-wrap'],
-        ['사진', (r) => (r.beforeImage && r.afterImage ? '전·후 등록' : '<span class="case-consent case-consent--need">사진 등록 필요</span>')],
-        ['작성일', (r) => formatDate(r.date)], ['관리', () => actions],
-      ],
-    },
-    activities: {
-      title: '치과 활동', load: () => window.API.getActivities(), noBranch: true, // 기본 0건(더미 숨김) — 주소에 ?mock=9 이면 더미 9개 (api.js)
-      empty: "등록된 활동이 없습니다. '글쓰기'로 첫 활동을 등록해 보세요.",
-      cols: [
-        ['순서', (r, i, n) => `<span class="act-order"><b>${i + 1}</b><button type="button" data-act-move="-1" data-act-id="${esc(r.id)}" aria-label="${esc(r.title)} 위로"${i === 0 ? ' disabled' : ''}>↑</button><button type="button" data-act-move="1" data-act-id="${esc(r.id)}" aria-label="${esc(r.title)} 아래로"${i === n - 1 ? ' disabled' : ''}>↓</button></span>`],
-        ['대표', (r) => `<label class="act-feat"><input type="checkbox" data-act-featured="${esc(r.id)}"${r.featured ? ' checked' : ''}> 대표</label>`],
-        ['사진', (r) => `<span class="act-thumb"><img src="${esc(actSrc(r.images[0]))}" alt="" onerror="this.remove()"></span> ${r.images.length}장`],
-        ['활동명', (r) => esc(r.title), 'is-wrap'], ['날짜', (r) => (r.date ? esc(r.date) : '-')], ['설명', (r) => esc(short(r.summary, 30)) || '-', 'is-wrap'],
-        ['관리', (r) => `<div class="admin__actions"><button type="button" data-act-edit="${esc(r.id)}">수정</button><button type="button" data-act-del="${esc(r.id)}">삭제</button></div>`],
-      ],
-    },
-    faq: {
-      title: 'FAQ', load: () => window.API.getFaqs(),
-      cols: [['순서', (r) => r.order], ['분류', (r) => esc(r.category)], ['질문', (r) => esc(r.question), 'is-wrap'], ['메인 노출', (r) => (r.featured ? 'O' : '')], ['관리', () => actions]],
-    },
+    remove: (id) => API.deleteInquiry(Number(id)),
   };
 
-  let current = 'inquiries';
-  let rows = [];
-  let page = 1;
-
-  /* ---------- 상담문의 ---------- */
-  const INQ_COLS = ['번호', '접수일', '지점', '경로', '진료과목', '이름', '연락처', '내용', '상태'];
-  async function drawInquiries() {
-    const res = await window.API.adminListInquiries({ branch: branchSel.value, status: statusSel.value, q: searchInput.value, page });
-    thead.innerHTML = `<tr>${INQ_COLS.map((h) => `<th scope="col">${h}</th>`).join('')}</tr>`;
-    if (!res.ok) { tbody.innerHTML = `<tr><td colspan="${INQ_COLS.length}" class="empty">${esc(res.error.message)}</td></tr>`; return; }
-    const { items, total, totalPages, counts } = res.data;
-    page = res.data.page;
-    countEl.innerHTML = `전체 <b>${counts.all}</b> · 접수 <b>${counts.received}</b> · 답변완료 <b>${counts.answered}</b>${statusSel.value ? ` — ${STATUS_LABEL[statusSel.value]} ${total}건` : ''}`;
-    tbody.innerHTML = items.length ? items.map((r) => `
-      <tr class="admin__row" data-inq="${r.id}" tabindex="0" aria-label="${r.id}번 ${esc(r.name)} 문의 상세 열기">
-        <td>${r.id}</td><td>${dateTime(r.createdAt)}</td><td>${branchBadge(r.branch)}</td><td>${esc(r.source)}</td><td>${esc(r.treatment)}</td>
-        <td>${esc(r.name)}</td><td>${esc(r.phone)}</td><td class="is-wrap">${esc(short(r.content)) || '<span class="admin__none">내용 없음</span>'}</td><td>${statusBadge(r.status)}</td>
-      </tr>`).join('') : `<tr><td colspan="${INQ_COLS.length}" class="empty">조건에 맞는 상담이 없습니다.</td></tr>`;
-    pagerEl.innerHTML = totalPages > 1 ? Array.from({ length: totalPages }, (_, i) => `<button type="button" class="pager__btn${i + 1 === page ? ' is-current' : ''}" data-admin-page="${i + 1}"${i + 1 === page ? ' aria-current="page"' : ''}>${i + 1}</button>`).join('') : '';
+  /* ---------- 팝업 미리보기 ---------- */
+  function popupPreview(el, d, ctx) {
+    const items = ctx.images.images || [];
+    const cur = Math.min(Number(el.dataset.cur || 0), Math.max(0, items.length - 1));
+    el.dataset.cur = cur;
+    el.innerHTML = `
+      <div class="pop-pv">
+        ${items.length > 1 ? `<div class="pop-pv__tabs" role="tablist">${items.map((x, i) => `<button type="button" role="tab" aria-selected="${i === cur}" data-pv="${i}">${esc(x.tab || `탭 ${i + 1}`)}</button>`).join('')}</div>` : ''}
+        <div class="pop-pv__img">${items[cur]?.src ? `<img src="${esc(B.imgSrc(items[cur].src))}" alt="${esc(items[cur].alt)}">` : '<em>이미지를 넣으면 여기에 보입니다</em>'}</div>
+        <div class="pop-pv__bar"><span>오늘 하루 보지 않기</span><span>닫기</span></div>
+      </div>
+      <dl class="pop-pv__meta">
+        <div><dt>이름</dt><dd>${esc(d.name || '-')}</dd></div>
+        <div><dt>기간</dt><dd>${esc(d.startAt ? B.date(d.startAt) : '-')} ~ ${esc(d.endAt ? B.date(d.endAt) : '-')}</dd></div>
+        <div><dt>기기</dt><dd>${esc(DEVICE[d.device] || '-')}</dd></div>
+        <div><dt>상태</dt><dd>${esc(POPUP_STATE[API.popupState(d)][0])}</dd></div>
+        ${items[cur]?.link ? `<div><dt>링크</dt><dd>${esc(items[cur].link)}</dd></div>` : ''}
+      </dl>
+      <p class="adm-help">모양 확인용 — 실제 메인 팝업은 폭 500px(PC)·화면 폭 90%(모바일)이고, 여러 장이면 4초마다 넘어갑니다.</p>`;
+    el.onclick = (e) => { const b = e.target.closest('[data-pv]'); if (b) { el.dataset.cur = b.dataset.pv; popupPreview(el, d, ctx); el.querySelector(`[data-pv="${b.dataset.pv}"]`)?.focus(); } };
   }
 
-  async function openInquiry(id) {
-    const res = await window.API.adminGetInquiry(id);
-    if (!res.ok) { window.UI.alert(res.error.message); drawInquiries(); return; }
-    const r = res.data;
-    const body = `
-      <div class="adm-inq">
-        <p class="inq-detail__tags">${branchBadge(r.branch)}<span class="inq-detail__treat">${esc(r.treatment)}</span>${statusBadge(r.status)}</p>
-        <dl class="adm-inq__info">
-          <div><dt>이름</dt><dd>${esc(r.name)}</dd></div>
-          <div><dt>연락처</dt><dd><a href="tel:${esc(r.phone.replace(/\D/g, ''))}">${esc(r.phone)}</a></dd></div>
-          <div><dt>접수일</dt><dd>${dateTime(r.createdAt)}</dd></div>
-          <div><dt>경로</dt><dd>${esc(r.source)}</dd></div>
-        </dl>
-        <section class="inq-detail__sec"><h3 class="inq-detail__h">문의 내용</h3><p class="inq-detail__text">${r.content ? esc(r.content) : '<span class="inq-detail__none">내용 없음 (빠른상담 — 연락처만 접수)</span>'}</p></section>
-        <form class="adm-inq__answer" data-adm-answer novalidate>
-          <label class="inq-detail__h" for="adm-answer">답변${r.answeredAt ? ` <span class="inq-detail__date">최근 등록 ${dateTime(r.answeredAt)}</span>` : ''}</label>
-          <textarea class="form__textarea" id="adm-answer" name="answer" maxlength="2000" placeholder="답변을 입력하면 상담 현황에서 본인(비밀번호 확인)에게만 보입니다.">${esc(r.answer)}</textarea>
-          <p class="form__msg" role="status" data-adm-msg></p>
-          <div class="adm-inq__bar">
-            <button class="btn btn--point" type="submit">${r.answer ? '답변 수정' : '답변 등록'}</button>
-            <span class="adm-inq__status">
-              <label class="sr-only" for="adm-status">상태</label>
-              <select class="form__select" id="adm-status" data-adm-status>${Object.entries(STATUS_LABEL).map(([v, l]) => `<option value="${v}"${v === r.status ? ' selected' : ''}>${l}</option>`).join('')}</select>
-              <button class="btn btn--line" type="button" data-adm-status-save>상태 변경</button>
-            </span>
-            <button class="btn btn--danger adm-inq__del" type="button" data-adm-delete>삭제</button>
+  /* ======================================================================
+     메뉴별 설정 — 공통 틀(admin-board.js)에 넘기는 '항목 정의'
+     ====================================================================== */
+  const MENUS = {
+    inquiries: {
+      title: '상담문의', source: inquirySource, canCreate: false, canToggle: false, editLabel: '답변',
+      desc: '홈페이지 상담 폼으로만 접수됩니다. 답변은 상담 현황에서 본인(비밀번호 확인)에게만 보입니다.',
+      rowName: (r) => `${r.id}번 ${r.name} 님 문의`,
+      formTitle: (r) => `${r.id}번 ${r.title}`,
+      filter: { options: [['', '전체'], ['received', '접수'], ['answered', '답변완료']], match: (r, v) => r.status === v },
+      branchFilter: true, searchPlaceholder: '이름·연락처 검색',
+      search: (r, q) => r.name.includes(q) || (q.replace(/\D/g, '').length >= 2 && r.phone.replace(/\D/g, '').includes(q.replace(/\D/g, ''))),
+      empty: '접수된 상담이 없습니다.',
+      cols: [
+        { label: '번호', type: 'center', w: 56, render: (r) => r.id },
+        { label: '접수일', type: 'date', w: 140, render: (r) => B.dateTime(r.createdAt) },
+        { label: '지점', type: 'center', w: 88, render: (r) => B.branch(r.branch) },
+        { label: '경로', type: 'center', w: 88, render: (r) => esc(r.source) },
+        { label: '진료과목', type: 'center', w: 108, render: (r) => esc(r.treatment) },
+        { label: '이름', type: 'text', w: 96, render: (r) => rowLink('inquiries', r, r.name) },
+        { label: '연락처', type: 'center', w: 128, render: (r) => esc(r.phone) },
+        { label: '내용', type: 'desc', tip: (r) => r.content, render: (r) => esc(B.short(r.content, 300)) || '<span class="adm-muted">내용 없음</span>' },
+        { label: '상태', type: 'center', w: 92, render: (r) => tag(INQ_STATUS[r.status] || r.status, r.status === 'answered' ? 'on' : 'off') },
+      ],
+      fields: [
+        { key: 'info', type: 'info', label: '', render: (r) => `
+          <dl class="adm-dl">
+            <div><dt>지점</dt><dd>${B.branch(r.branch)}</dd></div>
+            <div><dt>진료과목</dt><dd>${esc(r.treatment)}</dd></div>
+            <div><dt>이름</dt><dd>${esc(r.name)}</dd></div>
+            <div><dt>연락처</dt><dd><a href="tel:${esc(String(r.phone).replace(/\D/g, ''))}">${esc(r.phone)}</a></dd></div>
+            <div><dt>접수일</dt><dd>${B.dateTime(r.createdAt)}</dd></div>
+            <div><dt>경로</dt><dd>${esc(r.source)}</dd></div>
+          </dl>
+          <p class="form__label">문의 내용</p>
+          <p class="adm-text">${r.content ? esc(r.content) : '<span class="adm-muted">내용 없음 (빠른상담 — 연락처만 접수)</span>'}</p>` },
+        { key: 'answer', type: 'textarea', label: '답변', rows: 7, maxlength: 2000, help: '답변을 저장하면 상태가 자동으로 답변완료가 됩니다. 상담 현황에서 본인(비밀번호 확인)에게만 보입니다.' },
+        { key: 'status', type: 'radio', label: '상태', required: true, options: Object.entries(INQ_STATUS) },
+      ],
+    },
+
+    popups: {
+      title: '팝업 관리', itemName: '팝업', source: B.apiSource('popups'),
+      desc: '메인 화면에 뜨는 레이어 팝업입니다. 켜져 있고 게시 기간 안일 때만, 순서대로 보입니다(PC 최대 3개 나란히 · 모바일 하나씩).',
+      rowName: (r) => r.name,
+      empty: '등록된 팝업이 없습니다. 휴진·이벤트 안내가 있을 때 등록해 주세요.',
+      countNote: (rows) => `· 지금 게시 중 <b>${rows.filter((r) => API.popupState(r) === 'live').length}</b>`,
+      search: (r, q) => r.name.includes(q),
+      defaults: () => ({ device: 'all', startAt: today(), endAt: addDays(14), images: [] }),
+      cols: [
+        { label: '썸네일', type: 'thumb', render: (r) => B.thumb(r.images?.[0]?.src, r.images?.[0]?.alt, r.images?.length > 1 ? r.images.length : 0) },
+        { label: '이름', type: 'title', render: (r) => rowLink('popups', r, r.name) },
+        { label: '게시 기간', type: 'center', w: 210, render: (r) => `${B.date(r.startAt)} ~ ${B.date(r.endAt)}` },
+        { label: '노출 기기', type: 'center', w: 110, render: (r) => esc(DEVICE[r.device] || '') },
+        { label: '상태', type: 'center', w: 100, render: (r) => { const [t, tone] = POPUP_STATE[API.popupState(r)]; return tag(t, tone); } },
+      ],
+      formNote: '<b>의료광고 안내</b> — 가격·할인·이벤트·치료 전후 사진·체험담 등이 들어간 팝업은 의료법상 <b>의료광고 사전심의 대상</b>일 수 있습니다. 게시 전에 심의 필요 여부를 확인하고, 심의를 받았다면 이미지 안에 심의필 번호를 넣어 주세요.',
+      fields: [
+        { key: 'name', type: 'text', label: '이름', required: true, maxlength: 40, help: '관리용 이름 — 방문자에게는 보이지 않습니다.', placeholder: '예: 12월 휴진 안내' },
+        { key: 'visible', type: 'toggle', label: '켜기', text: '팝업 켜기 (꺼 두면 기간 안이어도 보이지 않음)' },
+        { key: 'period', type: 'period', label: '게시 기간', startKey: 'startAt', endKey: 'endAt', required: true, help: '시작일 00:00부터 종료일 23:59까지' },
+        { key: 'device', type: 'radio', label: '노출 기기', required: true, options: Object.entries(DEVICE) },
+        { key: 'images', type: 'images', label: '이미지', required: true, min: 1, max: 5, alt: 'required', tab: true, link: true,
+          help: '1~5장 · 2장 이상이면 탭으로 넘겨 봅니다(탭 이름 필수) · 권장 크기 가로 500 × 세로 600px · 대체 문구는 이미지 속 글자를 그대로 적어 주세요' },
+      ],
+      validate: (d) => (d.startAt && d.endAt && d.endAt < d.startAt ? [{ key: 'period', message: '게시 기간: 종료일이 시작일보다 빠릅니다' }] : []),
+      preview: popupPreview,
+    },
+
+    notice: {
+      title: '공지사항', source: B.apiSource('notice'),
+      rowName: (r) => r.title,
+      branchFilter: true, search: (r, q) => r.title.includes(q),
+      empty: '등록된 공지사항이 없습니다. 휴진·진료시간 변경 등을 첫 공지로 등록해 보세요.',
+      defaults: () => ({ branch: 'both', date: new Date().toISOString(), pinned: false }),
+      cols: [
+        { label: '고정', type: 'feat', blank: true, render: (r) => (r.pinned ? tag('고정', 'point') : '') },
+        { label: '지점', type: 'center', w: 120, render: (r) => B.branch(r.branch) },
+        { label: '제목', type: 'title', render: (r) => rowLink('notice', r, r.title) },
+        { label: '작성일', type: 'date', render: (r) => B.date(r.date) },
+      ],
+      fields: [
+        { key: 'title', type: 'text', label: '제목', required: true, maxlength: 80 },
+        { key: 'branch', type: 'radio', label: '지점', required: true, options: BRANCH_OPTS },
+        { key: 'pinned', type: 'toggle', label: '상단 고정', text: '목록 맨 위에 고정' },
+        { key: 'date', type: 'date', label: '작성일', required: true, iso: true },
+        { key: 'body', type: 'textarea', label: '본문', required: true, rows: 10, maxlength: 5000 },
+      ],
+    },
+
+    news: {
+      title: '치과소식', source: B.apiSource('news'),
+      rowName: (r) => r.title,
+      branchFilter: true, search: (r, q) => r.title.includes(q) || String(r.category || '').includes(q),
+      empty: '등록된 치과소식이 없습니다.',
+      defaults: () => ({ branch: 'both', date: new Date().toISOString(), category: '병원소식' }),
+      cols: [
+        { label: '대표 이미지', type: 'thumb', render: (r) => B.thumb(r.thumbnail) },
+        { label: '분류', type: 'center', w: 130, render: (r) => esc(r.category || '') },
+        { label: '지점', type: 'center', w: 120, render: (r) => B.branch(r.branch) },
+        { label: '제목', type: 'title', render: (r) => rowLink('news', r, r.title) },
+        { label: '작성일', type: 'date', render: (r) => B.date(r.date) },
+      ],
+      fields: [
+        { key: 'title', type: 'text', label: '제목', required: true, maxlength: 100 },
+        { key: 'category', type: 'select', label: '분류', required: true, options: ['진료안내', '치료정보', '임플란트·틀니', '치아교정', '병원소식'].map((c) => [c, c]) },
+        { key: 'branch', type: 'radio', label: '지점', required: true, options: BRANCH_OPTS },
+        { key: 'date', type: 'date', label: '작성일', required: true, iso: true },
+        { key: 'thumbnail', type: 'images', label: '대표 이미지', single: true, help: '목록 카드에 보이는 사진 · 가로형 권장' },
+        { key: 'summary', type: 'textarea', label: '요약', rows: 2, maxlength: 160, help: '목록 카드에 보이는 두세 줄 — 비우면 본문 앞부분' },
+        { key: 'body', type: 'textarea', label: '본문', required: true, rows: 14, help: '기존 사이트에서 옮긴 글은 HTML 그대로 보입니다. 글 편집기는 서버 연결 때 붙입니다.' },
+      ],
+    },
+
+    cases: {
+      title: '치료사례', source: B.apiSource('cases'),
+      desc: '환자 게시 동의가 확인된 사례만 홈페이지에 나옵니다. 환자 이름(성씨 포함)은 어디에도 쓰지 마세요.',
+      rowName: (r) => r.title,
+      branchFilter: true, search: (r, q) => r.title.includes(q) || String(r.categoryLabel || '').includes(q),
+      empty: '등록된 치료사례가 없습니다. 환자 게시 동의를 받은 사례만 등록해 주세요.',
+      countNote: (rows) => `· 동의 미확인 <b>${rows.filter((r) => !r.consentChecked).length}</b>`,
+      defaults: () => ({ consentChecked: false, extraction: '' }),
+      cols: [
+        { label: '게시 동의', type: 'center', w: 120, render: (r) => tag(r.consentChecked ? '동의 확인' : '동의 미확인', r.consentChecked ? 'on' : 'off') },
+        { label: '분류', type: 'center', w: 180, render: (r) => esc([r.categoryName, r.categoryLabel].filter(Boolean).join(' · ')) },
+        { label: '지점', type: 'center', w: 110, render: (r) => B.branch(r.branch) },
+        { label: '제목', type: 'title', render: (r) => rowLink('cases', r, r.title) },
+        { label: '사진', type: 'center', w: 140, render: (r) => (r.beforeImage && r.afterImage ? '전·후 등록' : tag('사진 등록 필요', 'need')) },
+        { label: '등록일', type: 'date', render: (r) => B.date(r.date) },
+      ],
+      fields: [
+        { key: 'title', type: 'text', label: '제목', required: true, maxlength: 60, placeholder: '예: 덧니교정 — 비발치', help: '환자 이름·나이 등 알아볼 수 있는 정보는 쓰지 마세요.' },
+        { key: 'category', type: 'select', label: '분류', required: true, placeholder: '분류 선택', groups: CASE_GROUPS },
+        { key: 'branch', type: 'radio', label: '지점', options: [['changwon', '창원점'], ['masan', '마산점']] },
+        { key: 'period', type: 'text', label: '치료 기간', required: true, maxlength: 20, placeholder: '예: 1년 8개월' },
+        { key: 'extraction', type: 'radio', label: '발치 여부', options: [['비발치', '비발치'], ['발치', '발치']], showIf: isOrtho },
+        { key: 'beforeImage', type: 'images', label: '치료 전 사진', single: true, required: true },
+        { key: 'afterImage', type: 'images', label: '치료 후 사진', single: true, required: true, help: '전·후 사진은 홈페이지에서 로그인 회원에게만 보입니다. 실제 환자 사진은 서버 연결 후 비공개 저장소에 올립니다.' },
+        { key: 'body', type: 'textarea', label: '치료 설명', rows: 5, maxlength: 1000 },
+        { key: 'consentChecked', type: 'toggle', label: '게시 동의 확인', text: '환자의 게시 동의서를 확인했습니다', confirmOn: '환자의 게시 동의서를 확인하셨나요?', help: '체크하지 않으면 저장은 되지만 홈페이지에 나오지 않습니다.' },
+      ],
+    },
+
+    activities: {
+      title: '치과활동', source: B.apiSource('activities'),
+      desc: '치과소개 OUR COMMUNITY에는 대표 활동이 순서대로 앞 3개 보입니다.',
+      rowName: (r) => r.title,
+      search: (r, q) => r.title.includes(q),
+      empty: '등록된 활동이 없습니다. 첫 활동을 등록해 보세요.',
+      countNote: (rows) => `· 대표 <b>${rows.filter((r) => r.featured).length}</b>`,
+      defaults: () => ({ images: [], featured: false }),
+      cols: [
+        { label: '사진', type: 'thumb', render: (r) => B.thumb(r.images?.[0], '', (r.images || []).length) },
+        { label: '활동명', type: 'title', render: (r) => rowLink('activities', r, r.title) },
+        { label: '날짜', type: 'date', render: (r) => B.date(r.date) },
+        { label: '설명', type: 'desc', tip: (r) => r.summary, render: (r) => esc(B.short(r.summary, 300)) },
+        { label: '대표', type: 'feat', blank: true, render: (r) => (r.featured ? tag('대표', 'point') : '') },
+      ],
+      fields: [
+        { key: 'title', type: 'text', label: '활동명', required: true, maxlength: 60 },
+        { key: 'date', type: 'date', label: '날짜' },
+        { key: 'summary', type: 'textarea', label: '설명', rows: 3, maxlength: 200, help: '카드와 사진 크게 보기에 보입니다.' },
+        { key: 'points', type: 'lines', label: '활동 목록', help: '한 줄에 하나 — 설명 아래 목록으로 보입니다.' },
+        { key: 'images', type: 'images', label: '사진', required: true, min: 1, max: 20, plain: true, help: '여러 장 가능 · 첫 장이 카드 사진 · 4:3 권장(1200×900) · 사람이 나오면 게시 동의 확인' },
+        { key: 'featured', type: 'toggle', label: '대표 여부', text: '대표 활동 (치과소개에 순서대로 앞 3개)' },
+      ],
+    },
+
+    faq: {
+      title: 'FAQ', source: B.apiSource('faq'),
+      rowName: (r) => r.question,
+      search: (r, q) => r.question.includes(q) || String(r.answer || '').includes(q),
+      empty: '등록된 질문이 없습니다.',
+      countNote: (rows) => `· 답변 필요 <b>${rows.filter((r) => !String(r.answer || '').trim()).length}</b>`,
+      defaults: () => ({ category: '진료·예약', featured: false }),
+      cols: [
+        { label: '분류', type: 'center', w: 150, render: (r) => esc(r.category) },
+        { label: '질문', type: 'title', render: (r) => rowLink('faq', r, r.question) },
+        { label: '답변', type: 'center', w: 110, render: (r) => (String(r.answer || '').trim() ? '작성됨' : tag('답변 필요', 'need')) },
+        { label: '메인 노출', type: 'feat', w: 96, blank: true, render: (r) => (r.featured ? tag('메인', 'point') : '') },
+      ],
+      fields: [
+        { key: 'category', type: 'select', label: '분류', required: true, options: ['임플란트', '치아교정', '심미치료', '사랑니·스케일링', '진료·예약'].map((c) => [c, c]) },
+        { key: 'question', type: 'text', label: '질문', required: true, maxlength: 120 },
+        { key: 'answer', type: 'textarea', label: '답변', required: true, rows: 6, maxlength: 2000, help: '{hours} 라고 쓰면 진료시간이 자동으로 들어갑니다.' },
+        { key: 'featured', type: 'toggle', label: '메인 노출', text: '메인 화면 자주 묻는 질문에 표시 (앞 4개)' },
+      ],
+    },
+  };
+  Object.entries(MENUS).forEach(([key, m]) => { m.key = key; });
+
+  /* ======================================================================
+     대시보드
+     ====================================================================== */
+  async function dashboard(el) {
+    el.innerHTML = '<header class="adm-head"><div><h1 class="adm-title">대시보드</h1></div></header><p class="empty">불러오는 중…</p>';
+    const [inq, pop, cases, notice, news, acts] = await Promise.all([
+      API.adminListInquiries({ perPage: 1 }), API.adminList('popups'), API.adminList('cases'),
+      API.adminList('notice'), API.adminList('news'), API.adminList('activities'),
+    ]);
+    const items = (r) => (r.ok ? r.data.items : []);
+    const newInq = inq.ok ? inq.data.counts.received : '-';
+    const livePop = items(pop).filter((r) => API.popupState(r) === 'live').length;
+    const noConsent = items(cases).filter((r) => !r.consentChecked).length;
+    const when = (r) => r.createdAt || r.date || '';
+    const recent = [
+      ...items(notice).map((r) => ({ key: 'notice', r, title: r.title })),
+      ...items(news).map((r) => ({ key: 'news', r, title: r.title })),
+      ...items(cases).map((r) => ({ key: 'cases', r, title: r.title })),
+      ...items(acts).filter((r) => when(r)).map((r) => ({ key: 'activities', r, title: r.title })),
+      ...items(pop).map((r) => ({ key: 'popups', r, title: r.name })),
+    ].filter((x) => when(x.r)).sort((a, b) => new Date(when(b.r)) - new Date(when(a.r))).slice(0, 5);
+    const card = (n, label, href, go, tone) => `<a class="adm-card${tone ? ` adm-card--${tone}` : ''}" href="${href}"><span class="adm-card__label">${label}</span><b class="adm-card__num">${n}</b><span class="adm-card__go">${go} →</span></a>`;
+    el.innerHTML = `
+      <header class="adm-head"><div><h1 class="adm-title">대시보드</h1><p class="adm-desc">${esc(B.date(new Date().toISOString()))} 기준</p></div></header>
+      <div class="adm-cards">
+        ${card(newInq, '새 상담문의 (접수)', '#inquiries?f=received', '답변하러 가기', newInq > 0 ? 'alert' : '')}
+        ${card(livePop, '게시 중인 팝업', '#popups', '팝업 관리')}
+        ${card(noConsent, '동의 미확인 치료사례', '#cases', '치료사례', noConsent > 0 ? 'alert' : '')}
+      </div>
+      <section class="adm-sec">
+        <h2 class="adm-sec__title">최근 등록 글</h2>
+        <div class="adm-table-wrap"><table class="adm-table">
+          <thead><tr><th scope="col" class="is-center" style="width:140px">메뉴</th><th scope="col" class="is-grow">제목</th><th scope="col" class="is-center is-date" style="width:120px">날짜</th></tr></thead>
+          <tbody>${recent.length ? recent.map((x) => `<tr><td class="is-center">${esc(MENUS[x.key].title)}</td><td class="is-title is-grow"><div class="adm-cell-title">${rowLink(x.key, x.r, x.title)}</div></td><td class="is-center is-date">${B.date(when(x.r))}</td></tr>`).join('') : '<tr><td colspan="3" class="empty">최근 등록한 글이 없습니다.</td></tr>'}</tbody>
+        </table></div>
+      </section>
+      ${demoSection()}`;
+    bindDemo(el);
+  }
+
+  /* ---------- 시연 데이터 (내보내기 · 초기화) — ⚠️ 시연용. 서버 연결 때 지운다 ---------- */
+  function demoSection() {
+    const st = API.adminDemoStatus();
+    const edited = [...st.labels, ...(st.inquiries ? ['상담문의'] : [])];
+    return `
+      <section class="adm-sec adm-demo" id="dashboard-data" aria-labelledby="adm-demo-title">
+        <h2 class="adm-sec__title" id="adm-demo-title">시연 데이터</h2>
+        <div class="adm-demo__box">
+          <p class="adm-demo__now">${edited.length
+            ? `이 브라우저에서 수정한 메뉴: <b>${esc(edited.join(' · '))}</b>`
+            : '이 브라우저에서 수정한 내용이 없습니다 (원본 파일 상태).'}</p>
+          <ul class="adm-demo__help">
+            <li>관리자에서 바꾼 내용은 <b>이 브라우저에서만</b> 홈페이지에 반영됩니다. 다른 기기·다른 사람에게는 보이지 않습니다.</li>
+            <li><b>데이터 내보내기</b>: 메뉴별 현재 데이터(assets/data/*.json 형식)와 새로 고른 사진을 zip 하나로 내려받습니다. 이 파일을 전달해 저장소에 반영하면 누가 열어도 보입니다. (상담문의는 개인정보라 제외)</li>
+            <li><b>시연 데이터 초기화</b>: 이 브라우저의 수정본·사진·상담문의 시연 기록을 지우고 원본 파일 상태로 돌립니다.</li>
+          </ul>
+          <div class="adm-demo__btns">
+            <button type="button" class="btn adm-btn-accent" data-demo-export>데이터 내보내기</button>
+            <button type="button" class="btn btn--line" data-demo-reset>시연 데이터 초기화</button>
           </div>
-        </form>
-      </div>`;
-    window.UI.dialog({
-      title: `${r.id}번 ${r.title}`, body, wide: true,
-      onOpen: ({ panel, close }) => {
-        const form = panel.querySelector('[data-adm-answer]');
-        const msg = panel.querySelector('[data-adm-msg]');
-        const setMsg = (t, type) => { msg.textContent = t; msg.className = `form__msg${type ? ` is-${type}` : ''}`; };
-        form.addEventListener('submit', async (e) => {
-          e.preventDefault();
-          const out = await window.API.answerInquiry(r.id, form.elements.answer.value);
-          if (!out.ok) { setMsg(out.error.message, 'error'); form.elements.answer.focus(); return; }
-          setMsg('답변을 등록했습니다. 상태가 답변완료로 바뀌었습니다.', 'success');
-          panel.querySelector('[data-adm-status]').value = 'answered';
-          panel.querySelector('.inq-detail__tags .inq-status').outerHTML = statusBadge('answered');
-          form.querySelector('[type="submit"]').textContent = '답변 수정';
-          drawInquiries();
-        });
-        panel.querySelector('[data-adm-status-save]').addEventListener('click', async () => {
-          const v = panel.querySelector('[data-adm-status]').value;
-          const out = await window.API.updateInquiryStatus(r.id, v);
-          if (!out.ok) { setMsg(out.error.message, 'error'); return; }
-          setMsg(`상태를 '${STATUS_LABEL[v]}'(으)로 바꿨습니다.`, 'success');
-          panel.querySelector('.inq-detail__tags .inq-status').outerHTML = statusBadge(v);
-          drawInquiries();
-        });
-        panel.querySelector('[data-adm-delete]').addEventListener('click', async () => {
-          const yes = await window.UI.confirm(`${r.id}번 ${r.name} 님의 문의를 삭제할까요? 삭제하면 되돌릴 수 없습니다.`, { title: '상담 삭제', okLabel: '삭제', danger: true });
-          if (!yes) return;
-          const out = await window.API.deleteInquiry(r.id);
-          if (!out.ok) { setMsg(out.error.message, 'error'); return; }
-          close(null);
-          drawInquiries();
-        });
-        form.elements.answer.focus({ preventScroll: true });
-      },
+        </div>
+      </section>`;
+  }
+  function bindDemo(el) {
+    el.querySelector('[data-demo-export]')?.addEventListener('click', async (e) => {
+      const btn = e.currentTarget;
+      btn.disabled = true;
+      btn.textContent = '파일 만드는 중…';
+      try {
+        const r = await window.AdminExport.download();
+        if (r.ok) B.toast(`내보내기 파일을 내려받았습니다 (데이터·본문 ${r.count - r.photos}개 · 사진 ${r.photos}장)`);
+        else window.UI.alert(r.message);
+      } catch (err) {
+        console.error(err);
+        window.UI.alert('내보내기 파일을 만들지 못했습니다. 잠시 후 다시 시도해 주세요.');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '데이터 내보내기';
+      }
+    });
+    el.querySelector('[data-demo-reset]')?.addEventListener('click', async () => {
+      const yes = await window.UI.confirm('이 브라우저에서 관리자로 수정한 내용(글·사진·상담문의 답변)을 모두 지우고 원본 파일 상태로 돌립니다. 지운 내용은 되돌릴 수 없습니다. 먼저 \'데이터 내보내기\'로 받아 두셨나요?', { title: '시연 데이터 초기화', okLabel: '초기화', danger: true });
+      if (!yes) return;
+      await API.adminResetDemo();
+      B.toast('시연 데이터를 초기화했습니다. 원본 파일 상태입니다.');
+      route();
     });
   }
 
-  /* ---------- 나머지 탭 (목록만) ---------- */
-  function drawList() {
-    const tab = TABS[current];
-    const branch = branchSel.value;
-    const q = searchInput.value.trim();
-    const filtered = rows.filter((r) =>
-      (!branch || !r.branch || r.branch === branch || r.branch === 'both') &&
-      (!q || JSON.stringify(r).includes(q)));
-    countEl.innerHTML = `총 <b>${filtered.length}</b>건${current === 'cases' ? ` · 동의 확인 <b>${filtered.filter((r) => r.consentChecked).length}</b> · 동의 미확인 <b>${filtered.filter((r) => !r.consentChecked).length}</b> <span class="admin__demo">(시안: 동의 체크는 이 화면 안에서만 바뀝니다)</span>` : ''}${current === 'activities' && rows.length ? ` · 대표 <b>${rows.filter((r) => r.featured).length}</b>개 (치과소개에는 순서대로 앞 3개) <span class="admin__demo">(시안: 등록·수정·삭제·순서·대표는 이 화면 안에서만 바뀝니다)</span>` : ''}`;
-    pagerEl.innerHTML = '';
-    thead.innerHTML = `<tr>${tab.cols.map(([h]) => `<th scope="col">${h}</th>`).join('')}</tr>`;
-    const none = !rows.length && tab.empty; // 글이 하나도 없음(검색·지점 결과 0개와 구분)
-    newBtn.classList.toggle('is-attention', !!none); // 글쓰기 버튼 강조
-    tbody.innerHTML = filtered.length
-      ? filtered.map((r) => `<tr>${tab.cols.map(([, fn, cls]) => `<td${cls ? ` class="${cls}"` : ''}>${fn(r, rows.indexOf(r), rows.length)}</td>`).join('')}</tr>`).join('')
-      : none
-        ? `<tr><td colspan="${tab.cols.length}" class="empty admin__empty"><p>${esc(tab.empty)}</p><button class="btn btn--point admin__empty-btn" type="button" data-admin-new>+ 글쓰기</button></td></tr>`
-        : `<tr><td colspan="${tab.cols.length}" class="empty">데이터가 없습니다.</td></tr>`;
-  }
-  const draw = () => (current === 'inquiries' ? drawInquiries() : drawList());
-
-  async function select(key) {
-    current = key;
-    page = 1;
-    titleEl.textContent = key === 'inquiries' ? '상담문의' : TABS[key].title;
-    document.querySelectorAll('[data-tab]').forEach((b) => b.classList.toggle('is-active', b.dataset.tab === key));
-    statusSel.hidden = key !== 'inquiries';
-    branchSel.hidden = !!TABS[key]?.noBranch;
-    newBtn.hidden = key === 'inquiries'; // 상담은 홈페이지 폼으로만 들어온다
-    newBtn.classList.remove('is-attention');
-    searchInput.placeholder = key === 'inquiries' ? '이름·연락처 검색' : '검색';
-    if (key !== 'inquiries') {
-      try { rows = await TABS[key].load(); } catch (err) { console.error(err); rows = []; }
-    }
-    draw();
-  }
-
-  document.querySelectorAll('[data-tab]').forEach((b) => b.addEventListener('click', () => select(b.dataset.tab)));
-  [branchSel, statusSel].forEach((el) => el.addEventListener('change', () => { page = 1; draw(); }));
-  searchInput.addEventListener('input', () => { page = 1; draw(); });
-  pagerEl.addEventListener('click', (e) => { const b = e.target.closest('[data-admin-page]'); if (b) { page = Number(b.dataset.adminPage); draw(); } });
-  tbody.addEventListener('click', (e) => { const tr = e.target.closest('[data-inq]'); if (tr && !e.target.closest('a')) openInquiry(Number(tr.dataset.inq)); });
-  // 치료사례 게시 동의 체크 — 켤 때만 확인 팝업, 시안은 이 화면의 목록만 바꿈 (TODO(서버): 동의 변경 API)
-  tbody.addEventListener('change', async (e) => {
-    const box = e.target.closest('[data-case-consent]');
-    if (!box) return;
-    const row = rows.find((r) => r.id === box.dataset.caseConsent);
-    if (!row) return;
-    if (box.checked) {
-      const yes = await window.UI.confirm('환자의 게시 동의서를 확인하셨나요?', { title: '게시 동의 확인', okLabel: '확인했습니다' });
-      if (!yes) { box.checked = false; return; }
-    }
-    row.consentChecked = box.checked;
-    drawList();
-  });
-  tbody.addEventListener('keydown', (e) => { const tr = e.target.closest('[data-inq]'); if (tr && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); openInquiry(Number(tr.dataset.inq)); } });
-  document.addEventListener('click', (e) => {
-    if (current === 'activities' && e.target.closest('[data-admin-new]')) { openActivityForm(); return; }
-    if (e.target.closest('[data-todo], [data-admin-new]')) window.UI.alert('등록·수정·삭제는 서버 연결 후 제공됩니다. (docs/API-SPEC.md)');
-  });
-
-  /* ---------- 치과 활동 (2026-12-04) — 목록(순서 ↑↓ · 대표 체크) + 등록·수정 팝업(활동명·날짜·설명·사진 여러 장·대표) + 삭제
-     시안: 모두 이 화면의 목록만 바꾼다(새로고침하면 처음대로). 새 사진은 이 브라우저 안 미리보기 주소(blob:)로만 들고 있음
-     TODO(서버): 활동 등록·수정·삭제·순서·대표 API + 사진 업로드 (docs/API-SPEC.md '치과 활동') */
-  // 사진 미리보기 주소 — 새로 고른 사진(blob:)·전체 URL 은 그대로, 사이트 안 파일 이름(activities/activity-02-1)은 assets/images/ 의 .webp
-  const actSrc = (p) => (/^(blob:|data:|https?:|\/)/.test(p) ? p : `${document.documentElement.dataset.root || '..'}/assets/images/${p}.webp`);
-  const renumber = () => rows.forEach((r, i) => { r.order = i + 1; });
-  function openActivityForm(id) {
-    const old = id ? rows.find((r) => r.id === id) : null;
-    let photos = old ? old.images.slice() : [];
-    const photoList = () => photos.map((p, i) => `<li class="act-form__ph"><span>${esc(p.split('/').pop())}</span><img src="${esc(actSrc(p))}" alt="" onerror="this.remove()"><button type="button" data-ph-del="${i}" aria-label="사진 ${i + 1} 빼기">×</button></li>`).join('');
-    const body = `
-      <form class="act-form" novalidate>
-        <div class="form__row"><label class="form__label" for="act-title">활동명<span class="req">*</span></label><input class="form__input" id="act-title" name="title" maxlength="60" required value="${esc(old?.title || '')}"></div>
-        <div class="form__row"><label class="form__label" for="act-date">날짜<span class="form__label-sub">선택</span></label><input class="form__input" type="date" id="act-date" name="date" value="${esc(old?.date || '')}"></div>
-        <div class="form__row"><label class="form__label" for="act-sum">한 줄 설명<span class="form__label-sub">선택 · 카드와 사진 크게 보기에 표시</span></label><input class="form__input" id="act-sum" name="summary" maxlength="80" value="${esc(old?.summary || '')}"></div>
-        <div class="form__row"><label class="form__label" for="act-points">활동 목록<span class="form__label-sub">선택 · 한 줄에 하나 — 설명 아래 목록으로 표시</span></label><textarea class="form__textarea" id="act-points" name="points" rows="3">${esc((old?.points || []).join('\n'))}</textarea></div>
-        <div class="form__row"><span class="form__label">사진<span class="req">*</span><span class="form__label-sub">1장 이상 · 첫 장이 카드 사진 · 4:3 권장(1200×900) · 사람이 나오면 게시 동의 확인</span></span>
-          <ul class="act-form__phs" data-phs>${photoList()}</ul>
-          <label class="btn btn--line act-form__add">사진 추가<input type="file" accept="image/*" multiple class="sr-only" data-ph-add></label></div>
-        <label class="act-form__feat"><input type="checkbox" name="featured"${old?.featured ? ' checked' : ''}> 대표 활동 (치과소개 OUR COMMUNITY에 순서대로 앞 3개)</label>
-        <p class="form__msg" role="status" data-act-msg></p>
-        <div class="adm-inq__bar"><button class="btn btn--point" type="submit">${old ? '수정' : '등록'}</button><button class="btn btn--line" type="button" data-dialog-close>취소</button></div>
-      </form>`;
-    window.UI.dialog({
-      title: old ? '치과 활동 수정' : '치과 활동 등록', body, wide: true,
-      onOpen: ({ panel, close }) => {
-        const form = panel.querySelector('form');
-        const list = panel.querySelector('[data-phs]');
-        const msg = panel.querySelector('[data-act-msg]');
-        panel.querySelector('[data-ph-add]').addEventListener('change', (e) => {
-          photos = photos.concat([...e.target.files].map((f) => URL.createObjectURL(f)));
-          e.target.value = '';
-          list.innerHTML = photoList();
-          if (photos.length) { msg.textContent = ''; msg.className = 'form__msg'; }
-        });
-        list.addEventListener('click', (e) => { const b = e.target.closest('[data-ph-del]'); if (b) { photos.splice(Number(b.dataset.phDel), 1); list.innerHTML = photoList(); } });
-        form.addEventListener('submit', (e) => {
-          e.preventDefault();
-          const title = form.elements.title.value.trim();
-          if (!title) { msg.textContent = '활동명을 입력해 주세요.'; msg.className = 'form__msg is-error'; form.elements.title.focus(); return; }
-          if (!photos.length) { msg.textContent = '사진을 1장 이상 넣어 주세요.'; msg.className = 'form__msg is-error'; return; }
-          const data = { title, date: form.elements.date.value, summary: form.elements.summary.value.trim(), points: form.elements.points.value.split('\n').map((t) => t.trim()).filter(Boolean), images: photos, featured: form.elements.featured.checked };
-          if (old) Object.assign(old, data);
-          else rows.push({ id: `new-${Date.now()}`, ...data, order: rows.length + 1 });
-          renumber();
-          close(true);
-          drawList();
-        });
-        form.elements.title.focus({ preventScroll: true });
-      },
+  /* ======================================================================
+     화면 전환 (#메뉴 · #메뉴/new · #메뉴/edit/id · #메뉴?f=필터)
+     ====================================================================== */
+  const view = document.querySelector('[data-admin-view]');
+  async function route() {
+    const [path, qs] = location.hash.replace(/^#/, '').split('?');
+    const [key = 'dashboard', mode, ...rest] = path.split('/');
+    const id = rest.length ? decodeURIComponent(rest.join('/')) : null;
+    const menu = MENUS[key];
+    const active = menu || key === 'dashboard' ? key : 'dashboard';
+    document.querySelectorAll('[data-menu]').forEach((a) => {
+      const on = a.dataset.menu === active;
+      a.classList.toggle('is-active', on);
+      if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
     });
-  }
-  tbody.addEventListener('click', async (e) => {
-    if (current !== 'activities') return;
-    const mv = e.target.closest('[data-act-move]');
-    const ed = e.target.closest('[data-act-edit]');
-    const del = e.target.closest('[data-act-del]');
-    if (mv) {
-      const i = rows.findIndex((r) => r.id === mv.dataset.actId);
-      const j = i + Number(mv.dataset.actMove);
-      if (i < 0 || j < 0 || j >= rows.length) return;
-      [rows[i], rows[j]] = [rows[j], rows[i]];
-      renumber();
-      drawList();
-      tbody.querySelector(`[data-act-id="${CSS.escape(rows[j].id)}"][data-act-move="${mv.dataset.actMove}"]:not(:disabled)`)?.focus();
-    } else if (ed) openActivityForm(ed.dataset.actEdit);
-    else if (del) {
-      const r = rows.find((x) => x.id === del.dataset.actDel);
-      if (!r || !(await window.UI.confirm(`'${r.title}' 활동을 삭제할까요?`, { title: '활동 삭제', okLabel: '삭제', danger: true }))) return;
-      rows.splice(rows.indexOf(r), 1);
-      renumber();
-      drawList();
+    document.title = `${menu ? menu.title : '대시보드'} | 관리자 | 화이트e치과`;
+    view.scrollTop = 0;
+    window.scrollTo(0, 0);
+    try {
+      if (!menu) { await dashboard(view); if (key === 'dashboard-data') document.getElementById('dashboard-data')?.scrollIntoView({ block: 'start' }); }
+      else if (mode === 'new') await B.form(view, menu);
+      else if (mode === 'edit' && id != null) await B.form(view, menu, id);
+      else await B.list(view, menu, { filter: new URLSearchParams(qs || '').get('f') ?? undefined });
+    } catch (err) {
+      console.error(err);
+      view.innerHTML = `<p class="empty">화면을 그리지 못했습니다. 새로고침해 주세요.</p>`;
     }
-  });
-  tbody.addEventListener('change', (e) => {
-    const box = e.target.closest('[data-act-featured]');
-    const r = box && rows.find((x) => x.id === box.dataset.actFeatured);
-    if (r) { r.featured = box.checked; drawList(); }
-  });
-
-  select(current);
-});
+    view.focus({ preventScroll: true });
+  }
+  window.addEventListener('hashchange', route);
+  route();
+})();

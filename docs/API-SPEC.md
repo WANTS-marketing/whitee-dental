@@ -1,7 +1,7 @@
 # 데이터 연결 명세 (API-SPEC)
 
 이 문서와 `assets/js/api.js` 만 보면 어떤 서버(직접 만든 API, BaaS, 호스팅 게시판 등)로든 연결할 수 있게 정리한 문서입니다.
-지금 사이트는 **서버 없이 동작하는 시안**입니다. 데이터는 `assets/data/*.json` 더미 + 브라우저 탭 저장소(sessionStorage)로 움직입니다.
+지금 사이트는 **서버 없이 동작하는 시안**입니다. 데이터는 `assets/data/*.json` 더미 + 브라우저 저장소(관리자 수정본·상담 = localStorage, 사진 = IndexedDB — 시연용, 4-11)로 움직입니다.
 
 - 작성: 2026-11-06 · 대상: 서버 연결을 맡을 개발자
 - 특정 서비스에 묶여 있지 않습니다. 부록의 Supabase 예시는 **선택 사항**입니다.
@@ -11,13 +11,13 @@
 ## 1. 구조 — 무엇을 바꾸면 되나
 
 ```
-화면 코드 (common.js 폼 · inquiry.js 상담 현황 · admin.js · board.js · main.js · pages.js)
+화면 코드 (common.js 폼 · inquiry.js 상담 현황 · admin.js·admin-board.js · board.js · main.js · pages.js)
         │  window.API.함수() 만 부른다. 저장 방식은 모른다
         ▼
 assets/js/api.js   ← 서버 연결 때 바꾸는 곳은 여기 하나 (함수 '안쪽'만)
         │
         ▼
-지금: assets/data/*.json + sessionStorage   →   나중: 서버 API
+지금: assets/data/*.json + 브라우저 저장소(4-11) →   나중: 서버 API
 ```
 
 - **함수 이름 · 입력값 · 반환 형식은 그대로 두고, 함수 안쪽만 서버 호출로 바꿉니다.** 그러면 화면 코드는 한 줄도 고치지 않아도 됩니다.
@@ -260,7 +260,7 @@ api.js 안에서 HTTP 상태 코드를 위 오류 코드로 바꿔 주면 됩니
 | 틀린 횟수 제한 | 같은 글 5회 연속 틀리면 30초 입력 막기 (sessionStorage — 새로고침·다른 브라우저로 피할 수 있음) | 글 번호 + IP 기준 연속 실패 횟수 저장, 5회면 일정 시간 잠금(`LOCKED`, `retryAfter`). 4자리는 경우의 수가 1만 개뿐이라 **반드시 필요** |
 | 목록 공개 범위 | 받은 값만 표시 | 목록 응답에는 **번호·지점·진료과목·가린 이름·상태·작성일만**. 실명·연락처·내용·답변은 넣지 않음 (가린 이름은 서버에서 만들 것) |
 | 내용·연락처·답변 | 비밀번호가 맞을 때만 팝업에 표시, 연락처는 일부만 | 비밀번호 확인을 통과했을 때만, 또는 관리자에게만 응답. 본인에게도 연락처는 `010-****-5678` |
-| 관리자 인증·권한 | 없음 (시안은 로그인 없이 열림, 화면 위 '시안 — 실제 운영 시 관리자 인증 필요') | 관리자 로그인(세션·토큰), 모든 관리자 함수에서 권한 확인 → 아니면 `UNAUTHORIZED`. `/admin/` 은 로그인 전 접근 시 로그인 화면으로. 관리자 계정은 병원 명의, 2단계 인증 권장 |
+| 관리자 인증·권한 | 로그인 화면 흐름만(시안 — `?mock=admin` 이면 통과, 보안 기능 아님 — 4-8) | 관리자 로그인(세션·토큰), 모든 관리자 함수에서 권한 확인 → 아니면 `UNAUTHORIZED`. `/admin/` 은 로그인 전 접근 시 로그인 화면으로. 관리자 계정은 병원 명의, 2단계 인증 권장 |
 | 답변·상태 변경·삭제 | 관리자 화면 버튼 | 관리자만 가능. 누가 언제 바꿨는지 기록(감사 로그) 권장 |
 | 입력값 검사 | 빈 칸·형식·길이·내용 5자 미만·링크 포함 막기 | 같은 규칙을 서버에서 다시 검사(`VALIDATION`). HTML 태그는 저장 전 이스케이프 또는 표시 때 이스케이프(지금 화면은 표시할 때 이스케이프함) |
 | 스팸 차단 | 허니팟(숨은 칸), 링크 포함 글 막기 | 같은 연락처 **10분 안 재등록 막기**, 링크 포함 글 막기, 같은 IP 짧은 시간 다수 등록 막기(`RATE_LIMITED`). 필요하면 캡차(reCAPTCHA·Turnstile 등) |
@@ -427,16 +427,111 @@ api.js 안에서 HTTP 상태 코드를 위 오류 코드로 바꿔 주면 됩니
 
 - 가격·이벤트 문구는 의료광고 심의 대상인지 병원 확인
 
+### 4-6-1. 게시 여부 `visible` (2026-12-07)
+
+- 공지·치과소식·치료사례·치과 활동·FAQ·팝업 모든 글에 `visible`(boolean, 선택 — 없으면 `true`)을 둔다. 관리자 목록의 '게시' 켜기/끄기
+- 공개 함수(`getNotices` · `getNews` · `getCases` · `getActivities` · `getFaqs` · `getPopups`)는 `visible: false` 글을 빼고 돌려준다. 서버도 공개 응답에서 숨김 글을 뺄 것
+
 ### 4-7. 조회수
 
 - 게시판 함수들은 `views` 가 없으면 0 으로 채웁니다(`withViews`). 서버에서 상세를 열 때 +1 하고 목록에 `views` 를 담아 주면 화면에 '조회 N' 과 정렬용 값이 생깁니다
 
 ---
 
+### 4-8. 관리자 인증 — `login(id, password)`, `logout()`, `checkSession()` (2026-12-07)
+
+> ⚠️ **현재 로그인은 화면 흐름만 있는 시안이며 보안 기능이 아닙니다.** 브라우저 코드는 누구나 고치거나 건너뛸 수 있고, 지금 관리자 데이터는 전부 공개 파일(`assets/data/*.json`)입니다.
+> **서버 연결 시 관리자 인증·세션·모든 관리자 API 권한 검사가 필수입니다.**
+
+- 화면: `admin/login.html`(아이디·비밀번호 · 로그인 · 실패 안내) → `admin/index.html`(들어올 때 `checkSession`, 실패하면 `login.html?return=…`) · 오른쪽 위 로그아웃(`logout` → 로그인 화면)
+- 반환 형식은 상담문의와 같음(`{ ok, data }` / `{ ok: false, error }`)
+
+| 함수 | 성공 `data` | 오류 |
+|---|---|---|
+| `login(id, password)` | `{ user: { id, name, role: 'admin' } }` | `VALIDATION`(field `id`·`password`) · `UNAUTHORIZED`(아이디·비밀번호 틀림 — 어느 쪽이 틀렸는지 알려 주지 않음) · `LOCKED`(`retryAfter`) · `NETWORK` |
+| `logout()` | `null` | `NETWORK` |
+| `checkSession()` | `{ user }` | `UNAUTHORIZED`(로그인 화면으로) |
+
+- **시안 동작**: 주소에 `?mock=admin` 이 있으면 통과 — `admin/login.html?mock=admin` 에서 아무 아이디·비밀번호나, 또는 `admin/index.html?mock=admin` 으로 바로. 통과하면 그 탭의 sessionStorage(`witee-admin-session`)에 표시되고 탭을 닫으면 사라짐. 그 뒤에는 `?mock=4` 같은 미리보기 값을 함께 쓸 수 있음. **서버 연결 때 이 처리를 지울 것**
+- 서버가 할 일
+  - 관리자 계정은 병원 명의, 비밀번호 해시 저장(bcrypt·argon2), 2단계 인증 권장
+  - 세션은 httpOnly·Secure·SameSite 쿠키(또는 짧은 수명 토큰 + 갱신). 로그아웃 시 서버에서 세션 폐기
+  - 로그인 실패 횟수 제한(IP·아이디 기준 → `LOCKED`)
+  - **모든 관리자 API**(상담 `adminListInquiries`~`deleteInquiry`, 아래 4-9 게시판 7개, 사진 업로드)에서 매번 세션·권한 확인 → 아니면 `UNAUTHORIZED`. 화면에서 숨기는 것만으로는 막히지 않음
+  - `/admin/` 자체도 서버(또는 호스팅 설정)에서 로그인 전 접근을 막는 것을 권장. 정적 호스팅(GitHub Pages)은 막을 수 없으므로 **서버 인증 연결 전까지 정식 오픈 시 `admin/` 배포 제외 또는 접근 차단** (HANDOVER)
+  - 관리자 변경 기록(누가·언제·무엇을) 권장
+
+### 4-9. 관리자 게시판 공통 — `adminList` · `adminGet` · `adminSave` · `adminDelete` · `adminMove` · `adminSetVisible` (2026-12-07)
+
+- 관리자 화면의 팝업·공지·치과소식·치료사례·치과 활동·FAQ 가 모두 이 함수들만 쓴다(화면 = `admin-board.js` 공통 틀 + `admin.js` 메뉴별 항목 정의). 상담문의는 2장 함수를 그대로 씀
+- `board` = `'popups' | 'notice' | 'news' | 'cases' | 'activities' | 'faq'` · 반환은 `{ ok, data }` 형식 · 모두 관리자만(`UNAUTHORIZED`)
+
+| 함수 | 입력 | 성공 `data` |
+|---|---|---|
+| `adminList(board)` | — | `{ items: [...숨김 포함 전체], ordered }` — 정렬: 팝업·활동·FAQ = `order`, 공지 = 고정 먼저 + 최신순, 소식·사례 = 최신순. 필터(게시/숨김·지점·검색)와 10개씩 페이지는 지금 화면에서 처리 — 글이 많아지면 서버 페이지로 바꿔도 됨 |
+| `adminGet(board, id)` | 글 id | 글 하나 전체(치과소식은 `body` = 본문 HTML 포함) · `NOT_FOUND` |
+| `adminSave(board, data, id?)` | 항목 객체, id 가 있으면 수정 | 저장된 글 전체. 새 글은 순서 있는 게시판이면 맨 뒤 `order`. 치료사례는 `category` 로 `categories` 를 채움 · `VALIDATION` · `NOT_FOUND` |
+| `adminDelete(board, id)` | 글 id | `{ id }` — 남은 글 `order` 를 1부터 다시 |
+| `adminMove(board, id, dir)` | `-1` 위로 · `1` 아래로 | `{ items, ordered }` (바뀐 전체) — 순서 있는 게시판만 |
+| `adminSetVisible(board, id, visible)` | boolean | `{ id, visible }` |
+
+- 필수 항목 검사는 화면이 먼저 하지만(빠진 항목을 모아 안내) **서버도 같은 규칙으로 다시 검사**할 것. 메뉴별 항목·필수 여부는 `assets/js/admin.js` `MENUS` 의 `fields` 가 기준
+- 사진: 서버는 업로드 API(형식·용량 검사)를 두고 저장된 주소를 돌려줄 것. **치료사례 전·후 사진은 비공개 저장소**(4-3). 지금(시연)은 4-11 처럼 브라우저 IndexedDB 에 저장
+- 지금 저장 위치는 **4-11 시연용 브라우저 저장소** — 서버 연결 시 위 함수들의 안쪽만 서버 호출로 교체
+
+### 4-11. 지금의 관리자 저장 = 브라우저 저장소 (시연용, 2026-12-07)
+
+> **현재 관리자 저장은 브라우저 저장소(시연용)이며, 서버 연결 시 `api.js` 함수만 교체하면 된다.** 화면(`admin.js`·`admin-board.js`·홈페이지 스크립트)은 그대로 둔다.
+
+| 무엇 | 어디에 | 키 |
+|---|---|---|
+| 게시판 6개 수정본(글 데이터) | localStorage | `witee-admin-{board}-{mock}-{mockNews}-{mockBranch}` — 보통 주소에서는 `witee-admin-notice---` 처럼 끝이 비어 있음 |
+| 관리자에서 고른 사진 | IndexedDB `witee-admin` / `photos` | 키 → 사진 파일. 글 데이터에는 `idb:키` 로 적고, 화면에 줄 때 브라우저 안 주소(`blob:`)로 바꿈 |
+| 상담문의 새 글·답변·삭제 | localStorage | `witee-inquiries-demo` |
+| 관리자 로그인 표시 | sessionStorage | `witee-admin-session` (탭마다 — 새 탭은 다시 로그인) |
+
+- **홈페이지 공개 함수**(`getNotices` · `getNews`/`getNewsPost` · `getActivities` · `getCases` · `getFaqs` · `getPopups`)는 이 브라우저에 관리자 수정본이 있으면 그것을, 없으면 `assets/data/*.json` 을 읽는다(`sourceRows`) → 숨김·순서·대표·고정·게시 기간이 홈페이지에 그대로 반영. 치과소식 본문을 고쳤으면 `assets/data/news/{id}.html` 대신 고친 본문
+- 같은 브라우저 + 같은 주소(origin)에서만 보인다. 로컬(`localhost`)과 develop 미리보기 주소는 서로 다른 저장소. **다른 기기·다른 사람에게는 보이지 않는다**
+- 저장 실패: 사진이 커서 IndexedDB 에 못 넣으면 `PHOTO_FULL` '사진 용량이 커서 이 브라우저에 저장하지 못했습니다.' / 글 데이터가 localStorage 한도(보통 5MB)를 넘으면 `STORAGE_FULL`. 실패하면 저장 전 상태로 되돌림
+- 쓰지 않게 된 사진(글 삭제·사진 교체)은 저장할 때 IndexedDB 에서 지움
+
+**관리자 대시보드 '시연 데이터'**
+- `adminDemoStatus()` → `{ boards, labels, inquiries }` — 이 브라우저에서 수정한 메뉴
+- `adminExportData()` → '데이터 내보내기' 버튼이 zip 하나로 내려받음(`assets/js/admin-export.js`, 외부 라이브러리 없음). zip 안 경로 = 저장소 경로 그대로:
+  - `assets/data/{popups,notice,news,cases,activities,faq}.json` — 원본과 같은 형식. 6개 모두(수정 안 한 메뉴도 지금 상태). 원본의 `_dummy`(`?mock` 미리보기용) 줄은 그대로 남김
+  - `assets/data/news/{id}.html` — 관리자에서 고친 치과소식 본문
+  - `assets/images/admin/{키}.{확장자}` — 새로 고른 사진. 데이터에는 `admin/{키}.webp` 처럼 `assets/images/` 기준 이름으로 적힘
+  - `PHOTOS.txt`(사진 파일 ↔ 메뉴·글 목록) · `README.txt`(반영 방법)
+  - 상담문의는 개인정보라 **내보내지 않음**. `?mock=N` 미리보기 주소에서는 내보내기 막음(예시 글이 실제 데이터로 섞이지 않게)
+- `adminResetDemo()` → '시연 데이터 초기화'(확인 창 후): 위 localStorage 키와 IndexedDB 사진을 모두 지우고 원본 파일 상태로
+- 서버 연결 때: 이 절의 저장소 코드(`api.js` '시연용 브라우저 저장소' 덩어리 · `sourceRows` · 내보내기·초기화)와 `admin-export.js`, 대시보드 '시연 데이터' 칸을 지운다
+
+### 4-10. 팝업 (메인 레이어 팝업) — `getPopups({ device })`, `popupState(row)` (2026-12-07)
+
+- 데이터: `assets/data/popups.json`(지금 0건 → 메인에 아무것도 안 뜸) · 관리자 '팝업 관리' · 메인 표시 `assets/js/popup.js`(index.html 에서만 — 서브페이지에는 안 뜸)
+- **시안 `?mockPopup=N`** = 더미 팝업 N개(모두 게시 중, 회색 자리표시 이미지 '팝업 예시 1-1', 이미지 1·2·3장 돌아가며) — `index.html?mockPopup=3`, `admin/index.html?mockPopup=3`. 서버 연결 후 지울 것
+- 메인 동작: 0.5초 뒤 표시 · 딤 `rgba(0,0,0,0.5)` · 스크롤·한 화면씩 넘기기 잠금(`html.is-popup-open`) · PC 최대 3개 가로(폭 500px, 간격 24px, 화면보다 크면 비율 유지하며 줄임) · 모바일(768px 이하) 하나씩 화면 폭 90%, 닫으면 다음 · 여러 장이면 ‹ ›·밀기·4초 자동 넘김(마우스·포커스 시 멈춤) + 탭 줄 · 이미지 `link` 가 있으면 클릭 시 이동(https 는 새 창) · 첫 방문 이용 안내(코치마크)는 팝업을 닫은 뒤에 시작
+- '오늘 하루 보지 않기': 브라우저 localStorage `witee-popup-hide` = `{ 팝업id: 'YYYY-MM-DD' }` → 그날 자정까지 그 팝업만 숨김. 서버 없이 브라우저에서만 처리(서버 할 일 없음)
+- `getPopups({ device: 'pc'|'mobile' })` 반환: 지금 보여 줄 팝업 — 켜짐 + 오늘이 기간 안 + 기기 맞음, `order` 순
+- `popupState(row)` = `'hidden'`(꺼짐) · `'scheduled'`(기간 전 — 관리자 '예약') · `'live'`(게시 중) · `'ended'`(기간 끝)
+
+| 필드 | 타입 | 필수 | 설명 |
+|---|---|---|---|
+| `id` | string | 필수 | |
+| `name` | string | 필수 | 관리용 이름(방문자에게 안 보임) |
+| `visible` | boolean | 필수 | 켜기 |
+| `startAt` · `endAt` | `YYYY-MM-DD` | 필수 | 게시 기간 — 시작일 00:00 ~ 종료일 23:59 (한국 시간 기준으로 비교할 것) |
+| `device` | `'all'`\|`'pc'`\|`'mobile'` | 필수 | 노출 기기 |
+| `images` | `[{ src, alt, tab, link }]` | 필수(1~5장) | `alt` 필수(이미지 속 글자 그대로), 2장 이상이면 `tab`(탭 이름) 필수, `link` 선택(사이트 안 주소 또는 `https://` 만) |
+| `order` | number | 필수 | 여러 개가 겹칠 때 순서 |
+| `createdAt` · `updatedAt` | 날짜 | — | |
+
+- 가격·할인·이벤트·치료 전후 사진·체험담이 들어간 팝업은 **의료광고 사전심의 대상**일 수 있음 — 관리자 등록 화면 위에 안내 문구가 있음
+
 ## 5. 시안 데이터 (지금)
 
 - `assets/data/inquiries.json`: 더미 11건(창원 6 · 마산 5, 접수·답변완료 섞음). **비밀번호는 모두 `1234`**. 이름·연락처(`010-0000-xxxx`)는 가짜
-- 새로 쓴 글·답변·삭제는 **이 브라우저 탭의 sessionStorage(`witee-inquiries-demo`)** 에만 저장 → 페이지를 옮겨도 이어지고, 탭을 닫거나 저장소를 비우면 더미로 돌아갑니다. 다른 사람·다른 기기에는 보이지 않습니다
+- 새로 쓴 글·답변·삭제는 **이 브라우저의 localStorage(`witee-inquiries-demo`)** 에 저장 → 같은 브라우저에서는 탭을 닫아도 이어지고, 관리자 대시보드 '시연 데이터 초기화'를 누르면 더미로 돌아갑니다. 다른 사람·다른 기기에는 보이지 않습니다 (4-11)
 - 비밀번호 틀린 횟수: sessionStorage `witee-inquiry-fail`
 - 기존 홈페이지 상담 글 74건은 개인정보라 **옮기지 않는 것이 기본**입니다 (병원 확인 필요 — `docs/HANDOVER.md`)
 

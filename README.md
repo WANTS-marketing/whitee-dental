@@ -19,7 +19,7 @@
 
 - 상담문의 목록(`faq/contact.html`)의 더미 상담 글 11건은 **비밀번호가 모두 `1234`** 입니다 (`assets/data/inquiries.json`)
 - 새로 쓴 글·관리자 답변은 그 브라우저 탭에만 저장되고, 탭을 닫으면 더미로 돌아갑니다
-- 관리자 화면 `admin/` 은 시안이라 로그인 없이 열립니다 (실제 운영 시 관리자 인증 필요)
+- 관리자 화면 `admin/` 은 로그인 화면(`admin/login.html`)을 거칩니다. **시안이라 보안 기능이 아니며**, 주소에 `?mock=admin` 을 붙이면 통과합니다 — `admin/login.html?mock=admin`(아무 아이디·비밀번호) 또는 `admin/index.html?mock=admin`. 통과 후 `admin/index.html?mock=4` 처럼 예시 데이터 개수를 붙여 볼 수 있음. 관리자에서 바꾼 내용은 **이 브라우저에만** 저장되고(글 = localStorage, 사진 = IndexedDB) 같은 브라우저의 홈페이지에 바로 반영됩니다. 다른 기기에도 보이게 하려면 대시보드 '데이터 내보내기' zip 을 저장소에 반영 — `docs/HANDOVER.md` '서버 연결' · `docs/API-SPEC.md` 4-11 (실제 운영 시 서버 인증 필요 — 4-8)
 
 ## 로컬에서 실행하기
 
@@ -83,7 +83,7 @@ npx serve _site              # → http://localhost:3000/
 index.html                 메인
 about/ treatment/ community/ faq/ member/   서브페이지
 fee.html, privacy.html     비급여 진료비용, 개인정보처리방침
-admin/                     관리자 화면 (시안 — 상담 답변·상태 변경·삭제 동작, 나머지 게시판은 목록만)
+admin/                     관리자 화면 (시안) — index.html(대시보드·상담문의·팝업 관리·공지·치과소식·치료사례·치과활동·FAQ) · login.html
 components/                공통 헤더·푸터·퀵메뉴 (include.js가 삽입)
 assets/css/                variables.css(디자인 토큰) · common.css · main.css(메인) · sub.css(서브 콘텐츠 블록) · admin.css
 assets/js/
@@ -92,7 +92,11 @@ assets/js/
   inquiry.js               상담문의 목록·비밀번호 열람·내 문의 표시 (faq/contact.html)
   include.js               컴포넌트 삽입
   common.js                헤더·모바일 메뉴·퀵메뉴·아코디언 등 공통 동작
-  main.js / pages.js / admin.js / board.js   페이지별 동작
+  main.js / pages.js / board.js   페이지별 동작
+  popup.js                 메인 레이어 팝업 (index.html 전용 — 데이터 API.getPopups, 미리보기 ?mockPopup=N)
+  admin-board.js           관리자 공통 게시판 틀(목록·필터·10개씩 페이지·등록/수정 폼·삭제 확인·게시·순서)
+  admin-export.js          관리자 대시보드 데이터 내보내기 zip 만들기 (시연용 — 서버 연결 때 삭제)
+  admin.js                 관리자 메뉴별 항목 정의(fields)·대시보드·로그인 확인 — 새 항목은 MENUS 의 fields 에 한 줄 추가
   onboarding.js            메인 PC 첫 방문 이용 안내(코치마크)
   config.js                자동 생성 (커밋 안 함)
 assets/data/*.json         공지·사례·FAQ·문의 더미 데이터 · news.json + news/ = 치과소식(기존 사이트 치과스토리 88개)

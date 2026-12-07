@@ -204,13 +204,22 @@
 **`docs/API-SPEC.md` 참고 — `assets/js/api.js` 만 교체하면 서버 연결됨.** 화면 코드는 `window.API` 함수만 부르고 저장 방식을 모른다.
 함수 이름·입력값·반환 형식은 유지하고 함수 안쪽만 바꾼다. 어떤 서버를 쓸지는 아직 정하지 않음(특정 서비스에 묶지 않음). Supabase 를 고를 때의 테이블·RLS 예시는 API-SPEC 부록(선택 사항).
 
-지금 상태 (2026-11-06): 상담문의는 **서버 없는 시안** — 폼(`faq/contact-write.html`·빠른상담) → 상담문의 목록(`faq/contact.html`) → 비밀번호 열람 → 관리자 답변(`admin/`) 흐름이 더미 JSON + 브라우저 탭 저장(sessionStorage)으로 동작. 더미 비밀번호는 모두 `1234`. 병원 메일 알림은 지금처럼 Web3Forms.
+지금 상태 (2026-11-06): 상담문의는 **서버 없는 시안** — 폼(`faq/contact-write.html`·빠른상담) → 상담문의 목록(`faq/contact.html`) → 비밀번호 열람 → 관리자 답변(`admin/`) 흐름이 더미 JSON + 브라우저 저장소(localStorage — 2026-12-07부터 같은 브라우저에서는 탭을 닫아도 유지)로 동작. 더미 비밀번호는 모두 `1234`. 병원 메일 알림은 지금처럼 Web3Forms.
 
 - [ ] ⚠️ **오픈 전 필수: 서버 연결 또는 최소한 Web3Forms 키(`WEB3FORMS_ACCESS_KEY`) 등록** — 지금 시안 주소에는 키가 비어 있어 접수한 글이 방문자 브라우저 탭에만 남고 병원에는 전달되지 않음 (2026-11-06 확인). 그래서 키가 없으면 모든 상담 폼 버튼 아래와 접수 완료 문구에 '시안 화면입니다. 실제로 병원에 전달되지 않습니다.' 이 나온다 (api.js `isDeliveryReady`). 키를 등록하면 자동으로 사라지고 원래 '접수되었습니다' 문구
 - [ ] 서버 선택 (병원 또는 회사 명의 계정 — 개인 계정 금지) · 비용·데이터 보관 위치(국외 이전 여부) 확인
 - [ ] 상담문의 8개 함수 연결 (`listInquiries` · `getInquiry` · `createInquiry` · `adminListInquiries` · `adminGetInquiry` · `answerInquiry` · `updateInquiryStatus` · `deleteInquiry`)
 - [ ] **API-SPEC 3장 '서버에서 반드시 처리할 것'** 전부 — 비밀번호 해시·틀린 횟수 제한, 목록은 공개 필드만, 관리자 인증·권한, 스팸(같은 연락처 10분 내 재등록·링크 글)·요청 횟수 제한, 보관 기간 지나면 파기
-- [ ] 관리자 로그인 + `/admin/` 접근 막기 (지금은 로그인 없이 열림 — 화면 맨 위 '시안' 안내)
+- [ ] 관리자 로그인 + `/admin/` 접근 막기 — 지금 `admin/login.html` 은 화면 흐름만 있는 시안(`?mock=admin` 이면 통과, 보안 아님). 서버 인증·세션·모든 관리자 API 권한 검사 필요 (API-SPEC 4-8)
+- [ ] ⚠️ **정식 오픈 시 서버 인증 연결 전까지 `admin/` 배포 제외 또는 접근 차단 필요** — 지금은 배포 대상에 `admin` 이 들어 있음(`.github/workflows/deploy.yml` 복사 목록 · README '배포 때만 하는 작업'). 검색 노출은 `robots.txt` `Disallow: /admin/` + 모든 admin 페이지 `noindex, nofollow` 로 막아 두었지만 주소를 알면 열림
+- [ ] **현재 관리자 저장은 브라우저 저장소(시연용) — 서버 연결 시 `api.js` 함수만 교체** (2026-12-07, API-SPEC 4-11). 관리자에서 바꾼 글·사진(localStorage·IndexedDB)은 **같은 브라우저에서만** 홈페이지에 반영되고, 다른 기기·다른 사람에게는 안 보임. 서버 연결 때 api.js '시연용 브라우저 저장소' 덩어리 · `sourceRows` · 내보내기·초기화 · `admin-export.js` · 대시보드 '시연 데이터' 칸을 지움
+- **관리자 수정 내용을 누구에게나 보이게 반영하는 법 (서버 연결 전)**
+  1. 관리자에서 수정 → 대시보드 아래 '시연 데이터' → **데이터 내보내기** → `witee-admin-data-날짜-시각.zip` 이 내려받아짐 (`?mock=N` 미리보기 주소에서는 막힘)
+  2. zip 을 개발 담당자에게 전달. 안의 폴더 구조가 저장소와 같다 — `assets/data/*.json`(메뉴별 6개) · `assets/data/news/{id}.html`(고친 소식 본문) · `assets/images/admin/`(새 사진, 목록 `PHOTOS.txt`) · `README.txt`
+  3. 담당자: zip 의 `assets/` 를 저장소 `assets/` 위에 덮어쓰고 변경 내용(diff) 확인 → develop 에 올림 → develop 을 누가 열어도 보임. 사진은 용량을 확인하고 필요하면 줄여서(webp 권장) 같은 이름으로
+  4. 반영 뒤 그 브라우저에서 **시연 데이터 초기화**(확인 창) → 원본 파일 상태로 돌아가 반영 결과와 같은지 확인
+  - 상담문의는 개인정보라 내보내지 않음. 상담 시연 기록도 초기화로 지워짐
+- [x] 메인 화면 레이어 팝업 표시 (2026-12-07 — `assets/js/popup.js`, 데이터는 관리자 '팝업 관리' → `getPopups()`. 서버 연결 전에는 `popups.json` 이 비어 있어 뜨지 않음, 미리보기 `index.html?mockPopup=3`)
 - [ ] 메일 알림을 서버에서 보내게 되면 api.js `notifyByEmail` 호출 제거
 - [ ] 서버 연결 후 api.js `isDeliveryReady()` 가 true 를 돌려주게 (시안 안내 자동 제거)
 - [ ] 공지·치과소식·치료사례·FAQ 함수 연결 (API-SPEC 4장) — 치료사례 사진은 로그인 사용자에게만 주소 제공
