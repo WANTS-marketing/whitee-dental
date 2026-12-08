@@ -53,44 +53,6 @@
       }
     },
     {
-      "@type": "FAQPage",
-      "@id": "https://wants-marketing.github.io/whitee-dental/treatment/implant.html#faq",
-      "mainEntity": [
-        {
-          "@type": "Question",
-          "name": "뼈가 부족하면 임플란트를 못 하나요?",
-          "acceptedAnswer": {
-            "@type": "Answer",
-            "text": "반드시 그렇지는 않습니다. 뼈이식 등 추가 치료 가능성을 영상검사와 전신 상태를 통해 판단합니다."
-          }
-        },
-        {
-          "@type": "Question",
-          "name": "치아를 뽑는 날 바로 심을 수 있나요?",
-          "acceptedAnswer": {
-            "@type": "Answer",
-            "text": "조건이 맞는 일부 경우 가능하지만 감염, 뼈 상태, 고정력에 따라 단계적으로 진행하기도 합니다."
-          }
-        },
-        {
-          "@type": "Question",
-          "name": "3D 컴퓨터 분석이면 수술이 무조건 정확한가요?",
-          "acceptedAnswer": {
-            "@type": "Answer",
-            "text": "3차원 정보는 치료 계획에 도움을 주지만 결과를 보장하지는 않습니다."
-          }
-        },
-        {
-          "@type": "Question",
-          "name": "임플란트를 한 뒤 스케일링도 필요한가요?",
-          "acceptedAnswer": {
-            "@type": "Answer",
-            "text": "예. 주변 잇몸과 보철물 관리가 필요하며 개인 상태에 따라 점검 주기를 정합니다."
-          }
-        }
-      ]
-    },
-    {
       "@type": "Dentist",
       "@id": "https://wants-marketing.github.io/whitee-dental/about/clinic.html#changwon",
       "name": "화이트e치과의원 창원점",
@@ -341,27 +303,13 @@
           </div>
         </section>
 
-        <!-- 6. 많이 묻는 질문 (아코디언 — 첫 번째만 열림, 내용 = 위 FAQPage 구조화 데이터와 같음) -->
+        <!-- 6. 많이 묻는 질문 — FAQ 데이터(assets/data/faq.json · 관리자 FAQ)에서 불러옴: 분류 = 이 페이지 키 · 진료 페이지 노출 켜진 글 · 순서대로 앞 6개
+             pages.js renderTreatmentFaq 가 그린다(아코디언 — 첫 번째만 열림). FAQPage 구조화 데이터는 FAQ 페이지에만(같은 질문 중복 방지, 2026-12-08)
+             'FAQ 더보기' = FAQ 페이지 이 분류 탭 (전부 보여도 항상 표시) -->
         <section class="t-sec" aria-labelledby="t-faq-title">
           <h2 class="t-sec__title" id="t-faq-title">많이 묻는 질문</h2>
-          <ul class="accordion t-faq" data-t-faq>
-            <li class="accordion__item">
-              <button class="accordion__btn" type="button" id="t-faq-q0" aria-expanded="true" aria-controls="t-faq-a0"><span class="accordion__no" aria-hidden="true">Q</span><span class="accordion__q">뼈가 부족하면 임플란트를 못 하나요?</span><span class="accordion__icon" aria-hidden="true"></span></button>
-              <div class="accordion__panel" id="t-faq-a0" role="region" aria-labelledby="t-faq-q0" style="height: auto"><p class="accordion__a">반드시 그렇지는 않습니다. 뼈이식 등 추가 치료 가능성을 영상검사와 전신 상태를 통해 판단합니다.</p></div>
-            </li>
-            <li class="accordion__item">
-              <button class="accordion__btn" type="button" id="t-faq-q1" aria-expanded="false" aria-controls="t-faq-a1"><span class="accordion__no" aria-hidden="true">Q</span><span class="accordion__q">치아를 뽑는 날 바로 심을 수 있나요?</span><span class="accordion__icon" aria-hidden="true"></span></button>
-              <div class="accordion__panel" id="t-faq-a1" role="region" aria-labelledby="t-faq-q1"><p class="accordion__a">조건이 맞는 일부 경우 가능하지만 감염, 뼈 상태, 고정력에 따라 단계적으로 진행하기도 합니다.</p></div>
-            </li>
-            <li class="accordion__item">
-              <button class="accordion__btn" type="button" id="t-faq-q2" aria-expanded="false" aria-controls="t-faq-a2"><span class="accordion__no" aria-hidden="true">Q</span><span class="accordion__q">3D 컴퓨터 분석이면 수술이 무조건 정확한가요?</span><span class="accordion__icon" aria-hidden="true"></span></button>
-              <div class="accordion__panel" id="t-faq-a2" role="region" aria-labelledby="t-faq-q2"><p class="accordion__a">3차원 정보는 치료 계획에 도움을 주지만 결과를 보장하지는 않습니다.</p></div>
-            </li>
-            <li class="accordion__item">
-              <button class="accordion__btn" type="button" id="t-faq-q3" aria-expanded="false" aria-controls="t-faq-a3"><span class="accordion__no" aria-hidden="true">Q</span><span class="accordion__q">임플란트를 한 뒤 스케일링도 필요한가요?</span><span class="accordion__icon" aria-hidden="true"></span></button>
-              <div class="accordion__panel" id="t-faq-a3" role="region" aria-labelledby="t-faq-q3"><p class="accordion__a">예. 주변 잇몸과 보철물 관리가 필요하며 개인 상태에 따라 점검 주기를 정합니다.</p></div>
-            </li>
-          </ul>
+          <ul class="accordion t-faq" data-t-faq="implant"></ul>
+          <p class="t-faq__more"><a class="btn btn--line" href="../faq/index.html?cat=implant">FAQ 더보기 <span aria-hidden="true">→</span></a></p>
         </section>
 
 

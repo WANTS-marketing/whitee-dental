@@ -121,10 +121,11 @@
   }
   /** 이 브라우저의 관리자 수정본 (없으면 null)
       FAQ: 지금 분류(FAQ_CATEGORIES)에 없는 분류로 저장된 시연 데이터는 지우고 새 50문항(faq.json)을 쓴다
-        (2026-12-07 이전 한글 분류 · 2026-12-08 이전 main·treatment 분류 모두 해당) */
+        (2026-12-07 이전 한글 분류 · 2026-12-08 이전 main·treatment 분류 모두 해당)
+        진료 페이지 노출 칸(treatment)이 없던 때 저장된 데이터도 같은 방식으로 새 데이터로 (2026-12-08) */
   function savedRows(board) {
     const saved = LS.get(boardKey(board));
-    if (board === 'faq' && Array.isArray(saved) && saved.some((r) => !FAQ_CATEGORIES[r.category])) { LS.del(boardKey(board)); return null; }
+    if (board === 'faq' && Array.isArray(saved) && (saved.some((r) => !FAQ_CATEGORIES[r.category]) || (saved.length && saved.every((r) => r.treatment === undefined)))) { LS.del(boardKey(board)); return null; }
     return saved;
   }
   /** 공개 함수용 데이터 — 이 브라우저에 관리자 수정본이 있으면 그것(사진은 blob: 주소로), 없으면 assets/data/*.json (?mock 미리보기 포함) */
@@ -338,15 +339,18 @@
       2026-12-08 진료 6개(키 = 진료과목 페이지 주소 이름) + 지점 2개 — 관리자 FAQ 분류 선택·목록 필터도 이 목록을 쓴다 */
   const FAQ_CATEGORIES = { implant: '임플란트', orthodontics: '치아교정', aesthetic: '심미치료', general: '일반진료', scaling: '스케일링', 'wisdom-tooth': '사랑니 발치', changwon: '창원점', masan: '마산점' };
 
-  /** FAQ — [{ id, category, question, answer, order, visible, main }] · category = FAQ_CATEGORIES 키 · main = 메인 FAQ 노출 · answer 문단 = 빈 줄(줄바꿈 두 번)
-      { main: true } 면 메인 노출 글만. 돌려줄 때 categoryName(화면 이름)을 붙인다 */
-  async function getFaqs({ main } = {}) {
+  /** FAQ — [{ id, category, question, answer, order, visible, main, treatment }] · category = FAQ_CATEGORIES 키 · main = 메인 FAQ 노출
+      treatment = 진료과목 페이지 '많이 묻는 질문' 노출 (진료 분류만 — 지점 분류는 켜도 진료 페이지에 안 나옴) · answer 문단 = 빈 줄(줄바꿈 두 번)
+      { main: true } 면 메인 노출 글만 · { treatment: true, category: 'implant' } 면 그 진료 페이지 노출 글만(순서대로 — 화면이 앞 6개).
+      돌려줄 때 categoryName(화면 이름)을 붙인다 */
+  const FAQ_TREATMENT_MAX = 6; // 진료 페이지에 보이는 최대 문항 수 (넘으면 관리자 목록에 안내만)
+  async function getFaqs({ main, treatment, category } = {}) {
     // TODO(서버): FAQ 목록 order 순 (API-SPEC 'FAQ')
     // 답변 안의 {hours} · {hoursNote} = site-data.js 진료시간 — 관리자에서 쓸 수 있게 남겨 둠 (50문항 원고는 쓰지 않음)
     const S = window.SITE;
     const fill = (t) => (S ? String(t).replace(/\{hours\}/g, S.hoursText()).replace(/\{hoursNote\}/g, S.branches[0]?.hoursNote || '') : t);
     const rows = (await sourceRows('faq')).filter(isVisible).sort(byOrder).map((r) => ({ ...r, categoryName: FAQ_CATEGORIES[r.category] || r.category || '', question: fill(r.question), answer: fill(r.answer) }));
-    return main ? rows.filter((r) => r.main) : rows;
+    return rows.filter((r) => (!main || r.main) && (!treatment || r.treatment) && (!category || r.category === category));
   }
 
   /** 비급여 진료비용 — { baseDate, baseDateLabel, categories, items: [{ code, name, category, unit, amountText, amount, min, max, note, page, row, duplicate? }] }
@@ -738,7 +742,7 @@
     if (board === 'notice' || board === 'news') r.pinned = !!r.pinned;
     if (board === 'notice' && r.body) r.summary = String(r.body).replace(/\s+/g, ' ').trim().slice(0, 100); // 카드 보기 요약 = 본문 앞부분
     if (board === 'activities') r.featured = !!r.featured;
-    if (board === 'faq') r.main = !!r.main;
+    if (board === 'faq') { r.main = !!r.main; r.treatment = !!r.treatment; }
     if (board === 'members') { delete r.visible; if (r.status === '탈퇴' && !r.withdrawnAt) r.withdrawnAt = new Date().toISOString(); return r; }
     if (board === 'accounts') { delete r.visible; r.active = r.active !== false; r.loginId = String(r.loginId || '').trim(); return r; }
     r.visible = r.visible !== false;
@@ -1203,7 +1207,7 @@
   }
 
   window.API = {
-    getNotices, getNotice, getNews, getNewsPost, mockQuery, getActivities, getCases, getCase, CASE_CATEGORIES, CASE_GROUP, adminListCases, getFaqs, FAQ_CATEGORIES, getFees,
+    getNotices, getNotice, getNews, getNewsPost, mockQuery, getActivities, getCases, getCase, CASE_CATEGORIES, CASE_GROUP, adminListCases, getFaqs, FAQ_CATEGORIES, FAQ_TREATMENT_MAX, getFees,
     getPopups, popupState, adminList, adminGet, adminSave, adminDelete, adminMove, adminSetVisible, adminExportData, adminResetDemo, adminDemoStatus, login, logout, checkSession,
     listInquiries, getInquiry, createInquiry, isDeliveryReady, isPreview, adminListInquiries, adminGetInquiry, answerInquiry, updateInquiryStatus, deleteInquiry,
     isLoggedIn, getCurrentUser, isAdmin, signInWithKakao, socialLogin, socialSignUp, JOIN_PATHS, signOut, signUp, signIn, maskPhone, maskEmail, MEMBER_STATUS, ACCOUNT_ROLES,

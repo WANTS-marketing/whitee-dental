@@ -51,44 +51,6 @@
       }
     },
     {
-      "@type": "FAQPage",
-      "@id": "https://wants-marketing.github.io/whitee-dental/treatment/wisdom-tooth.html#faq",
-      "mainEntity": [
-        {
-          "@type": "Question",
-          "name": "사랑니가 안 아프면 안 뽑아도 되나요?",
-          "acceptedAnswer": {
-            "@type": "Answer",
-            "text": "검사에서 문제 가능성이 낮고 관리가 가능하다면 경과 관찰을 선택할 수 있습니다."
-          }
-        },
-        {
-          "@type": "Question",
-          "name": "누워 있는 사랑니는 모두 위험한가요?",
-          "acceptedAnswer": {
-            "@type": "Answer",
-            "text": "방향만으로 판단하지 않으며 인접 치아·신경과의 관계 및 염증 상태를 함께 평가합니다."
-          }
-        },
-        {
-          "@type": "Question",
-          "name": "발치 후 언제 식사할 수 있나요?",
-          "acceptedAnswer": {
-            "@type": "Answer",
-            "text": "지혈과 마취 회복 상태를 보고 부드러운 음식부터 섭취하되 개별 안내를 따릅니다."
-          }
-        },
-        {
-          "@type": "Question",
-          "name": "발치 후 입술 감각이 이상하면요?",
-          "acceptedAnswer": {
-            "@type": "Answer",
-            "text": "신경 관련 증상 가능성이 있어 시술 치과에 즉시 알리고 평가받아야 합니다."
-          }
-        }
-      ]
-    },
-    {
       "@type": "Dentist",
       "@id": "https://wants-marketing.github.io/whitee-dental/about/clinic.html#changwon",
       "name": "화이트e치과의원 창원점",
@@ -256,27 +218,13 @@
 
 
 
-        <!-- 6. 많이 묻는 질문 (아코디언 — 첫 번째만 열림, 내용 = 위 FAQPage 구조화 데이터와 같음) -->
+        <!-- 6. 많이 묻는 질문 — FAQ 데이터(assets/data/faq.json · 관리자 FAQ)에서 불러옴: 분류 = 이 페이지 키 · 진료 페이지 노출 켜진 글 · 순서대로 앞 6개
+             pages.js renderTreatmentFaq 가 그린다(아코디언 — 첫 번째만 열림). FAQPage 구조화 데이터는 FAQ 페이지에만(같은 질문 중복 방지, 2026-12-08)
+             'FAQ 더보기' = FAQ 페이지 이 분류 탭 (전부 보여도 항상 표시) -->
         <section class="t-sec" aria-labelledby="t-faq-title">
           <h2 class="t-sec__title" id="t-faq-title">많이 묻는 질문</h2>
-          <ul class="accordion t-faq" data-t-faq>
-            <li class="accordion__item">
-              <button class="accordion__btn" type="button" id="t-faq-q0" aria-expanded="true" aria-controls="t-faq-a0"><span class="accordion__no" aria-hidden="true">Q</span><span class="accordion__q">사랑니가 안 아프면 안 뽑아도 되나요?</span><span class="accordion__icon" aria-hidden="true"></span></button>
-              <div class="accordion__panel" id="t-faq-a0" role="region" aria-labelledby="t-faq-q0" style="height: auto"><p class="accordion__a">검사에서 문제 가능성이 낮고 관리가 가능하다면 경과 관찰을 선택할 수 있습니다.</p></div>
-            </li>
-            <li class="accordion__item">
-              <button class="accordion__btn" type="button" id="t-faq-q1" aria-expanded="false" aria-controls="t-faq-a1"><span class="accordion__no" aria-hidden="true">Q</span><span class="accordion__q">누워 있는 사랑니는 모두 위험한가요?</span><span class="accordion__icon" aria-hidden="true"></span></button>
-              <div class="accordion__panel" id="t-faq-a1" role="region" aria-labelledby="t-faq-q1"><p class="accordion__a">방향만으로 판단하지 않으며 인접 치아·신경과의 관계 및 염증 상태를 함께 평가합니다.</p></div>
-            </li>
-            <li class="accordion__item">
-              <button class="accordion__btn" type="button" id="t-faq-q2" aria-expanded="false" aria-controls="t-faq-a2"><span class="accordion__no" aria-hidden="true">Q</span><span class="accordion__q">발치 후 언제 식사할 수 있나요?</span><span class="accordion__icon" aria-hidden="true"></span></button>
-              <div class="accordion__panel" id="t-faq-a2" role="region" aria-labelledby="t-faq-q2"><p class="accordion__a">지혈과 마취 회복 상태를 보고 부드러운 음식부터 섭취하되 개별 안내를 따릅니다.</p></div>
-            </li>
-            <li class="accordion__item">
-              <button class="accordion__btn" type="button" id="t-faq-q3" aria-expanded="false" aria-controls="t-faq-a3"><span class="accordion__no" aria-hidden="true">Q</span><span class="accordion__q">발치 후 입술 감각이 이상하면요?</span><span class="accordion__icon" aria-hidden="true"></span></button>
-              <div class="accordion__panel" id="t-faq-a3" role="region" aria-labelledby="t-faq-q3"><p class="accordion__a">신경 관련 증상 가능성이 있어 시술 치과에 즉시 알리고 평가받아야 합니다.</p></div>
-            </li>
-          </ul>
+          <ul class="accordion t-faq" data-t-faq="wisdom-tooth"></ul>
+          <p class="t-faq__more"><a class="btn btn--line" href="../faq/index.html?cat=wisdom-tooth">FAQ 더보기 <span aria-hidden="true">→</span></a></p>
         </section>
 
         <!-- 7. 지점 안내 | 창원점 · 마산점 (원고 '진료 연결') — 지점 탭 + [주소 | 전화 | 진료시간 | 버튼]은 pages.js renderTreatmentPage 가 site-data.js 에서 그림

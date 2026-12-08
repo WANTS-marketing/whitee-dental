@@ -53,44 +53,6 @@
       }
     },
     {
-      "@type": "FAQPage",
-      "@id": "https://wants-marketing.github.io/whitee-dental/treatment/general.html#faq",
-      "mainEntity": [
-        {
-          "@type": "Question",
-          "name": "충치가 있는데 아프지 않으면 기다려도 되나요?",
-          "acceptedAnswer": {
-            "@type": "Answer",
-            "text": "통증이 없어도 진행할 수 있으므로 상태 확인 후 관찰 또는 치료를 결정합니다."
-          }
-        },
-        {
-          "@type": "Question",
-          "name": "신경치료 후 반드시 크라운을 씌우나요?",
-          "acceptedAnswer": {
-            "@type": "Answer",
-            "text": "남은 치아 구조와 위치·교합력을 보고 보철 필요성을 결정합니다."
-          }
-        },
-        {
-          "@type": "Question",
-          "name": "잇몸에서 피가 나면 스케일링만 하면 되나요?",
-          "acceptedAnswer": {
-            "@type": "Answer",
-            "text": "염증이 깊은 경우 치주치료와 추적관리가 추가로 필요할 수 있습니다."
-          }
-        },
-        {
-          "@type": "Question",
-          "name": "턱에서 소리가 나면 수술해야 하나요?",
-          "acceptedAnswer": {
-            "@type": "Answer",
-            "text": "소리만으로 수술을 결정하지 않으며 증상·기능 상태를 먼저 평가합니다."
-          }
-        }
-      ]
-    },
-    {
       "@type": "Dentist",
       "@id": "https://wants-marketing.github.io/whitee-dental/about/clinic.html#changwon",
       "name": "화이트e치과의원 창원점",
@@ -342,27 +304,13 @@
           </div>
         </section>
 
-        <!-- 6. 많이 묻는 질문 (아코디언 — 첫 번째만 열림, 내용 = 위 FAQPage 구조화 데이터와 같음) -->
+        <!-- 6. 많이 묻는 질문 — FAQ 데이터(assets/data/faq.json · 관리자 FAQ)에서 불러옴: 분류 = 이 페이지 키 · 진료 페이지 노출 켜진 글 · 순서대로 앞 6개
+             pages.js renderTreatmentFaq 가 그린다(아코디언 — 첫 번째만 열림). FAQPage 구조화 데이터는 FAQ 페이지에만(같은 질문 중복 방지, 2026-12-08)
+             'FAQ 더보기' = FAQ 페이지 이 분류 탭 (전부 보여도 항상 표시) -->
         <section class="t-sec" aria-labelledby="t-faq-title">
           <h2 class="t-sec__title" id="t-faq-title">많이 묻는 질문</h2>
-          <ul class="accordion t-faq" data-t-faq>
-            <li class="accordion__item">
-              <button class="accordion__btn" type="button" id="t-faq-q0" aria-expanded="true" aria-controls="t-faq-a0"><span class="accordion__no" aria-hidden="true">Q</span><span class="accordion__q">충치가 있는데 아프지 않으면 기다려도 되나요?</span><span class="accordion__icon" aria-hidden="true"></span></button>
-              <div class="accordion__panel" id="t-faq-a0" role="region" aria-labelledby="t-faq-q0" style="height: auto"><p class="accordion__a">통증이 없어도 진행할 수 있으므로 상태 확인 후 관찰 또는 치료를 결정합니다.</p></div>
-            </li>
-            <li class="accordion__item">
-              <button class="accordion__btn" type="button" id="t-faq-q1" aria-expanded="false" aria-controls="t-faq-a1"><span class="accordion__no" aria-hidden="true">Q</span><span class="accordion__q">신경치료 후 반드시 크라운을 씌우나요?</span><span class="accordion__icon" aria-hidden="true"></span></button>
-              <div class="accordion__panel" id="t-faq-a1" role="region" aria-labelledby="t-faq-q1"><p class="accordion__a">남은 치아 구조와 위치·교합력을 보고 보철 필요성을 결정합니다.</p></div>
-            </li>
-            <li class="accordion__item">
-              <button class="accordion__btn" type="button" id="t-faq-q2" aria-expanded="false" aria-controls="t-faq-a2"><span class="accordion__no" aria-hidden="true">Q</span><span class="accordion__q">잇몸에서 피가 나면 스케일링만 하면 되나요?</span><span class="accordion__icon" aria-hidden="true"></span></button>
-              <div class="accordion__panel" id="t-faq-a2" role="region" aria-labelledby="t-faq-q2"><p class="accordion__a">염증이 깊은 경우 치주치료와 추적관리가 추가로 필요할 수 있습니다.</p></div>
-            </li>
-            <li class="accordion__item">
-              <button class="accordion__btn" type="button" id="t-faq-q3" aria-expanded="false" aria-controls="t-faq-a3"><span class="accordion__no" aria-hidden="true">Q</span><span class="accordion__q">턱에서 소리가 나면 수술해야 하나요?</span><span class="accordion__icon" aria-hidden="true"></span></button>
-              <div class="accordion__panel" id="t-faq-a3" role="region" aria-labelledby="t-faq-q3"><p class="accordion__a">소리만으로 수술을 결정하지 않으며 증상·기능 상태를 먼저 평가합니다.</p></div>
-            </li>
-          </ul>
+          <ul class="accordion t-faq" data-t-faq="general"></ul>
+          <p class="t-faq__more"><a class="btn btn--line" href="../faq/index.html?cat=general">FAQ 더보기 <span aria-hidden="true">→</span></a></p>
         </section>
 
 

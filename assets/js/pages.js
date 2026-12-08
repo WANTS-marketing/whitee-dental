@@ -192,14 +192,35 @@ async function renderActivitiesPage() {
   draw(parseInt(new URLSearchParams(location.search).get('page'), 10) || 1, false);
 }
 
+/* 진료과목 페이지 '많이 묻는 질문' (2026-12-08) — FAQ 데이터(api.js getFaqs)에서: 분류 = 이 페이지 키(ul[data-t-faq="implant"]) · 진료 페이지 노출 · 게시 중
+   순서대로 앞 FAQ_TREATMENT_MAX(6)개. 지점 분류는 진료 페이지에 넣지 않음. 모양은 예전 그대로(Q 표시 · 첫 번째만 열림)
+   목록 아래 'FAQ 더보기'(faq/index.html?cat=키)는 HTML 에 고정 — 문항이 적어도 항상 보임 */
+async function renderTreatmentFaq() {
+  const box = document.querySelector('[data-t-faq]');
+  if (!box) return;
+  const { esc, answerHtml, accordion } = window.UI;
+  const cat = box.dataset.tFaq;
+  accordion(box);
+  try {
+    const list = ['changwon', 'masan'].includes(cat) ? [] : (await window.API.getFaqs({ treatment: true, category: cat })).slice(0, window.API.FAQ_TREATMENT_MAX || 6);
+    box.innerHTML = list.length ? list.map((f, i) => `
+            <li class="accordion__item">
+              <button class="accordion__btn" type="button" id="t-faq-q${i}" aria-expanded="${i === 0}" aria-controls="t-faq-a${i}"><span class="accordion__no" aria-hidden="true">Q</span><span class="accordion__q">${esc(f.question)}</span><span class="accordion__icon" aria-hidden="true"></span></button>
+              <div class="accordion__panel" id="t-faq-a${i}" role="region" aria-labelledby="t-faq-q${i}"${i === 0 ? ' style="height: auto"' : ''}><p class="accordion__a">${answerHtml(f.answer)}</p></div>
+            </li>`).join('') : '<li class="t-faq__empty">등록된 질문이 없습니다.</li>';
+  } catch (err) {
+    console.error(err);
+    box.innerHTML = '<li class="t-faq__empty">질문을 불러오지 못했습니다.</li>';
+  }
+}
+
 /* ---------- 진료과목 6개 (treatment/*.html — scripts/content/build-treatments.js 가 만든 정적 HTML) ----------
-   FAQ 아코디언(첫 번째는 HTML 에서 열린 상태) + '지점 안내'(원고 '진료 연결') 지점 탭
+   FAQ 아코디언(renderTreatmentFaq — FAQ 데이터에서, 첫 번째 열림) + '지점 안내'(원고 '진료 연결') 지점 탭
    지점 안내(원고 '진료 연결', 2026-11-10 간소화): 탭 [창원점 | 마산점](지점 색은 탭 앞 점에만) → 선택 지점 흰 카드
      [주소·전화(tel:) | 진료시간 | 버튼(상담문의 / 네이버예약)] 한 줄(1025px 이상, 2026-11-30 주소·전화 한 칸) — 1024px 이하 버튼은 아래 줄, 768px 이하 세로 쌓기(sub.css)
      담당 의료진 · 지도 · 전화하기 버튼은 뺌 — 의료진 변동 가능성 때문에 진료 페이지에 담당 의료진을 표시하지 않음(treatments.json specialties 는 데이터로만 남김) */
 function renderTreatmentPage() {
-  const faq = document.querySelector('[data-t-faq]');
-  if (faq) window.UI.accordion(faq);
+  renderTreatmentFaq();
   document.querySelectorAll('[data-t-gal]').forEach(initTreatmentGallery);
   // 페이지 안 바로가기(예: 치아교정 단계 2 '장치별 비교 보기 ↓' → #t-devices): 고정 헤더 아래 24px 에 오도록 부드럽게 (동작 줄이기면 즉시)
   document.querySelectorAll('[data-t-jump]').forEach((a) => a.addEventListener('click', (e) => {

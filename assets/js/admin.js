@@ -268,20 +268,27 @@
       rowName: (r) => r.question,
       search: (r, q) => r.question.includes(q) || String(r.answer || '').includes(q),
       empty: '등록된 질문이 없습니다.',
-      countNote: (rows) => `· 답변 필요 <b>${rows.filter((r) => !String(r.answer || '').trim()).length}</b>`,
+      // 진료 페이지 노출이 분류당 6개를 넘으면 안내만 (막지 않음 — 진료 페이지는 순서대로 앞 6개만, 2026-12-08)
+      countNote: (rows) => {
+        const over = Object.entries(API.FAQ_CATEGORIES).filter(([k]) => !['changwon', 'masan'].includes(k))
+          .map(([k, name]) => [name, rows.filter((r) => r.category === k && r.treatment && r.visible !== false).length]).filter(([, n]) => n > API.FAQ_TREATMENT_MAX);
+        return `· 답변 필요 <b>${rows.filter((r) => !String(r.answer || '').trim()).length}</b>${over.length ? ` · ${tag(`진료 페이지 노출 ${API.FAQ_TREATMENT_MAX}개 초과: ${over.map(([name, n]) => `${name} ${n}개`).join(', ')} — 진료 페이지에는 순서대로 앞 ${API.FAQ_TREATMENT_MAX}개만 보입니다`, 'need')}` : ''}`;
+      },
       filter: { options: [['', '전체 분류'], ...Object.entries(API.FAQ_CATEGORIES)], match: (r, v) => r.category === v },
-      defaults: () => ({ category: 'general', main: false }),
+      defaults: () => ({ category: 'general', main: false, treatment: false }),
       cols: [
         { label: '분류', type: 'center', w: 130, render: (r) => esc(API.FAQ_CATEGORIES[r.category] || r.category) },
         { label: '질문', type: 'title', render: (r) => rowLink('faq', r, r.question) },
         { label: '답변', type: 'center', w: 110, render: (r) => (String(r.answer || '').trim() ? '작성됨' : tag('답변 필요', 'need')) },
         { label: '메인 노출', type: 'feat', w: 96, blank: true, render: (r) => (r.main ? tag('메인', 'point') : '') },
+        { label: '진료 페이지', type: 'feat', w: 96, blank: true, render: (r) => (r.treatment && !['changwon', 'masan'].includes(r.category) ? tag('진료', 'point') : '') },
       ],
       fields: [
         { key: 'category', type: 'select', label: '분류', required: true, options: Object.entries(API.FAQ_CATEGORIES) }, // 키 → 화면 이름 (api.js FAQ_CATEGORIES, 2026-12-07)
         { key: 'question', type: 'text', label: '질문', required: true, maxlength: 120 },
         { key: 'answer', type: 'textarea', label: '답변', required: true, rows: 6, maxlength: 2000, help: '빈 줄로 문단을 나눕니다 · 전화번호(055-000-0000)는 홈페이지에서 누르면 전화 걸리게 됩니다 · {hours} 라고 쓰면 진료시간이 자동으로 들어갑니다.' },
         { key: 'main', type: 'toggle', label: '메인 노출', text: '메인 화면 자주 묻는 질문에 표시 (순서대로 앞 4개)' },
+        { key: 'treatment', type: 'toggle', label: '진료 페이지 노출', text: "진료과목 페이지 '많이 묻는 질문'에 표시 (같은 분류 페이지 · 순서대로 앞 6개)", help: '창원점·마산점 분류는 진료 페이지에 나오지 않습니다 · 6개를 넘게 켜면 목록 위에 안내가 나옵니다.' },
       ],
     },
 

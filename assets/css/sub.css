@@ -77,6 +77,10 @@
 /* FAQ: 공통 아코디언 + 번호 자리에 Q(파랑) */
 .t-faq .accordion__no { font-size: 1.125rem; font-weight: 800; line-height: 1.5; color: var(--color-accent); } /* Q = 질문과 같은 18px */
 @media (max-width: 1280px) { .t-faq .accordion__no { font-size: 1.0625rem; } }
+/* 'FAQ 더보기' — 버튼은 공통 .btn.btn--line (치과소개 '활동 더보기'와 같은 크기), 목록 아래 가운데 (2026-12-08) */
+.t-faq__more { margin-top: 32px; text-align: center; }
+.t-faq__more .btn { height: 48px; padding: 0 28px; font-size: 15px; font-weight: 600; }
+.t-faq__empty { padding: 32px 0; text-align: center; color: #888; }
 /* 지점 안내 (원고 '진료 연결', pages.js renderTreatmentPage) — 2026-11-10 간소화: 담당 의료진 · 지도 · 전화하기 버튼 없음
    회색 박스(위아래 32 · 좌우 36) → 제목(아래 8) → 안내 문구 → 지점 탭(위 20 · 아래 14) → 흰 카드(위아래 28 · 좌우 32)
    흰 카드 = [주소·전화] | [진료시간] | [버튼 2개] (2026-11-30 주소·전화 한 칸으로 합치고 키움) — 배치는 카드가 놓인 칸의 폭(.t-connect__box 컨테이너) 기준 3단계
