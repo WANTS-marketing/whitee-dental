@@ -49,8 +49,13 @@
       </ul>
     </nav>
 
-    <!-- 유틸: 로그인 | 회원가입 (2026-12-07 글자 크기 '가 가 가'·이용 안내 삭제) -->
+    <!-- 유틸: [● 창원점 ● 마산점] | 로그인 | 회원가입 (2026-12-07 글자 크기 '가 가 가'·이용 안내 삭제 · 2026-12-08 지점 오시는길 알약 링크 추가)
+         지점 링크 주소 = site-data.js SITE.locationPath (히어로 버튼 · 푸터 위 '지점 바로가기'와 같음, common.js fillLocationLinks) — 좁은 데스크톱에서는 숨기고 모바일 메뉴 맨 위에 -->
     <div class="util">
+      <div class="util__group util__group--branch" role="group" aria-label="지점 오시는길">
+        <a class="hbranch hbranch--changwon" href="{{ROOT}}/about/clinic.html#changwon" data-branch-location="changwon"><i class="hbranch__dot" aria-hidden="true"></i>창원점<span class="sr-only"> 오시는길</span></a>
+        <a class="hbranch hbranch--masan" href="{{ROOT}}/about/clinic.html#masan" data-branch-location="masan"><i class="hbranch__dot" aria-hidden="true"></i>마산점<span class="sr-only"> 오시는길</span></a>
+      </div>
       <div class="util__group util__group--b">
         <a href="{{ROOT}}/member/login.html">로그인</a>
         <a href="{{ROOT}}/member/join.html">회원가입</a>
@@ -79,6 +84,11 @@
       <button class="mnav__close" type="button" aria-label="메뉴 닫기" data-mnav-close>
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg>
       </button>
+    </div>
+    <!-- 지점 오시는길 (헤더 오른쪽 알약 링크와 같음 — 헤더에서 숨겨지는 너비에서 여기로) -->
+    <div class="mnav__branches" role="group" aria-label="지점 오시는길">
+      <a class="hbranch hbranch--block hbranch--changwon" href="{{ROOT}}/about/clinic.html#changwon" data-branch-location="changwon"><i class="hbranch__dot" aria-hidden="true"></i>창원점 오시는길</a>
+      <a class="hbranch hbranch--block hbranch--masan" href="{{ROOT}}/about/clinic.html#masan" data-branch-location="masan"><i class="hbranch__dot" aria-hidden="true"></i>마산점 오시는길</a>
     </div>
     <ul>
       <li class="mnav__item">

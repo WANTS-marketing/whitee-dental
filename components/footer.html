@@ -2,7 +2,7 @@
 <section class="branch-bar" aria-label="지점 바로가기" data-header-theme="dark"><!-- 메인 풀스크린 넘김: 사진 위 투명 헤더 = 흰 글자 (main.css) -->
   <!-- 배경: assets/images/branch-bar-bg.jpg (원내 사진) -->
   <div class="branch-bar__photo" style="background-image:url('{{ROOT}}/assets/images/branch-bar-bg.jpg'), url('{{ROOT}}/assets/images/temp/branch-bar-bg.jpg')" role="img" aria-label="화이트e치과 원내 데스크 전경"></div>
-  <!-- 지점 칸: 지점명 · 전화 · 진료시간 · '병원소개·오시는길' — common.js renderBranchBar 가 site-data.js 로 채운다 -->
+  <!-- 지점 칸: 지점명 · 전화 · 진료시간 · '병원소개·오시는길' — common.js renderBranchBar 가 site-data.js 로 채운다 (오시는길 주소 = SITE.locationPath, 아래 href 는 JS 없을 때용) -->
   <div class="branch-bar__links" data-branch-bar>
     <a class="branch-bar__link branch-bar__link--changwon" href="{{ROOT}}/about/clinic.html#changwon">
       <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M27 16H5M13 8l-8 8 8 8"/></svg>

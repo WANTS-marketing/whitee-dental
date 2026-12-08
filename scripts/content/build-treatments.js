@@ -4,13 +4,21 @@
 
    만드는 것 (모두 같은 데이터, 순서 = treatments.json 순서)
    1) treatment/{slug}.html 6개 — 원고 문장(h1·요약·포인트·기준·단계·FAQ)을 HTML 에 그대로 넣는다(검색엔진·AI 가 JS 없이 읽게)
-      + title · description · canonical · og + FAQPage · Dentist(창원점·마산점) 구조화 데이터
+      + title · description · canonical · og + MedicalWebPage · Dentist(창원점·마산점) 구조화 데이터
+      '많이 묻는 질문'은 FAQ 데이터(faq.json)에서 화면이 불러온다 — treatments.json faq 는 원고 기록용(2026-12-08 FAQ 로 옮김), FAQPage 는 FAQ 페이지에만
       '지점 안내'(원고 '진료 연결' — 지점 탭·주소·전화·진료시간·버튼)만 화면에서 site-data.js 로 그린다(pages.js renderTreatmentPage)
    2) treatment/wisdom-scaling.html — 예전 주소 → wisdom-tooth.html 로 이동 (스케일링·사랑니 두 링크도 표시)
    3) components/header.html 진료과목 하위 메뉴(PC·모바일) — <!-- treatments:menu --> 표시 사이
    4) index.html 메인 진료안내 카드 — <!-- treatments:cards --> 표시 사이
    5) sitemap.xml 진료과목 주소 — <!-- treatments:sitemap --> 표시 사이
+   ⚠️ 2026-12-08 실행 막음 — 진료과목 페이지 파일(treatment/*.html)을 직접 고쳐(사진 설명 alt · 사진 띠 등) 이 스크립트와 맞지 않음.
+      실행하면 직접 고친 내용이 지워진다. 꼭 다시 만들어야 하면 차이를 확인한 뒤 `node scripts/content/build-treatments.js --force`
+      ('많이 묻는 질문' 목록은 md-to-faq.js 가 따로 채우므로, --force 로 만든 뒤에는 md-to-faq.js 도 다시 실행)
    ========================================================================== */
+if (!process.argv.includes('--force')) {
+  console.error('build-treatments.js: 실행하지 않음 — 진료과목 페이지 파일(treatment/*.html)이 직접 수정되어 이 스크립트와 맞지 않습니다. 실행하면 수정 내용이 지워집니다.\n  꼭 실행해야 하면: node scripts/content/build-treatments.js --force (실행 뒤 node scripts/content/md-to-faq.js 도 다시)');
+  process.exit(1);
+}
 const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
@@ -198,7 +206,6 @@ ${F.items.map((s, i) => `            <li class="t-flow__item"><span class="t-flo
     '@context': 'https://schema.org',
     '@graph': [
       { '@type': 'MedicalWebPage', '@id': `${url}#page`, url, name: t.seoTitle, description: t.description, inLanguage: 'ko-KR', about: { '@type': 'MedicalProcedure', name: t.nameKo } },
-      { '@type': 'FAQPage', '@id': `${url}#faq`, mainEntity: t.faq.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })) },
       ...dentistLd(),
     ],
   };
@@ -303,15 +310,16 @@ ${t.steps.map(stepHtml).join('\n')}
 
 ${flowSection}${D && D.place === 'steps' ? deviceSection : ''}
 ${caseSection}
-        <!-- 6. 많이 묻는 질문 (아코디언 — 첫 번째만 열림, 내용 = 위 FAQPage 구조화 데이터와 같음) -->
+        <!-- 6. 많이 묻는 질문 — FAQ 데이터(assets/data/faq.json · 관리자 FAQ)에서 불러옴: 분류 = 이 페이지 키 · 진료 페이지 노출 켜진 글 · 순서대로 앞 6개
+             목록 HTML 은 scripts/content/md-to-faq.js 가 T-FAQ 표시 사이에 미리 써 둠(검색엔진용) → pages.js renderTreatmentFaq 가 데이터(관리자 수정 포함)와 다를 때만 다시 그림(아코디언 — 첫 번째만 열림). FAQPage 구조화 데이터는 FAQ 페이지에만(같은 질문 중복 방지, 2026-12-08)
+             'FAQ 더보기' = FAQ 페이지 이 분류 탭 (전부 보여도 항상 표시) -->
         <section class="t-sec" aria-labelledby="t-faq-title">
           <h2 class="t-sec__title" id="t-faq-title">많이 묻는 질문</h2>
-          <ul class="accordion t-faq" data-t-faq>
-${t.faq.map((f, i) => `            <li class="accordion__item">
-              <button class="accordion__btn" type="button" id="t-faq-q${i}" aria-expanded="${i === 0}" aria-controls="t-faq-a${i}"><span class="accordion__no" aria-hidden="true">Q</span><span class="accordion__q">${esc(f.q)}</span><span class="accordion__icon" aria-hidden="true"></span></button>
-              <div class="accordion__panel" id="t-faq-a${i}" role="region" aria-labelledby="t-faq-q${i}"${i === 0 ? ' style="height: auto"' : ''}><p class="accordion__a">${esc(f.a)}</p></div>
-            </li>`).join('\n')}
+          <ul class="accordion t-faq" data-t-faq="${t.slug}">
+            <!-- T-FAQ:START -->
+            <!-- T-FAQ:END -->
           </ul>
+          <p class="t-faq__more"><a class="btn btn--line" href="../faq/index.html?cat=${t.slug}">FAQ 더보기 <span aria-hidden="true">→</span></a></p>
         </section>
 ${labBlock}
         <!-- 7. 지점 안내 | 창원점 · 마산점 (원고 '진료 연결') — 지점 탭 + [주소 | 전화 | 진료시간 | 버튼]은 pages.js renderTreatmentPage 가 site-data.js 에서 그림
