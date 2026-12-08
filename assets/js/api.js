@@ -120,7 +120,8 @@
     } catch (e) { /* 정리 실패는 무시 */ }
   }
   /** 이 브라우저의 관리자 수정본 (없으면 null)
-      FAQ: 2026-12-07 이전 형식(분류 = 임플란트·치아교정 …)으로 저장된 시연 데이터는 지우고 새 50문항(faq.json)을 쓴다 */
+      FAQ: 지금 분류(FAQ_CATEGORIES)에 없는 분류로 저장된 시연 데이터는 지우고 새 50문항(faq.json)을 쓴다
+        (2026-12-07 이전 한글 분류 · 2026-12-08 이전 main·treatment 분류 모두 해당) */
   function savedRows(board) {
     const saved = LS.get(boardKey(board));
     if (board === 'faq' && Array.isArray(saved) && saved.some((r) => !FAQ_CATEGORIES[r.category])) { LS.del(boardKey(board)); return null; }
@@ -333,8 +334,9 @@
     return pick(await getCases(), id);
   }
 
-  /** FAQ 분류 — 키(데이터 category) → 화면 이름. 순서 = FAQ 페이지 탭 순서 (2026-12-07 FAQ 50문항 원고 docs/content/faq-50.md) */
-  const FAQ_CATEGORIES = { main: '주요 질문', treatment: '진료별 질문', general: '일반 질문', changwon: '창원점', masan: '마산점' };
+  /** FAQ 분류 — 키(데이터 category) → 화면 이름. 순서 = FAQ 페이지 탭 순서 (원고 docs/content/faq-50.md)
+      2026-12-08 진료 6개(키 = 진료과목 페이지 주소 이름) + 지점 2개 — 관리자 FAQ 분류 선택·목록 필터도 이 목록을 쓴다 */
+  const FAQ_CATEGORIES = { implant: '임플란트', orthodontics: '치아교정', aesthetic: '심미치료', general: '일반진료', scaling: '스케일링', 'wisdom-tooth': '사랑니 발치', changwon: '창원점', masan: '마산점' };
 
   /** FAQ — [{ id, category, question, answer, order, visible, main }] · category = FAQ_CATEGORIES 키 · main = 메인 FAQ 노출 · answer 문단 = 빈 줄(줄바꿈 두 번)
       { main: true } 면 메인 노출 글만. 돌려줄 때 categoryName(화면 이름)을 붙인다 */

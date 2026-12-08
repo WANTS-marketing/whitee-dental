@@ -375,7 +375,7 @@ api.js 안에서 HTTP 상태 코드를 위 오류 코드로 바꿔 주면 됩니
 
 - 더미: `assets/data/faq.json` (50문항 — 병원 원고 `docs/content/faq-50.md` 를 `node scripts/content/md-to-faq.js` 로 변환, 2026-12-07) · 화면: 메인 FAQ 4개(`main: true`), `faq/index.html`(분류 탭 · `?cat=키`)
 - 필드: `id`, `category`(분류 키 — 아래), `question`, `answer`(문단 = 빈 줄로 구분, 빈 값이면 화면이 '답변 준비 중'), `order`(순서, 작은 수 먼저), `visible`(게시 여부 — 다른 게시판과 같은 이름), `main`(메인 노출, 순서대로 앞 4개)
-- 분류 키 → 화면 이름 (`api.js` `FAQ_CATEGORIES`, 탭 순서): `main` 주요 질문 · `treatment` 진료별 질문 · `general` 일반 질문 · `changwon` 창원점 · `masan` 마산점
+- 분류 키 → 화면 이름 (`api.js` `FAQ_CATEGORIES`, 탭 순서 — 2026-12-08 진료 6개 + 지점 2개, 진료 키 = 진료과목 페이지 주소 이름): `implant` 임플란트 · `orthodontics` 치아교정 · `aesthetic` 심미치료 · `general` 일반진료 · `scaling` 스케일링 · `wisdom-tooth` 사랑니 발치 · `changwon` 창원점 · `masan` 마산점
 - 돌려줄 때 화면이 `categoryName`(화면 이름)을 붙여 쓴다 — 서버가 키만 돌려줘도 됨
 - 구조화 데이터(FAQPage)는 `faq/index.html` 에 정적으로 들어 있음(같은 스크립트가 생성). 서버에서 FAQ 를 바꾸면 페이지의 JSON-LD 도 같은 문장으로 다시 만들 것
 

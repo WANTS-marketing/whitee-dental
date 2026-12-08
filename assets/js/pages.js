@@ -944,9 +944,10 @@ function renderClinic() {
 /* ---------- 커뮤니티 게시판 (치과소식·공지사항·치료사례 목록 + 상세) — assets/js/board.js ---------- */
 
 /* ---------- 자주 묻는 질문 ---------- */
-/* FAQ 게시판 — 분류 탭('전체' + 주요 질문 · 진료별 질문 · 일반 질문 · 창원점 · 마산점) + 아코디언 (2026-12-07 FAQ 50문항)
+/* FAQ 게시판 — 분류 탭('전체' + 진료 6개 + 창원점 · 마산점) + 아코디언 (2026-12-07 FAQ 50문항 · 2026-12-08 분류 8개)
    분류 = api.js FAQ_CATEGORIES (데이터 category 키) · 주소 ?cat=changwon 처럼 열면 그 탭으로 시작, 탭을 누르면 주소도 바뀜(뒤로 가기 X — replaceState)
-   창원점·마산점 탭은 지점색 점만(글자·바탕은 다른 탭과 같음) · 처음엔 모두 닫힘 · 답변 안 전화번호는 tel: 링크 · 검색 없음 (2026-12-07)
+   예전 키(?cat=main · treatment)나 모르는 키는 '전체' · 탭 줄이 넘치면 가로 스크롤, 선택한 탭이 보이게 스크롤
+   진료 탭과 지점 탭 사이 얇은 구분선(첫 지점 탭 li.is-branch-start) · 창원점·마산점 탭은 지점색 점만(글자·바탕은 다른 탭과 같음) · 처음엔 모두 닫힘 · 답변 안 전화번호는 tel: 링크 · 검색 없음 (2026-12-07)
    구조화 데이터(FAQPage)는 faq/index.html 에 정적으로 — scripts/content/md-to-faq.js 가 faq.json 과 함께 만든다 */
 async function renderFaqList() {
   const box = document.querySelector('[data-faq-list]');
@@ -990,7 +991,7 @@ async function renderFaqList() {
   const inCat = (c) => (c === 'all' ? rows : rows.filter((r) => r.category === c));
   // 분류 칩 (커뮤니티 게시판 분류 칩과 같은 .board-cats__btn) — 옆 숫자 = 질문 수, 지점 탭은 앞에 지점색 점
   function drawCats() {
-    catsEl.innerHTML = CATS.map(([k, name]) => `<li><button type="button" class="board-cats__btn" data-faq-cat="${esc(k)}" aria-pressed="${k === cat}">${BRANCH_TABS.includes(k) ? `<i class="faq-cats__dot faq-cats__dot--${esc(k)}" aria-hidden="true"></i>` : ''}${esc(name)} <span class="board-cats__n">${inCat(k).length}</span></button></li>`).join('');
+    catsEl.innerHTML = CATS.map(([k, name]) => `<li${k === BRANCH_TABS[0] ? ' class="is-branch-start"' : ''}><button type="button" class="board-cats__btn" data-faq-cat="${esc(k)}" aria-pressed="${k === cat}">${BRANCH_TABS.includes(k) ? `<i class="faq-cats__dot faq-cats__dot--${esc(k)}" aria-hidden="true"></i>` : ''}${esc(name)} <span class="board-cats__n">${inCat(k).length}</span></button></li>`).join('');
   }
   function draw() {
     const list = inCat(cat);
@@ -1020,7 +1021,7 @@ async function renderFaqList() {
     rows = await window.API.getFaqs();
     draw();
     const cur = catsEl.querySelector('[aria-pressed="true"]');
-    if (cur && cat !== 'all') catsWrap.scrollLeft = Math.max(0, cur.offsetLeft - 24); // ?cat= 으로 열었을 때 그 칩이 보이게
+    if (cur && cat !== 'all') catsWrap.scrollLeft += cur.getBoundingClientRect().left - catsWrap.getBoundingClientRect().left - 24; // ?cat= 으로 열었을 때 그 칩이 보이게 (왼쪽 24px 여유)
   } catch (err) {
     console.error(err);
     box.innerHTML = '<li class="faq-list__empty">질문을 불러오지 못했습니다.</li>';
