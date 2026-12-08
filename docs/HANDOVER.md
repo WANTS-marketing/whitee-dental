@@ -43,10 +43,28 @@
 
 > 접속 정보(호스트·계정·비밀번호)는 이 문서·저장소에 적지 않는다 — 따로 전달받아 보관
 
-1. 올릴 내용을 **main 에 먼저 반영**(develop → main merge · push). 스크립트는 작업 폴더가 아니라 git 의 `main` 을 읽는다
-2. 상담 폼 메일 알림을 쓰려면 프로젝트 루트 `.env` 에 `WEB3FORMS_ACCESS_KEY` 를 넣어 둔다(`.env.example` 참고, 커밋 금지). 없으면 폼이 '시안 화면입니다'로 보이고 병원에 전달되지 않는다
-3. `node scripts/build-ftp.js` 실행 → `dist-ftp/` 가 새로 만들어짐 (실행할 때마다 비우고 다시). 마지막 줄이 '검사 통과' 인지 확인
-4. FTP 프로그램으로 **`dist-ftp` 폴더 안의 파일·폴더들**을 서버 웹 루트(예: `public_html/`, `www/` — 호스팅마다 다름)에 올린다. `dist-ftp` 폴더 자체를 올리지 않는다(주소가 `/dist-ftp/…` 가 됨)
+작업 순서 (2026-12-08) — **원고·데이터 수정 → build-all → 커밋·main 반영 → build-ftp → 업로드**
+
+| 순서 | 할 일 | 명령 |
+|---|---|---|
+| 1 | 원고·데이터 수정 — FAQ 원고 `docs/content/faq-50.md`, 3D 디지털 시스템 `assets/js/site-data.js` `SITE.digitalSystem`, 아이콘 원본 `assets/images/favicon-source.png` 등 | — |
+| 2 | 내용 생성 한 번에 — `md-to-faq.js` → `build-digital.js` → (아이콘 원본이 바뀌었을 때만) `build-icons.js`. 끝나면 바뀐 파일 목록 출력 | `node scripts/build-all.js` |
+| 3 | 바뀐 파일 확인 → develop 에 커밋 → main 에 반영(merge) · push | git |
+| 4 | 업로드 폴더 만들기 — 시작할 때 build-all 을 다시 돌려, 생성 결과가 커밋되지 않았으면(작업 폴더에 커밋 안 된 파일이 있으면) '내용 생성 결과가 커밋되지 않음 — 커밋 후 다시 실행' 으로 멈춤. 지난번과 비교한 '올릴 파일 · 지울 파일' 출력 | `node scripts/build-ftp.js` |
+| 5 | FTP 로 올리기 — 4 에서 나온 목록대로 (처음이면 `dist-ftp` 안 전체) | FTP 프로그램 |
+
+- `build-treatments.js` 는 build-all 에 넣지 않는다(실행 막음 — 진료 페이지를 직접 고쳐 덮어쓰게 됨)
+- 아이콘은 원본 해시를 `scripts/.icons-source.sha256`(git 에 올림)과 비교해 바뀌었을 때만 다시 만든다
+- 개별 스크립트를 따로 돌려도 되지만, 업로드 전에는 build-all 결과가 커밋돼 있어야 build-ftp 가 진행된다
+
+자세히
+
+1. 원고·데이터를 고친 뒤 `node scripts/build-all.js` — 바뀐 파일 목록이 나오면 확인 후 develop 에 커밋
+2. 올릴 내용을 **main 에 먼저 반영**(develop → main merge · push). 업로드 스크립트는 작업 폴더가 아니라 git 의 `main` 을 읽는다 (지금 브랜치에 main 에 없는 커밋이 있으면 경고)
+3. 상담 폼 메일 알림을 쓰려면 프로젝트 루트 `.env` 에 `WEB3FORMS_ACCESS_KEY` 를 넣어 둔다(`.env.example` 참고, 커밋 금지). 없으면 폼이 '시안 화면입니다'로 보이고 병원에 전달되지 않는다
+4. `node scripts/build-ftp.js` 실행 → 먼저 build-all 확인(커밋 안 된 파일이 있으면 멈춤) → `dist-ftp/` 가 새로 만들어짐 (실행할 때마다 비우고 다시). '검사 통과' 와 '바뀐 파일 — 올릴 파일 · 지울 파일' 목록 확인
+   - 목록 기준 = 지난번 build-ftp 실행 때 저장한 `scripts/.ftp-manifest.json`(git 에 안 올림). 만들고 올리지 않았다면 다음 목록이 어긋남 — 기록이 없거나 어긋났을 때는 `--since <지난 업로드 때 main 커밋>` 으로 git 비교
+5. FTP 프로그램으로 **`dist-ftp` 폴더 안의 파일·폴더들**을 서버 웹 루트(예: `public_html/`, `www/` — 호스팅마다 다름)에 올린다. `dist-ftp` 폴더 자체를 올리지 않는다(주소가 `/dist-ftp/…` 가 됨)
    - `.htaccess` 는 점(.)으로 시작하는 숨김 파일이라 FTP 프로그램에서 안 보일 수 있음 → 숨김 파일 표시를 켜고 함께 올릴 것
    - 다시 올릴 때 서버에서 지워진 파일은 자동으로 지워지지 않는다 → 이름이 바뀐 파일이 있으면 서버의 예전 파일을 지울 것
 
@@ -60,7 +78,7 @@
   - 정식 오픈(검색 허용) 때: `node scripts/build-ftp.js --allow-index` — 이때 페이지 안 github.io 주소(canonical · og:url · og:image · 구조화 데이터)와 `robots.txt` Sitemap 줄을 도메인 주소로 먼저 고칠 것
 - `.htaccess`: 404 → `/404.html`(기존 사이트 `/bbs/board.php?bo_table=story…` 주소 이동도 여기서), http → https 이동은 **주석 처리** — 인증서 적용(https 로 정상 접속) 확인 후 주석 해제
 - 빈 이미지 칸(사진이 아직 없는 칸)의 자리표시 글자(파일명 · 권장 크기)는 **업로드본에서만 숨김** — `sub.css` 끝에 `.t-slot__ph { visibility: hidden; }` 추가. 회색 칸은 남고, 사진을 넣으면 그대로 채워짐. 저장소·github.io 에서는 글자가 보임(어떤 파일을 넣을지 확인용)
-- 아이콘: 원본 `assets/images/favicon-source.png` 를 바꾼 뒤 `node scripts/build-icons.js` → `favicon.ico`(16·32·48) · `apple-touch-icon.png`(180) · `assets/images/icons/icon-192.png` · `icon-512.png` · `site.webmanifest` 다시 생성(Node 만 있으면 됨). 원본은 업로드본에 넣지 않음
+- 아이콘: 원본 `assets/images/favicon-source.png` 를 바꾼 뒤 `node scripts/build-all.js`(원본이 바뀌었을 때만 `build-icons.js` 실행 · 직접 `node scripts/build-icons.js` 도 가능) → `favicon.ico`(16·32·48) · `apple-touch-icon.png`(180) · `assets/images/icons/icon-192.png` · `icon-512.png` · `site.webmanifest` 다시 생성(Node 만 있으면 됨). 원본은 업로드본에 넣지 않음
 
 ## 기존 사이트 글 가져오기 (치과스토리 → 치과소식, 2026-11-05)
 
@@ -303,7 +321,7 @@
 - 새 외부 서비스·라이브러리·폰트·이미지를 추가하면 이 문서와 `docs/DEPLOYMENT.md` 를 갱신
 - 비밀번호·키 값은 절대 문서·코드에 쓰지 않는다 (이름과 보관 위치만)
 - **`scripts/content/build-treatments.js` 는 실행하지 않는다 (2026-12-08 실행 막음)** — 진료과목 페이지 파일(`treatment/*.html`)을 직접 고쳐(사진 설명 alt · 사진 띠 등) 이 스크립트와 맞지 않음. 실행하면 직접 고친 내용이 지워지므로 그냥 실행하면 안내만 출력하고 끝난다. 꼭 다시 만들어야 하면 차이를 확인한 뒤 `--force` 로 실행하고, 이어서 `md-to-faq.js` 도 다시 실행. 진료 페이지 문구는 지금은 HTML 을 직접 고친다
-- **FAQ 원고(`docs/content/faq-50.md`) → `node scripts/content/md-to-faq.js`** — `assets/data/faq.json` + `faq/index.html` FAQPage 구조화 데이터 + 진료과목 페이지 6개 '많이 묻는 질문' 목록 HTML(`<!-- T-FAQ:START -->` ~ `END` 사이, 진료 페이지 노출 · 앞 6개). 진료 페이지 화면은 데이터(관리자 수정 포함)와 다를 때만 다시 그림
+- **FAQ 원고(`docs/content/faq-50.md`) → `node scripts/build-all.js`(= `md-to-faq.js` 포함)** — `assets/data/faq.json` + `faq/index.html` FAQPage 구조화 데이터 + 진료과목 페이지 6개 '많이 묻는 질문' 목록 HTML(`<!-- T-FAQ:START -->` ~ `END` 사이, 진료 페이지 노출 · 앞 6개). 진료 페이지 화면은 데이터(관리자 수정 포함)와 다를 때만 다시 그림
 - 커밋 전 개인 계정 이름·개인 이메일이 코드에 들어가지 않았는지 검색
 - 메인 의료진 순서(`site-data.js` `mainDoctorOrder`)와 의료진 소개 페이지 순서(`doctorOrder`)는 **따로 관리**한다 (2026-11-10 — 의료진 소개는 대표원장 → 김영우 → …, 메인은 대표원장 가운데 배치)
 - 진료과목 페이지 '지점 안내'(원고 '진료 연결')에는 **담당 의료진을 표시하지 않는다** — 의료진 변동 가능성 때문(2026-11-10). 원고의 관련 진료과(`treatments.json` `specialties`)는 데이터로만 남겨 두고 화면에서는 쓰지 않음. 지도·전화하기 버튼도 뺐다(전화는 하단 바·퀵메뉴·카드 안 전화번호 링크로)

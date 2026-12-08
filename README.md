@@ -58,6 +58,22 @@ VS Code Live Server 는 `fetch` 로 불러오는 컴포넌트(`components/*.html
 <template data-dev-trap></body></template>
 ```
 
+### 내용 생성 → 업로드 순서
+
+작업 순서 (2026-12-08) — **원고·데이터 수정 → build-all → 커밋·main 반영 → build-ftp → 업로드**
+
+| 순서 | 할 일 | 명령 |
+|---|---|---|
+| 1 | 원고·데이터 수정 — FAQ 원고 `docs/content/faq-50.md`, 3D 디지털 시스템 `assets/js/site-data.js` `SITE.digitalSystem`, 아이콘 원본 `assets/images/favicon-source.png` 등 | — |
+| 2 | 내용 생성 한 번에 — `md-to-faq.js` → `build-digital.js` → (아이콘 원본이 바뀌었을 때만) `build-icons.js`. 끝나면 바뀐 파일 목록 출력 | `node scripts/build-all.js` |
+| 3 | 바뀐 파일 확인 → develop 에 커밋 → main 에 반영(merge) · push | git |
+| 4 | 업로드 폴더 만들기 — 시작할 때 build-all 을 다시 돌려, 생성 결과가 커밋되지 않았으면(작업 폴더에 커밋 안 된 파일이 있으면) '내용 생성 결과가 커밋되지 않음 — 커밋 후 다시 실행' 으로 멈춤. 지난번과 비교한 '올릴 파일 · 지울 파일' 출력 | `node scripts/build-ftp.js` |
+| 5 | FTP 로 올리기 — 4 에서 나온 목록대로 (처음이면 `dist-ftp` 안 전체) | FTP 프로그램 |
+
+- `build-treatments.js` 는 build-all 에 넣지 않는다(실행 막음 — 진료 페이지를 직접 고쳐 덮어쓰게 됨)
+- 아이콘은 원본 해시를 `scripts/.icons-source.sha256`(git 에 올림)과 비교해 바뀌었을 때만 다시 만든다
+- 개별 스크립트를 따로 돌려도 되지만, 업로드 전에는 build-all 결과가 커밋돼 있어야 build-ftp 가 진행된다
+
 ### 배포 때만 하는 작업과 로컬에서 똑같이 만들기
 
 `.github/workflows/deploy.yml` 이 배포 때 하는 일입니다. 파일 합치기·변환(번들·압축)은 없습니다.
@@ -103,6 +119,9 @@ assets/js/
 assets/data/*.json         공지·사례·FAQ·문의 더미 데이터 · news.json + news/ = 치과소식(기존 사이트 치과스토리 88개)
 assets/images/             이미지 (목록: assets/images/README.md) · temp/ = 임시 스톡 이미지(Pexels)
 scripts/build-config.js    환경변수 → config.js
+scripts/build-all.js       내용 생성 한 번에 (FAQ 원고 → 데이터 · 3D 디지털 시스템 블록 · 아이콘[원본이 바뀌었을 때만]) — 아래 '내용 생성 → 업로드 순서'
+scripts/build-ftp.js       FTP 업로드 폴더 dist-ftp/ (main 기준 · 검색 차단 · admin 제외 · 올릴 파일/지울 파일 목록)
+scripts/content/           원고 → 데이터·HTML (md-to-faq.js · build-digital.js — build-all 이 실행 / build-treatments.js 는 실행 막음)
 scripts/import/            기존 사이트 치과스토리 → 치과소식 가져오기 (docs/HANDOVER.md "기존 사이트 글 가져오기")
 docs/                      배포·인수인계 문서
 ```
@@ -123,7 +142,7 @@ docs/                      배포·인수인계 문서
 | 서브 배너 사진 (공통 1장 + 병원소개·의료진 소개 예외) | `assets/images/banner-sub.jpg` 를 같은 이름으로 교체 (지정: `sub.css` `.sub-visual__bg`) · 어두운 막·위쪽 그라데이션도 한 값 · **병원소개** `assets/images/banner-clinic.jpg` · **의료진 소개** `banner-doctors.jpg` 만 예외 (`sub.css` `.sub-visual__bg--clinic` · `--doctors`) |
 | 서브 배너 높이 (PC 화면 높이 60%·520~680px, 모바일 45%·최소 320px) | `common.css` '.has-subnav .sub-visual' (모바일은 768px 이하 반응형 쪽) |
 | 서브페이지 시작 위치 (같은 대메뉴 안 이동 = 본문부터, 그 밖 = 배너 맨 위부터) | `assets/js/subnav-jump.js` (맨 위 설명에 규칙 정리) |
-| FAQ (병원 원고 50문항 + 진료 페이지 원고 16문항) | `docs/content/faq-50.md` 고친 뒤 `node scripts/content/md-to-faq.js` → `assets/data/faq.json` + `faq/index.html` 구조화 데이터 + 진료과목 페이지 '많이 묻는 질문' 목록 |
+| FAQ (병원 원고 50문항 + 진료 페이지 원고 16문항) | `docs/content/faq-50.md` 고친 뒤 `node scripts/build-all.js`(= `node scripts/content/md-to-faq.js` 포함) → `assets/data/faq.json` + `faq/index.html` 구조화 데이터 + 진료과목 페이지 '많이 묻는 질문' 목록 |
 | 공지 (시안) | `assets/data/*.json` |
 | 비급여 진료비용 금액·항목·기준일 | **`assets/data/fee.json` 만** — 한 줄 = 항목 하나 `{ code, name, category, unit, amountText, amount, min, max, note }`. 금액은 `amountText`(화면 표기, 예 `"150,000"`)와 `amount`(숫자 150000)를 같이 고치고, 범위 금액은 `min`·`max` 숫자(`amountText` 는 비움), 금액 없음은 `""`·`null`. 화면·인쇄에서 뺄 행은 지우지 말고 `"hidden": true` (지금 내부 관리용 7행). 기준일은 맨 위 `baseDate`(`2025-02`)·`baseDateLabel`(`2025년 2월`). 분류 칩 순서 = `categories` (새 상세구분을 쓰면 여기에도 추가). 화면 `fee.html` · `pages.js` `renderFeePage` · 스타일 `sub.css` '비급여 진료비용' |
 | 상담문의 폼 칸·검사(비밀번호 4자리·내용 5자·링크 막기) | 각 폼 HTML (`faq/contact-write.html` · `treatment/*.html` 빠른상담 · `index.html` 빠른 상담문의) + `common.js` `inquiryForm` |
