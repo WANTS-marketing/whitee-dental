@@ -122,6 +122,11 @@ html::-webkit-scrollbar { display: none; }
 .hero__btn.btn--white { border: 1px solid #fff; background: transparent; color: #fff; }
 .hero__btn.btn--white:is(:hover, :focus-visible) { background: #fff; color: var(--color-text); }
 /* 화살표 아이콘 hover: 공지사항·치과소식 '전체보기'(.story__more)와 같은 움직임 — 오른쪽으로 3px (히어로 버튼 · WHY 치과소개 더보기) */
+/* 1번 슬라이드 지점 오시는길 버튼 2개 (2026-12-08) — 버튼 모양은 .hero__btn.btn--white 그대로, 간격 8px(사이트 버튼 묶음 간격), 지점색은 글자 앞 점에만 */
+.hero__btns { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 0 8px; }
+.hero__dot { flex: none; width: 7px; height: 7px; margin-right: -2px; border-radius: 50%; } /* 버튼 안 간격(8px)에서 2px 당겨 점–글자 6px */
+.hero__dot--changwon { background: var(--color-changwon); }
+.hero__dot--masan { background: var(--color-masan); }
 .hero__btn svg, .why__more svg { transition: transform var(--dur); }
 .hero__btn:is(:hover, :focus-visible) svg, .why__more:is(:hover, :focus-visible) svg { transform: translateX(3px); }
 /* 문구: 이미지가 자리 잡은 뒤(.is-shown) 라벨 → 타이틀 → 서브 → 버튼 순서로 fade-up(0.1s 간격), 나가는 슬라이드(.is-leaving)는 0.3s fade-out
@@ -852,6 +857,9 @@ html.is-fullpage .cases__list { height: max(420px, (100vh - var(--header-h)) * 0
   .hero__desc { font-size: var(--fs-sm); margin-top: 12px; }
   .hero__strong { font-size: var(--fs-md); margin-top: 12px; }
   .hero__btn { margin-top: 20px; height: 40px; font-size: var(--fs-sm); }
+  /* 지점 버튼 2개: 한 줄 반반(같은 너비) — 아주 좁은 화면(359px 이하)은 위아래 같은 너비 */
+  .hero__btns { flex-wrap: nowrap; max-width: 400px; } /* 태블릿 세로(768px)에서 버튼이 지나치게 넓어지지 않게 */
+  .hero__btns .hero__btn { flex: 1 1 0; min-width: 0; padding: 0 12px; }
   /* 조작 버튼(이전·다음·1/4·재생·정지)은 왼쪽 아래 한 묶음 — 오른쪽 아래는 SNS 플로팅 버튼 자리 */
   .hero__controls { left: var(--hero-x); right: auto; bottom: 20px; justify-content: flex-start; }
   .hero__ctrl--play { margin-left: 8px; }
@@ -927,6 +935,12 @@ html.is-fullpage .cases__list { height: max(420px, (100vh - var(--header-h)) * 0
   .story__more { height: 38px; padding: 0 12px; font-size: var(--fs-xs); }
   .notice-latest > li:nth-child(n + 4) { display: none; } /* 모바일은 3개 */
 }
+@media (max-width: 359px) {
+  .hero__btns { flex-direction: column; align-items: stretch; }
+  .hero__btns .hero__btn { flex: none; }
+  .hero__btns .hero__btn + .hero__btn { margin-top: 8px; }
+}
+
 
 /* 좁은 모바일: 카드 1.2장(다음 카드가 살짝 보여 가로 스와이프를 알 수 있게) */
 @media (max-width: 560px) {

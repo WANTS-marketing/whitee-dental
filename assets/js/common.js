@@ -710,6 +710,7 @@
     initQuick();
     fillSocialLinks();
     fillBookingLinks();
+    fillLocationLinks();
     renderFooterBranches();
     renderBranchBar();
     initCallSheet();
@@ -975,6 +976,13 @@
 
   /** 네이버 예약 링크 채우기 (퀵메뉴 칩 · 모바일 '+' 메뉴, a[data-booking="지점 id"])
       site-data.js branches[].naverBooking — 아직 비어 있으면(TODO) 그 지점 네이버 지도(naverMap)로 대신 연결, 둘 다 없으면 안내 */
+  /** 지점 오시는길 링크 — [data-branch-location="changwon"] 의 주소를 site-data.js SITE.locationPath 로 (푸터 위 '지점 바로가기'와 같은 주소, 2026-12-08) */
+  function fillLocationLinks() {
+    document.querySelectorAll('[data-branch-location]').forEach((a) => {
+      if (SITE.branches.some((b) => b.id === a.dataset.branchLocation)) a.href = `${root}/${SITE.locationPath(a.dataset.branchLocation)}`;
+    });
+  }
+
   function fillBookingLinks() {
     document.querySelectorAll('[data-booking]').forEach((a) => {
       const b = SITE.branches.find((x) => x.id === a.dataset.booking);
@@ -1011,7 +1019,7 @@
     if (!box) return;
     box.innerHTML = SITE.branches.map((b) => `
       <div class="branch-bar__item branch-bar__item--${b.id}">
-        <a class="branch-bar__cover" href="${root}/about/clinic.html#${b.id}" aria-label="화이트e치과 ${esc(b.name)} 오시는길"></a>
+        <a class="branch-bar__cover" href="${root}/${SITE.locationPath(b.id)}" aria-label="화이트e치과 ${esc(b.name)} 오시는길"></a>
         <h2 class="branch-bar__name">화이트e치과 <em class="text-${b.id}">${esc(b.name)}</em></h2>
         <a class="branch-bar__tel" href="${telHref(b.tel)}" aria-label="${esc(b.name)} 전화 ${esc(b.tel)}">${esc(b.tel)}</a>
         <p class="branch-bar__more" aria-hidden="true">${b.id === 'changwon' ? '<span class="branch-bar__arrow">←</span> 오시는길' : '오시는길 <span class="branch-bar__arrow">→</span>'}</p>

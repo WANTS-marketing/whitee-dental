@@ -61,8 +61,13 @@
               <div class="hero__content">
                 <h2 class="hero__title">믿음을 심고 미소를 빚는<br>화이트e치과</h2>
                 <p class="hero__desc">창원·마산에서 이웃의 웃음을 함께 지켜갑니다.<br class="only-desktop"> 진단부터 치료, 보철 제작까지 꼼꼼하게 살피고,<br class="only-desktop"> 지역사회와 함께하며 환자분들의 건강한 미소를<br class="only-desktop"> 오래도록 곁에서 돌보겠습니다.</p>
-                <a class="btn btn--white hero__btn" href="./about/intro.html">치과소개
-                  <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M2 8h12M9 3l5 5-5 5"/></svg></a>
+                <!-- 지점 오시는길 버튼 2개 (2026-12-08 '치과소개' 대신) — 주소 = site-data.js SITE.locationPath (푸터 위 '지점 바로가기'와 같은 주소, common.js fillLocationLinks 가 채움 · href 는 JS 없을 때용) -->
+                <div class="hero__btns">
+                  <a class="btn btn--white hero__btn" href="./about/clinic.html#changwon" data-branch-location="changwon"><i class="hero__dot hero__dot--changwon" aria-hidden="true"></i>창원점 오시는길
+                    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M2 8h12M9 3l5 5-5 5"/></svg></a>
+                  <a class="btn btn--white hero__btn" href="./about/clinic.html#masan" data-branch-location="masan"><i class="hero__dot hero__dot--masan" aria-hidden="true"></i>마산점 오시는길
+                    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M2 8h12M9 3l5 5-5 5"/></svg></a>
+                </div>
               </div>
             </article>
             <article class="hero__slide" aria-roledescription="slide" aria-label="2 / 4">

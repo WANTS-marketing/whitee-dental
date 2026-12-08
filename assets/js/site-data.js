@@ -388,6 +388,11 @@ window.SITE.getDoctorsByBranch = function (branchId) {
   const rank = (d) => { const i = order.indexOf(d.name); return i < 0 ? order.length : i; };
   return window.SITE.doctors.filter((d) => d.branches.includes(branchId)).map((d, i) => [d, i]).sort((a, b) => rank(a[0]) - rank(b[0]) || a[1] - b[1]).map(([d]) => d);
 };
+/** 지점 오시는길 페이지 주소(사이트 루트 기준) — 병원 오시는길 페이지에서 그 지점 탭이 선택된 채로 열림(about/clinic.html 은 #changwon · #masan 으로 지점 선택)
+    푸터 위 '지점 바로가기' · 메인 히어로 1번 '창원점/마산점 오시는길' 버튼이 같이 쓴다 — 주소가 바뀌면 여기만 고친다 (2026-12-08) */
+window.SITE.locationPath = function (branchId) {
+  return `about/clinic.html#${branchId}`;
+};
 /** 진료시간 한 줄 글자 — '평일 10:00–21:00 · 토요일 10:00–16:00 · …' (FAQ 답변 {hours} 등) */
 window.SITE.hoursText = function (branch) {
   const b = branch || window.SITE.branches[0];
