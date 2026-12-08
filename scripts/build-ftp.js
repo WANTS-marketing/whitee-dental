@@ -3,6 +3,7 @@
      node scripts/build-ftp.js                 main 기준 (기본)
      node scripts/build-ftp.js --ref develop   다른 브랜치·커밋으로 (확인용)
      node scripts/build-ftp.js --allow-index   검색 차단을 넣지 않음 — 정식 오픈(검색 허용) 때만
+     node scripts/build-ftp.js --since 29e55a6 지난 업로드 기록(scripts/.ftp-manifest.json)이 없을 때 — 그 커밋 이후 바뀐 파일을 git 으로 비교
    - 지금 작업 폴더(develop·수정 중인 파일)가 아니라 git 에 커밋된 main 을 읽는다 → main 에 올린 뒤 실행할 것
    - 실행할 때마다 dist-ftp/ 를 비우고 다시 만든다. dist-ftp/ 는 git 에 올리지 않음(.gitignore)
    - 업로드: dist-ftp 폴더 '안의 파일들'을 서버 웹 루트에 (폴더 자체 말고) — docs/HANDOVER.md 'FTP 업로드'
@@ -15,6 +16,10 @@
      5) .htaccess (Apache): 404 → /404.html, http→https 이동은 주석(인증서 적용 확인 후 해제)
         + 빈 이미지 칸의 자리표시 글자(파일명 · 권장 크기) 숨김 — sub.css 끝에 한 줄 추가 (업로드본만)
      6) 마지막에 검사 — 검색 차단·admin 제외·빠진 파일이 없는지. 문제가 있으면 오류로 끝남
+     7) 바뀐 파일 목록 (2026-12-08) — 만든 파일의 목록·해시를 scripts/.ftp-manifest.json 에 저장(git 에 안 올림)하고,
+        다음 실행 때 지난번과 비교해 '서버에 올릴 파일(새로·바뀜)' · '서버에서 지울 파일(없어짐)' 을 출력
+        → 만든 뒤 실제로 올리지 않았다면 다음 비교가 어긋남: 이번 목록을 다 올리거나, scripts/.ftp-manifest.json 을 지난 업로드 때 것으로 되돌릴 것
+        기록이 없으면 --since <커밋> 으로 git 비교 (원본 파일 기준이라 robots.txt · .htaccess · config.js 같은 생성 파일은 빠짐)
    ========================================================================== */
 const fs = require('fs');
 const path = require('path');
@@ -25,6 +30,8 @@ const OUT = path.join(ROOT, 'dist-ftp');
 const args = process.argv.slice(2);
 const REF = args.includes('--ref') ? args[args.indexOf('--ref') + 1] : 'main';
 const ALLOW_INDEX = args.includes('--allow-index');
+const SINCE = args.includes('--since') ? args[args.indexOf('--since') + 1] : '';
+const MANIFEST = path.join(__dirname, '.ftp-manifest.json');
 
 /* ---------- 1) 넣을 것: 맨 위 파일·폴더 ----------
    admin/ 은 넣지 않는다 — 서버 인증이 붙기 전이라 ?mock=admin 으로 누구나 들어갈 수 있음 (관리자 시안은 github.io 주소에서 확인)
@@ -196,3 +203,35 @@ if (problems.length) {
   process.exit(1);
 }
 console.log('  검사 통과 — admin 없음 · 빠진 필수 파일 없음' + (ALLOW_INDEX ? '' : ' · 검색 차단 확인'));
+
+/* ---------- 7) 바뀐 파일 목록 ---------- */
+const crypto = require('crypto');
+const walk = (dir, base = '') => fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
+  const rel = base ? `${base}/${e.name}` : e.name;
+  return e.isDirectory() ? walk(path.join(dir, e.name), rel) : [rel];
+});
+const files = Object.fromEntries(walk(OUT).sort().map((f) => [f, crypto.createHash('sha256').update(fs.readFileSync(path.join(OUT, f))).digest('hex')]));
+const printList = (title, list) => console.log(`  ${title} ${list.length}개${list.length ? '\n    ' + list.join('\n    ') : ''}`);
+if (fs.existsSync(MANIFEST)) {
+  const prev = JSON.parse(fs.readFileSync(MANIFEST, 'utf8'));
+  const up = Object.keys(files).filter((f) => prev.files[f] !== files[f]);
+  const del = Object.keys(prev.files).filter((f) => !(f in files));
+  console.log(`\n바뀐 파일 — 지난번(${prev.ref} ${prev.commit}, ${prev.builtAt}) 과 비교`);
+  printList('▲ 서버에 올릴 파일(새로·바뀜)', up);
+  printList('✕ 서버에서 지울 파일', del);
+} else if (SINCE) {
+  // 기록이 없을 때: SINCE..REF 사이 git 변경 중 업로드본에 들어가는 파일만 (이름 바뀜 = 지우고 새로 올림)
+  const diff = git('diff', '--name-status', '-z', '--no-renames', SINCE, commit).toString('utf8').split('\0').filter(Boolean);
+  const up = [], del = [];
+  for (let i = 0; i < diff.length; i += 2) {
+    const [st, f] = [diff[i], diff[i + 1]];
+    if (st === 'D') { if (included(f) && !EXCLUDE.has(f)) del.push(f); } else if (f in files) up.push(f);
+  }
+  console.log(`\n바뀐 파일 — 업로드 기록이 없어 git 으로 비교 (${SINCE}..${commit}, 원본 파일 기준)`);
+  printList('▲ 서버에 올릴 파일(새로·바뀜)', up.sort());
+  printList('✕ 서버에서 지울 파일', del.sort());
+} else {
+  console.log('\n바뀐 파일 — 지난 업로드 기록 없음 (이번이 첫 기록). 지난 업로드 커밋을 알면 --since <커밋> 으로 다시 실행하면 비교됨');
+}
+fs.writeFileSync(MANIFEST, JSON.stringify({ ref: REF, commit, builtAt: new Date().toISOString(), allowIndex: ALLOW_INDEX, files }, null, 1) + '\n');
+console.log(`  이번 목록 저장: scripts/.ftp-manifest.json (파일 ${Object.keys(files).length}개)`);
