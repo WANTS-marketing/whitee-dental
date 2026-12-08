@@ -223,8 +223,19 @@ async function renderTreatmentFaq() {
    지점 안내(원고 '진료 연결', 2026-11-10 간소화): 탭 [창원점 | 마산점](지점 색은 탭 앞 점에만) → 선택 지점 흰 카드
      [주소·전화(tel:) | 진료시간 | 버튼(상담문의 / 네이버예약)] 한 줄(1025px 이상, 2026-11-30 주소·전화 한 칸) — 1024px 이하 버튼은 아래 줄, 768px 이하 세로 쌓기(sub.css)
      담당 의료진 · 지도 · 전화하기 버튼은 뺌 — 의료진 변동 가능성 때문에 진료 페이지에 담당 의료진을 표시하지 않음(treatments.json specialties 는 데이터로만 남김) */
+/* 3D 디지털 시스템 공통 블록 [data-dsys="진료 slug"] — 데이터·HTML = site-data.js SITE.digitalSystem / digitalSystemHtml (2026-12-08)
+   HTML 에는 build-digital.js 가 같은 내용을 미리 써 둠 → 같으면 그대로(사진 다시 안 읽음), 데이터를 고쳤는데 HTML 을 안 다시 만들었으면 여기서 다시 그림 */
+function renderDigitalSystem() {
+  document.querySelectorAll('[data-dsys]').forEach((sec) => {
+    if (!window.SITE?.digitalSystemHtml) return;
+    const html = window.SITE.digitalSystemHtml(sec.dataset.dsys);
+    if (sec.innerHTML.trim() !== html.trim()) sec.innerHTML = html;
+  });
+}
+
 function renderTreatmentPage() {
   renderTreatmentFaq();
+  renderDigitalSystem();
   document.querySelectorAll('[data-t-gal]').forEach(initTreatmentGallery);
   // 페이지 안 바로가기(예: 치아교정 단계 2 '장치별 비교 보기 ↓' → #t-devices): 고정 헤더 아래 24px 에 오도록 부드럽게 (동작 줄이기면 즉시)
   document.querySelectorAll('[data-t-jump]').forEach((a) => a.addEventListener('click', (e) => {
@@ -1202,7 +1213,7 @@ function renderFeeOrigin(root, data) {
      화면에 들어오면 0 → 값으로 올라감(1.2s) — 움직임 줄이기면 바로 값
    5 병원 둘러보기: SITE.tour[지점](병원소개·오시는길과 같은 내부 사진 + 공간 이름, 2026-12-04) — 탭(지점) + 큰 사진 1장 + 썸네일(누르면 큰 사진 교체)
    6 OUR COMMUNITY: 대표 활동 3개(API.getActivities featured — 치과 활동 페이지와 같은 카드·사진 크게 보기) + 활동 더보기 + 협약 기관 띠 SITE.partners.list(메인과 같음) — 왼쪽 문구 + 한 줄 흐르는 로고
-   7 디지털 장비: assets/data/treatments.json 치아교정 extras.digital(3D 모르페우스 · 3D CT · 3D 스캐너) — 교정 페이지와 같은 데이터 · 이미지
+   7 디지털 장비: site-data.js SITE.digitalSystem(3D 모르페우스 · 3D CT · 구강카메라) — 진료 페이지 3D 디지털 시스템 블록과 같은 데이터 · 이미지
      (치과소개에서만 3D 스캐너 → 구강카메라, 아래 INTRO_DIGITAL_SWAP) */
 function renderIntroPage() {
   const S = window.SITE;
@@ -1319,19 +1330,12 @@ function renderIntroPage() {
     if ('IntersectionObserver' in window) new IntersectionObserver(([e]) => { onScreen = e.isIntersecting; onScreen ? run() : stop(); }).observe(track);
     run();
   }
-  // 7. 디지털 장비 (치아교정 3D 디지털 시스템과 같은 데이터 · 같은 사진 intro-digital-*, 2026-12-04 병원 제공)
-  //    2026-12-07: 3D 스캐너 → 구강카메라 변경을 치아교정 데이터에도 반영해 두 페이지가 완전히 같아짐 — 치과소개에서만 바꿔 보이고 싶은 장비가 생기면 여기에 { 이름: { name, text, image } }
-  const INTRO_DIGITAL_SWAP = {};
+  // 7. 디지털 장비 — 진료 페이지 '3D 디지털 시스템' 공통 블록과 같은 데이터·사진 (site-data.js SITE.digitalSystem, 진료 공통 문구 · 2026-12-08)
   const dig = document.querySelector('[data-intro-digital]');
-  if (dig) {
-    fetch(`${root}/assets/data/treatments.json`, { cache: 'no-cache' }).then((r) => r.json()).then((d) => {
-      const G = (d.treatments || []).find((t) => t.slug === 'orthodontics')?.extras?.digital;
-      if (!G) return;
-      const items = G.items.map((x) => ({ ...x, ...(INTRO_DIGITAL_SWAP[x.name] || {}) }));
-      dig.style.setProperty('--cols', items.length);
-      dig.innerHTML = items.map((x) => `<li class="t-digital__item">${slot(x.image.file, x.image.ratio || '4/3', x.image.size || '', x.name)}<h3 class="t-digital__name">${esc(x.name)}</h3><p class="t-digital__text">${esc(x.text)}</p></li>`).join('');
-      fillSlots(dig);
-    }).catch(() => {});
+  if (dig && window.SITE?.digitalSystemItems) {
+    const items = window.SITE.digitalSystemItems('');
+    dig.style.setProperty('--cols', items.length);
+    dig.innerHTML = items.map((x) => `<li class="t-digital__item">${slot(x.slot, x.ratio, x.size, x.name)}<h3 class="t-digital__name">${esc(x.name)}</h3><p class="t-digital__text">${esc(x.text)}</p></li>`).join('');
   }
   fillSlots(document);
 }

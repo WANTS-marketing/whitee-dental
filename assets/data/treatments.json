@@ -376,43 +376,6 @@
             "size": "1200×900"
           }
         ],
-        "digital": {
-          "label": "3D DIGITAL SYSTEM",
-          "title": "3D 디지털 시스템",
-          "text": "3D 모르페우스, 3D CT, 구강카메라 등의 장비를 갖추고, 검사와 진단을 바탕으로 치아교정 계획을 수립합니다.",
-          "items": [
-            {
-              "name": "3D 모르페우스",
-              "image": {
-                "file": "intro-digital-morpheus",
-                "name": "intro-digital-morpheus",
-                "ratio": "4/3",
-                "size": "800×600"
-              },
-              "text": "얼굴과 옆모습을 3D 영상으로 확인하며 교정 계획을 설명합니다"
-            },
-            {
-              "name": "3D CT",
-              "image": {
-                "file": "intro-digital-ct",
-                "name": "intro-digital-ct",
-                "ratio": "4/3",
-                "size": "800×600"
-              },
-              "text": "치아 뿌리와 턱뼈 상태를 3차원으로 확인합니다"
-            },
-            {
-              "name": "구강카메라",
-              "image": {
-                "file": "intro-digital-oral-camera",
-                "name": "intro-digital-oral-camera",
-                "ratio": "4/3",
-                "size": "800×600"
-              },
-              "text": "입안을 카메라로 확대해 보여 드리며 치아 상태를 함께 확인합니다"
-            }
-          ]
-        },
         "devices": {
           "id": "t-devices",
           "place": "steps",

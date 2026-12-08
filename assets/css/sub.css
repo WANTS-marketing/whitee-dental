@@ -897,6 +897,7 @@ html.is-fullpage .intro-message.screen { padding: 0; } /* 사진이 헤더 뒤 �
 .intro-stat + .intro-stat { border-left: 1px solid #e3e8f0; }
 .intro-stat__num { font-size: clamp(2.75rem, 4.2vw, 4.25rem); font-weight: 800; line-height: 1.1; letter-spacing: -0.02em; color: var(--color-accent); font-variant-numeric: tabular-nums; }
 .intro-stat__unit { margin-left: 4px; font-size: 0.4em; font-weight: 700; letter-spacing: 0; }
+.intro-stat__pre { margin-right: 6px; font-size: 0.34em; font-weight: 700; letter-spacing: 0.02em; } /* 2003 앞 작은 since (2026-12-08) */
 .intro-stat__label { margin-top: 16px; font-size: 1.125rem; font-weight: 700; color: var(--color-text); }
 .intro-stat__desc { margin-top: 6px; font-size: 0.9375rem; color: var(--color-text-sub); word-break: keep-all; }
 
@@ -1079,6 +1080,9 @@ html.is-fullpage .intro-digital .t-digital__item .t-slot { width: 64%; }
   .intro-stats__list { margin-top: 32px; }
   .intro-stat { padding: 28px 6px; }
   .intro-stat__num { font-size: 2rem; }
+  /* 좁은 칸: since 는 숫자 위 줄로 — 세 칸 숫자 높이가 같게 숫자 칸 높이를 고정하고 아래로 붙임 */
+  .intro-stat__num { display: flex; flex-wrap: wrap; justify-content: center; align-items: baseline; align-content: flex-end; min-height: calc(0.8125rem * 1.2 + 2px + 2rem * 1.1); }
+  .intro-stat__pre { flex-basis: 100%; margin: 0 0 2px; font-size: 0.8125rem; line-height: 1.2; }
   .intro-stat__label { margin-top: 12px; font-size: 0.9375rem; }
   .intro-stat__desc { font-size: 0.8125rem; }
   .intro-promise__text { font-size: 1rem; }

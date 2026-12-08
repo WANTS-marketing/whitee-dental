@@ -9,6 +9,9 @@
    - 업로드: dist-ftp 폴더 '안의 파일들'을 서버 웹 루트에 (폴더 자체 말고) — docs/HANDOVER.md 'FTP 업로드'
 
    하는 일
+     0) 먼저 scripts/build-all.js(내용 생성)를 실행 — 바뀐 파일이 생기거나 작업 폴더에 커밋 안 된 파일이 있으면 멈춤 (2026-12-08)
+        업로드 폴더는 main 기준이라 생성 결과를 커밋·main 반영한 뒤 다시 실행해야 들어감
+        지금 브랜치에 main 에 없는 커밋이 있으면 경고만 (main 반영을 잊었는지 확인용)
      1) 사이트가 쓰는 파일만 복사 (INCLUDE) — docs · scripts · admin · README · .github 등은 넣지 않음
      2) 빼는 파일 (EXCLUDE): 관리자 전용 JS·CSS, develop 미리보기 띠(preview.js), 안 쓰는 이미지
      3) assets/js/config.js 생성 (scripts/build-config.js 와 같은 방식 — 프로젝트 루트 .env 또는 환경변수)
@@ -91,6 +94,28 @@ ErrorDocument 404 /404.html
 
 /* ---------- git 에서 REF 의 파일 읽기 ---------- */
 const git = (...a) => execFileSync('git', a, { cwd: ROOT, maxBuffer: 1 << 28, stdio: ['ignore', 'pipe', 'pipe'] });
+
+/* ---------- 0) 내용 생성(build-all) 먼저 ---------- */
+{
+  const r = spawnSync(process.execPath, [path.join(__dirname, 'build-all.js'), '--quiet'], { cwd: ROOT, encoding: 'utf8' });
+  const text = `${r.stdout || ''}${r.stderr || ''}`.trim();
+  if (r.status === 3) {
+    console.error(`✖ 내용 생성 결과가 커밋되지 않음 — 커밋 후 다시 실행 (main 반영도 잊지 말 것)\n${text}`);
+    process.exit(1);
+  }
+  if (r.status !== 0) { console.error(`✖ 내용 생성(build-all.js) 실패\n${text}`); process.exit(1); }
+  // 이번 실행 전부터 커밋 안 된 생성 결과·수정이 남아 있어도 멈춤 (작업 폴더가 깨끗해야 '커밋된 내용 = 생성 결과')
+  const left = git('status', '--porcelain', '--untracked-files=all').toString('utf8').trimEnd();
+  if (left) {
+    console.error(`✖ 내용 생성 결과가 커밋되지 않음 — 커밋 후 다시 실행 (main 반영도 잊지 말 것)\n  커밋 안 된 파일:\n${left.replace(/^/gm, '  ')}`);
+    process.exit(1);
+  }
+  console.log('내용 생성(build-all) 확인 — 생성 결과 = 커밋된 내용');
+  try {
+    const ahead = Number(git('rev-list', '--count', `${REF}..HEAD`).toString().trim());
+    if (ahead) console.warn(`⚠ 지금 브랜치에 ${REF} 에 없는 커밋 ${ahead}개 — 업로드본에 넣으려면 ${REF} 에 반영한 뒤 다시 실행`);
+  } catch (e) { /* REF 없음 — 아래에서 알림 */ }
+}
 let commit;
 try { commit = git('rev-parse', '--short', `${REF}^{commit}`).toString().trim(); } catch (e) {
   console.error(`'${REF}' 브랜치(커밋)를 찾을 수 없습니다.`); process.exit(1);
