@@ -140,6 +140,22 @@ html::-webkit-scrollbar { display: none; }
 .hero__btn:is(:hover, :focus-visible) svg, .why__more:is(:hover, :focus-visible) svg { transform: translateX(3px); }
 .hero__btn--branch:active svg { transform: translateX(3px); }
 @media (hover: none) { .hero__btn--branch:hover:not(:active, :focus-visible) svg { transform: none; } } /* 터치 기기: 누른 뒤 남는 hover 로 화살표가 밀려 있지 않게 */
+/* 지점 버튼 크기 (2026-12-08 키움) — 다른 슬라이드 버튼(.hero__btn)은 그대로. 두 버튼 같은 너비 = inline-grid 1fr 1fr(긴 쪽 글자에 맞춤)
+   PC(1025px 이상) 높이 64 · 최소 너비 250 · 글자 18 · 점 8 · 화살표 18 · 간격 12 / 태블릿(769–1024px) 그 중간 / 모바일(768px 이하)은 아래 모바일 규칙 그대로 */
+@media (min-width: 769px) {
+  .hero__btns { display: inline-grid; grid-template-columns: 1fr 1fr; column-gap: 10px; }
+  .hero__btns .hero__btn--branch { margin-top: 36px; height: 52px; min-width: 210px; padding: 0 28px; gap: 9px; font-size: 1.0625rem; }
+  .hero__btns .hero__btn--branch svg { width: 16px; height: 16px; }
+  .hero__btns .hero__btn--branch .hero__dot { width: 8px; height: 8px; }
+}
+@media (min-width: 1025px) {
+  .hero__btns { column-gap: 12px; }
+  .hero__btns .hero__btn--branch { margin-top: clamp(40px, 2.5vw, 48px); height: 64px; min-width: 250px; padding: 0 40px; gap: 10px; font-size: 1.125rem; }
+  .hero__btns .hero__btn--branch svg { width: 18px; height: 18px; }
+}
+@media (min-width: 1025px) and (min-height: 700px) and (max-height: 800px) {
+  .screen-home .hero__btns .hero__btn--branch { margin-top: 30px; } /* 낮은 화면(메인 첫 화면 문구를 줄이는 구간) — 다른 슬라이드 버튼 22px 보다 조금 넓게 */
+}
 /* 문구: 이미지가 자리 잡은 뒤(.is-shown) 라벨 → 타이틀 → 서브 → 버튼 순서로 fade-up(0.1s 간격), 나가는 슬라이드(.is-leaving)는 0.3s fade-out
    문구는 이미지와 함께 밀려가지 않게 보이지 않는 상태에서만 움직인다 */
 .hero__content > * { opacity: 0; }
