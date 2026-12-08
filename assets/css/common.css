@@ -166,16 +166,16 @@ h1, h2, h3, h4, h5 { line-height: 1.3; font-weight: 700; }
 .util a { color: var(--color-text-sub); line-height: 1.5; transition: color var(--dur); }
 .util a:hover { color: var(--color-point); }
 .util__group--b > * + *::before, .util__group--branch + .util__group--b::before { content: ""; display: inline-block; width: 1px; height: 12px; margin: 0 14px; background: #ccc; vertical-align: -1px; }
-.util__group--branch + .util__group--b::before { margin: 0 16px; } /* 지점 링크 | 로그인 사이 — 로그인·회원가입 사이와 같은 선 */
-/* 지점 오시는길 알약 링크 (2026-12-08) — 얇은 선 알약 · 지점색 점 · 글자 17px(로그인 16 < 지점 < 메뉴 18)
+.util__group--branch + .util__group--b::before { margin: 0 14px; } /* 지점 링크 | 로그인 사이 — 로그인·회원가입 사이와 같은 선 · 좌우 같은 14px */
+/* 지점 오시는길 알약 링크 (2026-12-08) — 선 1.5px 알약 · 높이 42 · 좌우 20 · 지점색 점 8 · 글자 16px semibold(메뉴 18 보다 작게)
    흰 헤더: --color-point 선·글자 / 투명 헤더: 흰 선·흰 글자(아래 투명 헤더 규칙의 '.util a' 흰 글자 + 선 = currentColor)
    마우스 올림·키보드 포커스·누름: 지점색 바탕 · 흰 글자·점 (히어로 지점 버튼과 같은 규칙, 0.25초) */
-.util__group--branch { gap: 6px; }
-.util:has(.util__group--branch) { gap: 0; } /* 묶음 사이 간격 = 구분선 좌우 16px */
-.hbranch { --bc: var(--color-changwon); display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 14px; border: 1px solid currentColor; border-radius: var(--radius-pill); font-size: 1.0625rem; font-weight: 600; line-height: 1; white-space: nowrap; text-decoration: none !important; transition: background-color 0.25s, border-color 0.25s, color 0.25s; } /* !important: 투명 헤더 '.util a:hover' 밑줄이 알약에 붙지 않게 */
+.util__group--branch { gap: 8px; }
+.util:has(.util__group--branch) { gap: 0; } /* 묶음 사이 간격 = 구분선 좌우 14px */
+.hbranch { --bc: var(--color-changwon); display: inline-flex; align-items: center; gap: 7px; height: 42px; padding: 0 20px; border: 1.5px solid currentColor; border-radius: var(--radius-pill); font-size: var(--fs-sm); font-weight: 600; line-height: 1; white-space: nowrap; text-decoration: none !important; transition: background-color 0.25s, border-color 0.25s, color 0.25s; } /* !important: 투명 헤더 '.util a:hover' 밑줄이 알약에 붙지 않게 */
 .hbranch--masan { --bc: var(--color-masan); }
 .util a.hbranch { color: var(--color-point); transition: background-color 0.25s, border-color 0.25s, color 0.25s; } /* '.util a' 회색 글자보다 우선 — 투명 헤더의 흰 글자 규칙은 더 강해 그대로 흰색 */
-.hbranch__dot { flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--bc); transition: background-color 0.25s; }
+.hbranch__dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--bc); transition: background-color 0.25s; }
 .hbranch:is(:focus-visible, :active), .util a.hbranch:is(:focus-visible, :active) { border-color: var(--bc); background: var(--bc); color: #fff; }
 .hbranch:is(:focus-visible, :active) .hbranch__dot { background: #fff; }
 @media (hover: hover) {
@@ -185,8 +185,8 @@ h1, h2, h3, h4, h5 { line-height: 1.3; font-weight: 700; }
 /* 모바일 메뉴 맨 위: 두 버튼 같은 너비 */
 .mnav__branches { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 16px var(--gutter); border-bottom: 1px solid var(--color-line); }
 .hbranch--block { justify-content: center; height: 44px; padding: 0 10px; color: var(--color-point); font-size: var(--fs-sm); }
-/* 좁은 데스크톱(1280px 미만): 지점 링크까지 넣으면 대메뉴가 가운데에서 밀려나기 시작(약 1300px부터) → 헤더에서 숨김. 1024px 이하는 유틸 전체가 숨고 모바일 메뉴 맨 위(.mnav__branches)에 */
-@media (max-width: 1279px) { .util__group--branch, .util__group--branch + .util__group--b::before { display: none; } }
+/* 좁은 데스크톱(1360px 미만): 지점 링크까지 넣으면 대메뉴가 가운데에서 밀려나기 시작(약 1350px부터, 2026-12-08 버튼 키운 뒤 다시 잼) → 헤더에서 숨김. 1024px 이하는 유틸 전체가 숨고 모바일 메뉴 맨 위(.mnav__branches)에 */
+@media (max-width: 1359px) { .util__group--branch, .util__group--branch + .util__group--b::before { display: none; } }
 
 .hamburger { display: none; width: 40px; height: 40px; margin-left: auto; position: relative; }
 .hamburger span { position: absolute; left: 9px; right: 9px; height: 2px; background: currentColor; border-radius: 2px; transition: transform var(--dur), opacity var(--dur); }
@@ -491,6 +491,7 @@ body.is-locked { overflow: hidden; }
 .has-subnav:has(.sub-visual--image) .header:not(.is-scrolled):not(.is-mega):not(.is-closing):not(.is-mnav):not(.is-hover):not(:has(:focus-visible)) .logo__img { filter: brightness(0) invert(1); }
 .has-subnav:has(.sub-visual--image) .header:not(.is-scrolled):not(.is-mega):not(.is-closing):not(.is-mnav):not(.is-hover):not(:has(:focus-visible)) :is(.gnb__link, .gnb__link svg, .util a, .hamburger) { color: #fff; }
 .has-subnav:has(.sub-visual--image) .header:not(.is-scrolled):not(.is-mega):not(.is-closing):not(.is-mnav):not(.is-hover):not(:has(:focus-visible)) :is(.util__group--b > * + *, .util__group--branch + .util__group--b)::before { background: rgba(255, 255, 255, 0.55); }
+.has-subnav:has(.sub-visual--image) .header:not(.is-scrolled):not(.is-mega):not(.is-closing):not(.is-mnav):not(.is-hover):not(:has(:focus-visible)) .util .hbranch { background: rgba(255, 255, 255, 0.14); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); } /* 투명 헤더(사진 위): 반투명 흰 바탕 + 흐림 — 밝은 사진에서도 글자가 묻히지 않게 (2026-12-08) */
 /* 배너 위쪽 140px 어두운 그라데이션 — 배경 사진(.sub-visual__bg) 위, 글(.container) 아래 */
 .has-subnav .sub-visual--image::before { content: ""; position: absolute; z-index: 1; top: 0; left: 0; right: 0; height: 140px; background: linear-gradient(180deg, rgba(0, 0, 0, 0.45), rgba(0, 0, 0, 0)); pointer-events: none; }
 .has-subnav .sub-visual--image .container { z-index: 2; }
