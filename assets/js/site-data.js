@@ -393,6 +393,44 @@ window.SITE.getDoctorsByBranch = function (branchId) {
 window.SITE.locationPath = function (branchId) {
   return `about/clinic.html#${branchId}`;
 };
+/** 3D 디지털 시스템 — 진료 페이지 공통 장비 블록(치아교정 · 임플란트 · 심미치료 · 일반진료 · 사랑니 발치, 스케일링 제외) + 치과소개 '디지털 장비' (2026-12-08 공통화)
+    장비 사진·이름·설명은 여기 한 곳. 사진 = assets/images/intro-digital-*.{webp,jpg,png} (병원 제공, pages.js fillSlots 가 찾아 넣음)
+    overrides.<진료 slug> = 그 페이지에서만 바꿔 쓰는 문구 (치아교정: 교정 전용 표현 유지)
+    고친 뒤: node scripts/content/build-digital.js → 진료 페이지 HTML 에도 미리 써 둠(검색엔진·JS 없이). 화면은 pages.js 가 이 데이터로 다시 확인 */
+window.SITE.digitalSystem = {
+  label: '3D DIGITAL SYSTEM',
+  title: '3D 디지털 시스템',
+  lead: '3D 모르페우스, 3D CT, 구강카메라 등의 장비를 갖추고, 검사와 진단을 바탕으로 치료 계획을 세웁니다.',
+  items: [
+    { id: 'morpheus', name: '3D 모르페우스', slot: 'intro-digital-morpheus', ratio: '4/3', size: '800×600', text: '얼굴과 옆모습을 3D 영상으로 확인하며 치료 계획을 설명합니다' },
+    { id: 'ct', name: '3D CT', slot: 'intro-digital-ct', ratio: '4/3', size: '800×600', text: '치아 뿌리와 턱뼈 상태를 3차원으로 확인합니다' },
+    { id: 'oral-camera', name: '구강카메라', slot: 'intro-digital-oral-camera', ratio: '4/3', size: '800×600', text: '입안을 카메라로 확대해 보여 드리며 치아 상태를 함께 확인합니다' },
+  ],
+  overrides: {
+    orthodontics: {
+      lead: '3D 모르페우스, 3D CT, 구강카메라 등의 장비를 갖추고, 검사와 진단을 바탕으로 치아교정 계획을 수립합니다.',
+      text: { morpheus: '얼굴과 옆모습을 3D 영상으로 확인하며 교정 계획을 설명합니다' },
+    },
+  },
+};
+/** 3D 디지털 시스템 블록 안쪽 HTML — slug 별 문구 반영. pages.js(화면)와 build-digital.js(HTML 미리 쓰기)가 같은 함수를 쓴다 */
+window.SITE.digitalSystemItems = function (slug) {
+  const D = window.SITE.digitalSystem, o = (D.overrides || {})[slug] || {};
+  return D.items.map((x) => ({ ...x, text: (o.text || {})[x.id] || x.text }));
+};
+window.SITE.digitalSystemHtml = function (slug) {
+  const D = window.SITE.digitalSystem, o = (D.overrides || {})[slug] || {};
+  const e = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const items = window.SITE.digitalSystemItems(slug);
+  return `
+          <span class="t-digital__label">${e(D.label)}</span>
+          <h2 class="t-sec__title t-digital__title" id="t-dsys-title">${e(D.title)}</h2>
+          <p class="t-digital__lead">${e(o.lead || D.lead)}</p>
+          <ul class="t-digital__list" style="--cols: ${items.length}">
+${items.map((x) => `            <li class="t-digital__item"><div class="t-slot" style="aspect-ratio: ${x.ratio}" data-slot="${e(x.slot)}" data-slot-alt=""><span class="t-slot__ph" aria-hidden="true">${e(x.slot)} · ${e(x.size)}</span></div><h3 class="t-digital__name">${e(x.name)}</h3><p class="t-digital__text">${e(x.text)}</p></li>`).join('\n')}
+          </ul>
+        `;
+};
 /** 진료시간 한 줄 글자 — '평일 10:00–21:00 · 토요일 10:00–16:00 · …' (FAQ 답변 {hours} 등) */
 window.SITE.hoursText = function (branch) {
   const b = branch || window.SITE.branches[0];

@@ -221,6 +221,18 @@
         <!-- 6. 많이 묻는 질문 — FAQ 데이터(assets/data/faq.json · 관리자 FAQ)에서 불러옴: 분류 = 이 페이지 키 · 진료 페이지 노출 켜진 글 · 순서대로 앞 6개
              목록 HTML 은 scripts/content/md-to-faq.js 가 T-FAQ 표시 사이에 미리 써 둠(검색엔진용) → pages.js renderTreatmentFaq 가 데이터(관리자 수정 포함)와 다를 때만 다시 그림(아코디언 — 첫 번째만 열림). FAQPage 구조화 데이터는 FAQ 페이지에만(같은 질문 중복 방지, 2026-12-08)
              'FAQ 더보기' = FAQ 페이지 이 분류 탭 (전부 보여도 항상 표시) -->
+        <!-- 3D 디지털 시스템 — 공통 블록(site-data.js SITE.digitalSystem · scripts/content/build-digital.js 가 안쪽을 씀, 2026-12-08) -->
+        <section class="t-sec t-digital t-dsys" id="t-dsys" data-dsys="wisdom-tooth" aria-labelledby="t-dsys-title">
+          <span class="t-digital__label">3D DIGITAL SYSTEM</span>
+          <h2 class="t-sec__title t-digital__title" id="t-dsys-title">3D 디지털 시스템</h2>
+          <p class="t-digital__lead">3D 모르페우스, 3D CT, 구강카메라 등의 장비를 갖추고, 검사와 진단을 바탕으로 치료 계획을 세웁니다.</p>
+          <ul class="t-digital__list" style="--cols: 3">
+            <li class="t-digital__item"><div class="t-slot" style="aspect-ratio: 4/3" data-slot="intro-digital-morpheus" data-slot-alt=""><span class="t-slot__ph" aria-hidden="true">intro-digital-morpheus · 800×600</span></div><h3 class="t-digital__name">3D 모르페우스</h3><p class="t-digital__text">얼굴과 옆모습을 3D 영상으로 확인하며 치료 계획을 설명합니다</p></li>
+            <li class="t-digital__item"><div class="t-slot" style="aspect-ratio: 4/3" data-slot="intro-digital-ct" data-slot-alt=""><span class="t-slot__ph" aria-hidden="true">intro-digital-ct · 800×600</span></div><h3 class="t-digital__name">3D CT</h3><p class="t-digital__text">치아 뿌리와 턱뼈 상태를 3차원으로 확인합니다</p></li>
+            <li class="t-digital__item"><div class="t-slot" style="aspect-ratio: 4/3" data-slot="intro-digital-oral-camera" data-slot-alt=""><span class="t-slot__ph" aria-hidden="true">intro-digital-oral-camera · 800×600</span></div><h3 class="t-digital__name">구강카메라</h3><p class="t-digital__text">입안을 카메라로 확대해 보여 드리며 치아 상태를 함께 확인합니다</p></li>
+          </ul>
+        </section>
+
         <section class="t-sec" aria-labelledby="t-faq-title">
           <h2 class="t-sec__title" id="t-faq-title">많이 묻는 질문</h2>
           <ul class="accordion t-faq" data-t-faq="wisdom-tooth">

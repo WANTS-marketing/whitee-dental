@@ -152,6 +152,8 @@ ${cases.map((c, i) => { const no = String(i + 1).padStart(2, '0'); return `     
      3D 디지털 시스템 (치아교정, 2026-11-09 — 기존 상세 05 기반, 2026-11-10 기존 홈페이지 명칭): 라벨(파랑) + 제목 + 소개 한 줄(모두 가운데)
      → 장비 3칸 표 [그림 4:3 + 이름 + 한 줄 설명, 가운데 정렬] — 위 2px 남색 · 아래 1px 선 · 칸 사이 세로선, 768px 이하 세로 쌓기(sub.css)
      위치: '치료를 결정하기 전 알아야 할 기준' 다음, '검사부터 관리까지' 앞 */
+  // 2026-12-08: 치아교정 3D 디지털 시스템은 공통 블록으로 옮김 — treatments.json 에서 뺐고 데이터는 site-data.js SITE.digitalSystem,
+  //   HTML 은 scripts/content/build-digital.js 가 씀. 이 스크립트를 --force 로 다시 돌리면 진료 페이지의 <section data-dsys> 껍데기가 사라지니 되살린 뒤 build-digital.js 실행
   const G = X.digital;
   const digitalSection = G ? `
         <!-- 추가 · ${esc(G.title)} (기존 상세 05 기반, 원고 '추가 블록 — 3D 디지털 시스템') -->
