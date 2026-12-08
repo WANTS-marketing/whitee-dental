@@ -1210,6 +1210,7 @@ html:has(body.has-subnav .page-doctors) { scroll-padding-top: calc(var(--header-
 .faq-cats__dot { display: inline-block; width: 7px; height: 7px; margin-right: 6px; border-radius: 50%; vertical-align: 0.12em; } /* 창원점·마산점 탭 앞 지점색 점 (글자·바탕은 다른 탭과 같음, 2026-12-07) */
 .faq-cats__dot--changwon { background: var(--color-changwon); }
 .faq-cats__dot--masan { background: var(--color-masan); }
+.faq-cats .board-cats__list > li.is-branch-start::before { content: ""; flex: 0 0 1px; align-self: center; height: 20px; margin-right: 8px; background: #ddd; } /* 진료 탭 | 지점 탭 사이 얇은 구분선 (칩 간격 8px + 선 + 8px, 2026-12-08) */
 .board-cats__btn[aria-pressed="true"]:hover { border-color: var(--color-accent-hover); background: var(--color-accent-hover); color: #fff; }
 /* 도구 줄: 커뮤니티 게시판 도구 줄(.board-tools — 위 굵은 선, 왼쪽 개수 / 오른쪽 검색)과 같은 모양. 칩 줄 ↔ 16px ↔ 도구 줄 ↔ 16px ↔ 질문 목록 */
 .faq-board .faq-tools { margin-bottom: 16px; }
