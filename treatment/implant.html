@@ -304,11 +304,30 @@
         </section>
 
         <!-- 6. 많이 묻는 질문 — FAQ 데이터(assets/data/faq.json · 관리자 FAQ)에서 불러옴: 분류 = 이 페이지 키 · 진료 페이지 노출 켜진 글 · 순서대로 앞 6개
-             pages.js renderTreatmentFaq 가 그린다(아코디언 — 첫 번째만 열림). FAQPage 구조화 데이터는 FAQ 페이지에만(같은 질문 중복 방지, 2026-12-08)
+             목록 HTML 은 scripts/content/md-to-faq.js 가 T-FAQ 표시 사이에 미리 써 둠(검색엔진용) → pages.js renderTreatmentFaq 가 데이터(관리자 수정 포함)와 다를 때만 다시 그림(아코디언 — 첫 번째만 열림). FAQPage 구조화 데이터는 FAQ 페이지에만(같은 질문 중복 방지, 2026-12-08)
              'FAQ 더보기' = FAQ 페이지 이 분류 탭 (전부 보여도 항상 표시) -->
         <section class="t-sec" aria-labelledby="t-faq-title">
           <h2 class="t-sec__title" id="t-faq-title">많이 묻는 질문</h2>
-          <ul class="accordion t-faq" data-t-faq="implant"></ul>
+          <ul class="accordion t-faq" data-t-faq="implant">
+            <!-- T-FAQ:START -->
+            <li class="accordion__item">
+              <button class="accordion__btn" type="button" id="t-faq-q0" aria-expanded="true" aria-controls="t-faq-a0"><span class="accordion__no" aria-hidden="true">Q</span><span class="accordion__q">잇몸뼈가 부족해도 임플란트를 할 수 있나요?</span><span class="accordion__icon" aria-hidden="true"></span></button>
+              <div class="accordion__panel" id="t-faq-a0" role="region" aria-labelledby="t-faq-q0" style="height: auto"><p class="accordion__a">잇몸뼈가 부족하더라도 상태에 따라 뼈이식이나 상악동 거상술 등을 고려할 수 있습니다. 화이트e치과 창원점과 마산점은 CT 촬영을 통해 잇몸뼈의 높이와 폭, 주변 해부학적 구조를 확인하고 전문의가 수술 가능 여부와 치료 방향을 판단합니다. 추가 수술은 필요한 경우에만 계획합니다.</p></div>
+            </li>
+            <li class="accordion__item">
+              <button class="accordion__btn" type="button" id="t-faq-q1" aria-expanded="false" aria-controls="t-faq-a1"><span class="accordion__no" aria-hidden="true">Q</span><span class="accordion__q">치아를 뽑는 날 바로 심을 수 있나요?</span><span class="accordion__icon" aria-hidden="true"></span></button>
+              <div class="accordion__panel" id="t-faq-a1" role="region" aria-labelledby="t-faq-q1"><p class="accordion__a">조건이 맞는 일부 경우 가능하지만 감염, 뼈 상태, 고정력에 따라 단계적으로 진행하기도 합니다.</p></div>
+            </li>
+            <li class="accordion__item">
+              <button class="accordion__btn" type="button" id="t-faq-q2" aria-expanded="false" aria-controls="t-faq-a2"><span class="accordion__no" aria-hidden="true">Q</span><span class="accordion__q">3D 컴퓨터 분석이면 수술이 무조건 정확한가요?</span><span class="accordion__icon" aria-hidden="true"></span></button>
+              <div class="accordion__panel" id="t-faq-a2" role="region" aria-labelledby="t-faq-q2"><p class="accordion__a">3차원 정보는 치료 계획에 도움을 주지만 결과를 보장하지는 않습니다.</p></div>
+            </li>
+            <li class="accordion__item">
+              <button class="accordion__btn" type="button" id="t-faq-q3" aria-expanded="false" aria-controls="t-faq-a3"><span class="accordion__no" aria-hidden="true">Q</span><span class="accordion__q">임플란트를 한 뒤 스케일링도 필요한가요?</span><span class="accordion__icon" aria-hidden="true"></span></button>
+              <div class="accordion__panel" id="t-faq-a3" role="region" aria-labelledby="t-faq-q3"><p class="accordion__a">예. 주변 잇몸과 보철물 관리가 필요하며 개인 상태에 따라 점검 주기를 정합니다.</p></div>
+            </li>
+            <!-- T-FAQ:END -->
+          </ul>
           <p class="t-faq__more"><a class="btn btn--line" href="../faq/index.html?cat=implant">FAQ 더보기 <span aria-hidden="true">→</span></a></p>
         </section>
 

@@ -373,7 +373,7 @@ api.js 안에서 HTTP 상태 코드를 위 오류 코드로 바꿔 주면 됩니
 
 ### 4-4. FAQ — `getFaqs({ main })`
 
-- 더미: `assets/data/faq.json` (63문항 — 병원 원고 50문항 + 진료과목 페이지 원고에서 옮긴 13문항, `docs/content/faq-50.md` 를 `node scripts/content/md-to-faq.js` 로 변환, 2026-12-07 · 2026-12-08) · 화면: 메인 FAQ 4개(`main: true`), `faq/index.html`(분류 탭 · `?cat=키`), 진료과목 페이지 6개 '많이 묻는 질문'(`treatment: true`)
+- 더미: `assets/data/faq.json` (66문항 — 병원 원고 50문항 + 진료과목 페이지 원고에서 옮긴 16문항, `docs/content/faq-50.md` 를 `node scripts/content/md-to-faq.js` 로 변환, 2026-12-07 · 2026-12-08) · 화면: 메인 FAQ 4개(`main: true`), `faq/index.html`(분류 탭 · `?cat=키`), 진료과목 페이지 6개 '많이 묻는 질문'(`treatment: true` — 같은 스크립트가 HTML 에도 미리 써 둠)
 - 필드: `id`, `category`(분류 키 — 아래), `question`, `answer`(문단 = 빈 줄로 구분, 빈 값이면 화면이 '답변 준비 중'), `order`(순서, 작은 수 먼저), `visible`(게시 여부 — 다른 게시판과 같은 이름), `main`(메인 노출, 순서대로 앞 4개), `treatment`(진료 페이지 노출 true/false — 2026-12-08)
 - `treatment`: 진료과목 페이지 '많이 묻는 질문'에 표시. 페이지 = `category` 와 같은 주소 키(`treatment/implant.html` → `implant`), 게시 중(`visible`) · `order` 순으로 **앞 6개만**. 지점 분류(`changwon` · `masan`)는 켜져 있어도 진료 페이지에 나오지 않음. 6개를 넘게 켜도 저장은 막지 않고 관리자 목록에 안내만 — 서버도 막지 말 것. 화면 호출: `getFaqs({ treatment: true, category: 'implant' })`
 - 진료과목 페이지에는 FAQPage 구조화 데이터를 넣지 않음(같은 질문이 FAQ 페이지와 중복되지 않게 — FAQ 페이지에만)

@@ -230,11 +230,21 @@
     "treatment": true
   },
   {
+    "id": "aesthetic-05",
+    "category": "aesthetic",
+    "question": "라미네이트는 치아를 전혀 깎지 않나요?",
+    "answer": "삭제 여부와 범위는 치아 배열·형태·치료 계획에 따라 달라집니다.",
+    "order": 24,
+    "visible": true,
+    "main": false,
+    "treatment": true
+  },
+  {
     "id": "general-01",
     "category": "general",
     "question": "충치치료는 레진, 인레이, 크라운 중 무엇으로 결정하나요?",
     "answer": "충치의 깊이와 범위, 남아 있는 치아의 양, 씹는 힘 등을 고려하여 결정합니다. 레진은 비교적 작은 충치에 직접 충전하는 방법이며, 인레이는 손상 부위에 맞춘 보철물을 제작해 붙이는 방법입니다. 크라운은 치아 손상이 넓어 전체적인 보호가 필요한 경우 고려합니다. 자연치아를 가능한 한 보존하는 방향으로 치료 방법을 선택하는 것이 중요합니다.",
-    "order": 24,
+    "order": 25,
     "visible": true,
     "main": false,
     "treatment": false
@@ -244,7 +254,7 @@
     "category": "general",
     "question": "충치가 깊으면 반드시 신경치료를 해야 하나요?",
     "answer": "충치가 깊다고 반드시 신경치료가 필요한 것은 아닙니다. 치수의 염증 정도, 통증 양상, 방사선 검사 및 치수 반응 등을 종합하여 판단합니다. 치수를 보존할 수 있는 경우 보존적 치료를 고려하며, 회복이 어려운 염증이나 감염이 확인되면 신경치료가 필요할 수 있습니다.",
-    "order": 25,
+    "order": 26,
     "visible": true,
     "main": false,
     "treatment": false
@@ -254,7 +264,7 @@
     "category": "general",
     "question": "레진과 세라믹 인레이는 어떤 차이가 있나요?",
     "answer": "레진은 치아 색과 유사한 재료를 손상 부위에 직접 채우는 치료입니다. 세라믹 인레이는 치아 형태에 맞춰 제작한 보철물을 접착하는 방법입니다. 충치 범위, 남은 치아 구조, 씹는 힘 등을 고려하여 적합한 재료와 방법을 선택합니다.",
-    "order": 26,
+    "order": 27,
     "visible": true,
     "main": false,
     "treatment": false
@@ -264,7 +274,7 @@
     "category": "general",
     "question": "신경치료를 받은 치아는 꼭 크라운을 씌워야 하나요?",
     "answer": "모든 신경치료 치아에 크라운이 필요한 것은 아닙니다. 남은 치아 구조와 위치, 씹는 힘에 따라 달라집니다. 특히 손상이 큰 어금니는 파절 위험을 줄이기 위해 크라운 등 치아를 보호하는 보철 치료를 고려합니다.",
-    "order": 27,
+    "order": 28,
     "visible": true,
     "main": false,
     "treatment": true
@@ -274,7 +284,7 @@
     "category": "general",
     "question": "찬물을 마실 때 이가 시린 이유는 무엇인가요?",
     "answer": "치아 뿌리 노출, 치아 마모, 충치, 균열 등 다양한 원인으로 시린 증상이 나타날 수 있습니다. 증상이 반복되거나 자극이 사라진 뒤에도 통증이 지속되면 검진을 통해 원인을 확인하는 것이 좋습니다.",
-    "order": 28,
+    "order": 29,
     "visible": true,
     "main": false,
     "treatment": false
@@ -284,7 +294,7 @@
     "category": "general",
     "question": "치통이 있다가 사라졌는데 치과에 가야 하나요?",
     "answer": "통증이 사라졌다고 원인이 해결된 것은 아닙니다. 치수의 손상이나 감염이 진행되면서 통증이 일시적으로 줄어들 수도 있습니다. 치통이 있었던 부위는 검진을 권장하며, 얼굴이 붓거나 발열이 동반되면 신속히 진료받으세요.",
-    "order": 29,
+    "order": 30,
     "visible": true,
     "main": false,
     "treatment": false
@@ -294,7 +304,7 @@
     "category": "general",
     "question": "양치할 때 잇몸에서 피가 나면 어떻게 해야 하나요?",
     "answer": "잇몸 출혈은 치은염이나 치주질환의 신호일 수 있습니다. 부드러운 칫솔로 꼼꼼히 양치하고 치실이나 치간칫솔을 적절히 사용하세요. 출혈이 반복되면 치과에서 치석과 잇몸 상태를 확인하고 필요한 치료를 받는 것이 좋습니다.",
-    "order": 30,
+    "order": 31,
     "visible": true,
     "main": false,
     "treatment": false
@@ -304,7 +314,7 @@
     "category": "general",
     "question": "충치가 없어도 정기검진은 얼마나 자주 받는 것이 좋나요?",
     "answer": "충치가 없어도 정기검진을 통해 초기 충치, 잇몸질환, 보철물 상태 등을 확인하는 것이 중요합니다. 일반적으로 6~12개월 간격을 고려하며 구강질환 위험도에 따라 검진 주기를 조정합니다.",
-    "order": 31,
+    "order": 32,
     "visible": true,
     "main": false,
     "treatment": false
@@ -314,7 +324,7 @@
     "category": "general",
     "question": "유치에 충치가 생겨도 곧 빠질 치아라 치료가 필요 없나요?",
     "answer": "유치는 영구치가 나올 공간을 유지하고 씹는 기능을 담당합니다. 충치를 방치하면 통증과 감염이 발생하거나 영구치에 영향을 줄 수 있습니다. 유치의 교환 시기와 충치 정도를 고려하여 치료 여부를 결정합니다.",
-    "order": 32,
+    "order": 33,
     "visible": true,
     "main": false,
     "treatment": false
@@ -324,7 +334,7 @@
     "category": "general",
     "question": "턱에서 소리가 나고 입을 벌릴 때 불편하면 어디서 진료받나요?",
     "answer": "턱관절 장애가 의심되면 턱관절 진료가 가능한 치과 또는 구강내과 등 관련 진료과에서 평가받는 것이 좋습니다. 소리만 나는 경우와 통증, 개구 제한이 동반되는 경우의 치료 방향은 다를 수 있습니다. 화이트e치과 방문 전 해당 진료 가능 여부를 문의해 주세요.",
-    "order": 33,
+    "order": 34,
     "visible": true,
     "main": false,
     "treatment": true
@@ -334,7 +344,7 @@
     "category": "general",
     "question": "치과 진료가 무서운데 통증과 불안을 줄일 방법이 있나요?",
     "answer": "치과에 대한 두려움이나 과거 통증 경험을 진료 전에 의료진에게 알려주세요. 화이트e치과 창원점과 마산점은 환자의 편안함을 중요하게 생각하며, 스케일링 시 통증과 불편함을 줄이기 위해 가글 마취를 적용합니다.",
-    "order": 34,
+    "order": 35,
     "visible": true,
     "main": false,
     "treatment": false
@@ -344,7 +354,7 @@
     "category": "general",
     "question": "창원·마산에서 치과 방문 전에 비용·진료시간·주차를 어떻게 확인하나요?",
     "answer": "화이트e치과 창원점과 마산점은 평일 오후 9시까지 야간진료를 운영하며, 토요일은 오후 4시까지 진료합니다. 공휴일에도 진료합니다(일요일 및 명절 제외). 두 지점 모두 건물 지하주차장을 이용할 수 있습니다. 비용 및 예약 문의는 창원점 055-716-2884, 마산점 055-255-2000으로 연락하시면 됩니다.",
-    "order": 35,
+    "order": 36,
     "visible": true,
     "main": false,
     "treatment": false
@@ -354,7 +364,17 @@
     "category": "general",
     "question": "충치가 있는데 아프지 않으면 기다려도 되나요?",
     "answer": "통증이 없어도 진행할 수 있으므로 상태 확인 후 관찰 또는 치료를 결정합니다.",
-    "order": 36,
+    "order": 37,
+    "visible": true,
+    "main": false,
+    "treatment": true
+  },
+  {
+    "id": "general-14",
+    "category": "general",
+    "question": "잇몸에서 피가 나면 스케일링만 하면 되나요?",
+    "answer": "염증이 깊은 경우 치주치료와 추적관리가 추가로 필요할 수 있습니다.",
+    "order": 38,
     "visible": true,
     "main": false,
     "treatment": true
@@ -364,7 +384,7 @@
     "category": "scaling",
     "question": "스케일링과 잇몸치료는 어떤 차이가 있나요?",
     "answer": "스케일링은 치아 표면의 치석과 침착물을 제거하는 치료입니다. 잇몸치료는 잇몸질환의 정도에 따라 잇몸 아래 치근 표면의 치석과 염증 원인을 제거하는 등 추가적인 처치를 포함할 수 있습니다. 검진을 통해 필요한 치료 범위를 결정합니다.",
-    "order": 37,
+    "order": 39,
     "visible": true,
     "main": false,
     "treatment": true
@@ -374,7 +394,7 @@
     "category": "scaling",
     "question": "스케일링은 얼마나 자주 받아야 하나요?",
     "answer": "일반적으로 6~12개월 간격을 고려하되 치석이 잘 생기거나 잇몸질환이 있는 경우 더 짧은 간격이 필요할 수 있습니다. 개인의 구강 상태에 맞춰 검진 및 스케일링 주기를 정하는 것이 좋습니다.",
-    "order": 38,
+    "order": 40,
     "visible": true,
     "main": false,
     "treatment": true
@@ -384,7 +404,7 @@
     "category": "scaling",
     "question": "스케일링을 하면 치아가 깎이나요?",
     "answer": "치석을 제거하는 치료이며 정상적인 과정에서 치아를 깎는 것이 목적은 아닙니다.",
-    "order": 39,
+    "order": 41,
     "visible": true,
     "main": false,
     "treatment": true
@@ -394,7 +414,7 @@
     "category": "scaling",
     "question": "스케일링 후 시린 이유는 무엇인가요?",
     "answer": "치석 제거 후 노출된 치근면이나 잇몸 상태 때문에 일시적으로 민감할 수 있습니다.",
-    "order": 40,
+    "order": 42,
     "visible": true,
     "main": false,
     "treatment": true
@@ -404,7 +424,7 @@
     "category": "wisdom-tooth",
     "question": "사랑니가 누워 있어도 통증이 없으면 발치하지 않아도 되나요?",
     "answer": "통증이 없더라도 인접 치아의 충치, 잇몸 염증, 치근 손상 등이 발생할 수 있습니다. 반대로 문제가 없고 관리가 가능한 경우 경과 관찰을 고려할 수 있습니다. 구강악안면외과 전문의의 진찰과 필요한 영상검사를 통해 발치 여부를 판단하는 것이 좋습니다.",
-    "order": 41,
+    "order": 43,
     "visible": true,
     "main": false,
     "treatment": true
@@ -414,7 +434,7 @@
     "category": "wisdom-tooth",
     "question": "발치 후 언제 식사할 수 있나요?",
     "answer": "지혈과 마취 회복 상태를 보고 부드러운 음식부터 섭취하되 개별 안내를 따릅니다.",
-    "order": 42,
+    "order": 44,
     "visible": true,
     "main": false,
     "treatment": true
@@ -424,7 +444,17 @@
     "category": "wisdom-tooth",
     "question": "발치 후 입술 감각이 이상하면요?",
     "answer": "신경 관련 증상 가능성이 있어 시술 치과에 즉시 알리고 평가받아야 합니다.",
-    "order": 43,
+    "order": 45,
+    "visible": true,
+    "main": false,
+    "treatment": true
+  },
+  {
+    "id": "wisdom-tooth-04",
+    "category": "wisdom-tooth",
+    "question": "누워 있는 사랑니는 모두 위험한가요?",
+    "answer": "방향만으로 판단하지 않으며 인접 치아·신경과의 관계 및 염증 상태를 함께 평가합니다.",
+    "order": 46,
     "visible": true,
     "main": false,
     "treatment": true
@@ -434,7 +464,7 @@
     "category": "changwon",
     "question": "창원 상남동 화이트e치과는 어디에 있고 어떻게 찾아가나요?",
     "answer": "화이트e치과 창원점은 경남 창원시 성산구 단정로 7, 밀레니엄타워 3층(상남동 롯데리아 3층)에 위치합니다. 건물 지하주차장을 이용할 수 있으며, 예약 및 문의는 055-716-2884로 연락하시면 됩니다.",
-    "order": 44,
+    "order": 47,
     "visible": true,
     "main": false,
     "treatment": false
@@ -444,7 +474,7 @@
     "category": "changwon",
     "question": "화이트e치과 창원점에서 임플란트 상담은 어떤 순서로 진행되나요?",
     "answer": "임플란트 상담에서는 현재 불편한 증상과 전신질환, 복용약 등을 확인하고 구강검사와 CT 촬영을 바탕으로 치료 가능 여부를 평가합니다. 화이트e치과 창원점은 서울대학교병원에서 수련한 구강악안면외과 전문의가 수술을 담당하며, 진단 결과에 따라 치료계획과 비용을 안내합니다.",
-    "order": 45,
+    "order": 48,
     "visible": true,
     "main": false,
     "treatment": false
@@ -454,7 +484,7 @@
     "category": "changwon",
     "question": "화이트e치과 창원점에서 임플란트 비용 상담 시 무엇을 확인할 수 있나요?",
     "answer": "화이트e치과 창원점은 오스템 프리미엄급과 포인트 임플란트를 사용합니다. 임플란트 비용에는 지대주와 최종 보철물이 포함되며, 뼈이식이나 상악동 거상술이 필요한 경우 별도 비용이 발생합니다. 상담 시 제품, 치료 범위, 보증 정책 및 정기검진에 대해 확인할 수 있습니다.",
-    "order": 46,
+    "order": 49,
     "visible": true,
     "main": false,
     "treatment": false
@@ -464,7 +494,7 @@
     "category": "changwon",
     "question": "창원 화이트e치과에서 성인 치아교정 상담 시 어떤 검사를 확인하나요?",
     "answer": "화이트e치과 창원점은 치과교정과 전문의가 직접 진료합니다. 파노라마, 세팔로, CT 등 영상검사를 환자의 상태와 필요에 따라 활용하여 치아 배열, 턱뼈 구조 및 교합을 평가하고 개인별 치료계획을 수립합니다.",
-    "order": 47,
+    "order": 50,
     "visible": true,
     "main": false,
     "treatment": false
@@ -474,7 +504,7 @@
     "category": "changwon",
     "question": "화이트e치과 창원점에서 어린이 치아교정 첫 검진은 언제 상담하면 좋나요?",
     "answer": "만 7세 전후에 첫 교정 검진을 권장합니다. 영구치가 나올 공간이 부족하거나 주걱턱, 무턱, 비대칭 교합 등이 의심된다면 더 일찍 상담할 수 있습니다. 화이트e치과 창원점의 치과교정과 전문의가 적절한 치료 시기와 방향을 안내합니다.",
-    "order": 48,
+    "order": 51,
     "visible": true,
     "main": false,
     "treatment": false
@@ -484,7 +514,7 @@
     "category": "changwon",
     "question": "창원 화이트e치과에서 충치치료 방법은 어떤 기준으로 설명하나요?",
     "answer": "충치의 범위와 깊이, 남아 있는 치아 구조, 치수 상태 및 씹는 힘을 고려하여 레진, 인레이, 크라운 등 적합한 치료 방법을 선택합니다. 정확한 치료 방향은 구강검사와 필요한 영상검사를 통해 결정합니다.",
-    "order": 49,
+    "order": 52,
     "visible": true,
     "main": false,
     "treatment": false
@@ -494,7 +524,7 @@
     "category": "changwon",
     "question": "화이트e치과 창원점에서 사랑니 발치 상담 전에 무엇을 준비하나요?",
     "answer": "복용 중인 약과 전신질환, 약물 알레르기, 과거 발치 경험을 알려주세요. 특히 항응고제 등을 복용 중이라면 임의로 중단하지 말고 의료진과 상담해야 합니다. 사랑니의 위치와 주변 신경 등은 필요한 영상검사를 통해 평가합니다.",
-    "order": 50,
+    "order": 53,
     "visible": true,
     "main": false,
     "treatment": false
@@ -504,7 +534,7 @@
     "category": "changwon",
     "question": "화이트e치과 창원점의 진료시간과 예약·문의 방법은 무엇인가요?",
     "answer": "화이트e치과 창원점은 평일 오후 9시까지 야간진료를 운영하며, 토요일은 오후 4시까지 진료합니다. 공휴일에도 진료합니다(일요일 및 명절 제외). 예약 및 진료시간 문의는 055-716-2884로 연락해 주세요. 방문 전 당일 진료 가능 시간과 담당 의료진 일정을 확인하시면 편리합니다.",
-    "order": 51,
+    "order": 54,
     "visible": true,
     "main": false,
     "treatment": false
@@ -514,7 +544,7 @@
     "category": "changwon",
     "question": "창원 화이트e치과에서 스케일링과 잇몸치료를 함께 상담할 수 있나요?",
     "answer": "화이트e치과 창원점에서는 스케일링과 잇몸치료를 함께 상담할 수 있습니다. 잇몸 상태에 따라 필요한 치료 범위를 결정하며, 스케일링 시 통증과 불편함을 줄이기 위해 가글 마취를 적용합니다.",
-    "order": 52,
+    "order": 55,
     "visible": true,
     "main": false,
     "treatment": false
@@ -524,7 +554,7 @@
     "category": "changwon",
     "question": "상남동에서 치아교정과 충치치료를 같이 상담하려면 무엇을 먼저 확인하나요?",
     "answer": "교정 전 충치와 잇몸 상태를 확인하는 것이 중요합니다. 치료가 필요한 충치가 있다면 교정 시작 전 또는 교정 과정 중 적절한 시기에 치료할 수 있습니다. 화이트e치과 창원점은 치과교정과 전문의와 일반진료 상담을 함께 받을 수 있습니다.",
-    "order": 53,
+    "order": 56,
     "visible": true,
     "main": false,
     "treatment": false
@@ -534,7 +564,7 @@
     "category": "masan",
     "question": "마산 석전동 화이트e치과는 어디에 있고 어떻게 찾아가나요?",
     "answer": "화이트e치과 마산점은 경남 창원시 마산회원구 3·15대로 686, 마산역 맞은편 365병원 본관 9~10층에 위치합니다. 건물 지하주차장을 이용할 수 있으며, 예약 및 문의는 055-255-2000으로 연락하시면 됩니다.",
-    "order": 54,
+    "order": 57,
     "visible": true,
     "main": false,
     "treatment": false
@@ -544,7 +574,7 @@
     "category": "masan",
     "question": "마산 화이트e치과에서 부모님 임플란트 상담 시 확인할 항목은 무엇인가요?",
     "answer": "부모님의 전신질환과 복용약, 잇몸뼈 상태, 남아 있는 치아, 건강보험 적용 여부 등을 확인하는 것이 중요합니다. 화이트e치과 마산점은 전문의가 임플란트 수술을 담당하며 CT 진단, 오스템 프리미엄급 및 포인트 제품, 보증 정책과 정기검진을 안내합니다.",
-    "order": 55,
+    "order": 58,
     "visible": true,
     "main": false,
     "treatment": false
@@ -554,7 +584,7 @@
     "category": "masan",
     "question": "화이트e치과 마산점에서 건강보험 임플란트 대상 여부를 어떻게 확인하나요?",
     "answer": "화이트e치과 마산점에서는 내원 시 건강보험 임플란트 적용 대상 여부와 기존 사용 개수를 확인해 드립니다. 만 65세 이상으로 적용 요건을 충족하면 평생 2개까지 혜택을 받을 수 있습니다. 건강보험 임플란트에도 오스템 프리미엄급 제품을 사용하며 전문의가 수술을 담당합니다.",
-    "order": 56,
+    "order": 59,
     "visible": true,
     "main": false,
     "treatment": false
@@ -564,7 +594,7 @@
     "category": "masan",
     "question": "마산 화이트e치과에서 임플란트 수술 전 검사는 어떤 내용을 확인하나요?",
     "answer": "화이트e치과 마산점은 CT 촬영을 통해 잇몸뼈의 높이와 폭, 신경 및 상악동 등 주변 구조를 확인합니다. 전신질환과 복용약 등도 수술계획에 중요한 요소입니다. 전문의가 진단 결과에 따라 식립 위치와 추가 수술 필요성을 판단합니다.",
-    "order": 57,
+    "order": 60,
     "visible": true,
     "main": false,
     "treatment": false
@@ -574,7 +604,7 @@
     "category": "masan",
     "question": "화이트e치과 마산점에서 치아교정 기간은 어떻게 상담하나요?",
     "answer": "화이트e치과 마산점은 치과교정과 전문의가 정밀진단을 통해 치아 배열, 교합, 턱뼈 구조 등을 평가합니다. 교정 기간은 환자마다 다르며 치료 난이도와 치아 이동 반응 등에 따라 달라질 수 있습니다. 월 진료비는 교정 비용에 포함되며 분납도 가능합니다.",
-    "order": 58,
+    "order": 61,
     "visible": true,
     "main": false,
     "treatment": false
@@ -584,7 +614,7 @@
     "category": "masan",
     "question": "마산 화이트e치과에서 어린이 교정 상담은 어떤 경우에 받아보면 좋나요?",
     "answer": "만 7세 전후 첫 교정 검진을 권장하며, 영구치가 나올 공간이 부족하거나 반대교합, 턱의 비대칭 등이 의심되는 경우 조기 상담이 도움이 됩니다. 화이트e치과 마산점의 치과교정과 전문의가 적절한 치료 시기를 안내합니다.",
-    "order": 59,
+    "order": 62,
     "visible": true,
     "main": false,
     "treatment": false
@@ -594,7 +624,7 @@
     "category": "masan",
     "question": "화이트e치과 마산점에서 충치가 깊을 때 치료 선택지는 어떻게 설명하나요?",
     "answer": "충치가 깊은 경우에도 치수의 상태에 따라 치수를 보존하는 치료를 고려할 수 있습니다. 회복하기 어려운 염증이나 감염이 확인되면 신경치료가 필요할 수 있으며, 남은 치아 구조에 따라 보철 치료를 결정합니다. 정확한 치료 방향은 진찰과 검사 후 안내합니다.",
-    "order": 60,
+    "order": 63,
     "visible": true,
     "main": false,
     "treatment": false
@@ -604,7 +634,7 @@
     "category": "masan",
     "question": "마산 화이트e치과의 진료시간과 예약·문의 방법은 무엇인가요?",
     "answer": "화이트e치과 마산점은 평일 오전 10시부터 오후 9시까지 야간진료를 운영하며, 토요일은 오전 10시부터 오후 4시까지 진료합니다. 점심시간은 오후 1시~2시, 평일 저녁시간은 오후 5시 30분~6시입니다. 공휴일에도 진료합니다(일요일 및 명절 제외). 예약 및 문의는 055-255-2000으로 연락하시면 됩니다.",
-    "order": 61,
+    "order": 64,
     "visible": true,
     "main": false,
     "treatment": false
@@ -614,7 +644,7 @@
     "category": "masan",
     "question": "석전동에서 사랑니와 스케일링 상담을 함께 받으려면 무엇을 확인하나요?",
     "answer": "사랑니의 위치와 염증 여부, 잇몸 상태를 함께 확인하는 것이 좋습니다. 발치와 스케일링을 같은 날 시행할 수 있는지는 수술 범위와 구강 상태에 따라 달라질 수 있습니다. 화이트e치과 마산점은 스케일링 시 통증과 불편함을 줄이기 위해 가글 마취를 적용합니다.",
-    "order": 62,
+    "order": 65,
     "visible": true,
     "main": false,
     "treatment": false
@@ -624,7 +654,7 @@
     "category": "masan",
     "question": "마산 화이트e치과에서 임플란트 시술 후 관리 안내는 어떻게 받을 수 있나요?",
     "answer": "화이트e치과 마산점은 임플란트 보증 정책과 별도의 정기검진을 운영합니다. 시술 후에는 의료진의 안내에 따라 구강위생을 관리하고 정기검진을 받는 것이 중요합니다. 통증, 흔들림, 잇몸 출혈 등이 발생하면 검진을 받아 원인을 확인하세요.",
-    "order": 63,
+    "order": 66,
     "visible": true,
     "main": false,
     "treatment": false

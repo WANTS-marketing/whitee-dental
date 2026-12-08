@@ -194,7 +194,8 @@ async function renderActivitiesPage() {
 
 /* 진료과목 페이지 '많이 묻는 질문' (2026-12-08) — FAQ 데이터(api.js getFaqs)에서: 분류 = 이 페이지 키(ul[data-t-faq="implant"]) · 진료 페이지 노출 · 게시 중
    순서대로 앞 FAQ_TREATMENT_MAX(6)개. 지점 분류는 진료 페이지에 넣지 않음. 모양은 예전 그대로(Q 표시 · 첫 번째만 열림)
-   목록 아래 'FAQ 더보기'(faq/index.html?cat=키)는 HTML 에 고정 — 문항이 적어도 항상 보임 */
+   목록 아래 'FAQ 더보기'(faq/index.html?cat=키)는 HTML 에 고정 — 문항이 적어도 항상 보임
+   HTML 에는 md-to-faq.js 가 같은 목록을 미리 써 둠(검색엔진용) → 데이터와 질문·답변이 같으면 그대로 두고(깜빡임·열림 상태 유지), 다를 때만(관리자 수정) 다시 그림 */
 async function renderTreatmentFaq() {
   const box = document.querySelector('[data-t-faq]');
   if (!box) return;
@@ -203,6 +204,9 @@ async function renderTreatmentFaq() {
   accordion(box);
   try {
     const list = ['changwon', 'masan'].includes(cat) ? [] : (await window.API.getFaqs({ treatment: true, category: cat })).slice(0, window.API.FAQ_TREATMENT_MAX || 6);
+    const now = [...box.querySelectorAll('.accordion__item')].map((li) => `${li.querySelector('.accordion__q')?.textContent}\n${li.querySelector('.accordion__a')?.textContent}`);
+    const next = list.map((f) => `${f.question}\n${f.answer || '답변 준비 중입니다.'}`);
+    if (now.length === next.length && now.every((t, i) => t === next[i]) && (list.length || box.querySelector('.t-faq__empty'))) return; // 미리 써 둔 HTML 과 같음
     box.innerHTML = list.length ? list.map((f, i) => `
             <li class="accordion__item">
               <button class="accordion__btn" type="button" id="t-faq-q${i}" aria-expanded="${i === 0}" aria-controls="t-faq-a${i}"><span class="accordion__no" aria-hidden="true">Q</span><span class="accordion__q">${esc(f.question)}</span><span class="accordion__icon" aria-hidden="true"></span></button>

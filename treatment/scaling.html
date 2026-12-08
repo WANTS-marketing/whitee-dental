@@ -224,11 +224,30 @@
 
 
         <!-- 6. 많이 묻는 질문 — FAQ 데이터(assets/data/faq.json · 관리자 FAQ)에서 불러옴: 분류 = 이 페이지 키 · 진료 페이지 노출 켜진 글 · 순서대로 앞 6개
-             pages.js renderTreatmentFaq 가 그린다(아코디언 — 첫 번째만 열림). FAQPage 구조화 데이터는 FAQ 페이지에만(같은 질문 중복 방지, 2026-12-08)
+             목록 HTML 은 scripts/content/md-to-faq.js 가 T-FAQ 표시 사이에 미리 써 둠(검색엔진용) → pages.js renderTreatmentFaq 가 데이터(관리자 수정 포함)와 다를 때만 다시 그림(아코디언 — 첫 번째만 열림). FAQPage 구조화 데이터는 FAQ 페이지에만(같은 질문 중복 방지, 2026-12-08)
              'FAQ 더보기' = FAQ 페이지 이 분류 탭 (전부 보여도 항상 표시) -->
         <section class="t-sec" aria-labelledby="t-faq-title">
           <h2 class="t-sec__title" id="t-faq-title">많이 묻는 질문</h2>
-          <ul class="accordion t-faq" data-t-faq="scaling"></ul>
+          <ul class="accordion t-faq" data-t-faq="scaling">
+            <!-- T-FAQ:START -->
+            <li class="accordion__item">
+              <button class="accordion__btn" type="button" id="t-faq-q0" aria-expanded="true" aria-controls="t-faq-a0"><span class="accordion__no" aria-hidden="true">Q</span><span class="accordion__q">스케일링과 잇몸치료는 어떤 차이가 있나요?</span><span class="accordion__icon" aria-hidden="true"></span></button>
+              <div class="accordion__panel" id="t-faq-a0" role="region" aria-labelledby="t-faq-q0" style="height: auto"><p class="accordion__a">스케일링은 치아 표면의 치석과 침착물을 제거하는 치료입니다. 잇몸치료는 잇몸질환의 정도에 따라 잇몸 아래 치근 표면의 치석과 염증 원인을 제거하는 등 추가적인 처치를 포함할 수 있습니다. 검진을 통해 필요한 치료 범위를 결정합니다.</p></div>
+            </li>
+            <li class="accordion__item">
+              <button class="accordion__btn" type="button" id="t-faq-q1" aria-expanded="false" aria-controls="t-faq-a1"><span class="accordion__no" aria-hidden="true">Q</span><span class="accordion__q">스케일링은 얼마나 자주 받아야 하나요?</span><span class="accordion__icon" aria-hidden="true"></span></button>
+              <div class="accordion__panel" id="t-faq-a1" role="region" aria-labelledby="t-faq-q1"><p class="accordion__a">일반적으로 6~12개월 간격을 고려하되 치석이 잘 생기거나 잇몸질환이 있는 경우 더 짧은 간격이 필요할 수 있습니다. 개인의 구강 상태에 맞춰 검진 및 스케일링 주기를 정하는 것이 좋습니다.</p></div>
+            </li>
+            <li class="accordion__item">
+              <button class="accordion__btn" type="button" id="t-faq-q2" aria-expanded="false" aria-controls="t-faq-a2"><span class="accordion__no" aria-hidden="true">Q</span><span class="accordion__q">스케일링을 하면 치아가 깎이나요?</span><span class="accordion__icon" aria-hidden="true"></span></button>
+              <div class="accordion__panel" id="t-faq-a2" role="region" aria-labelledby="t-faq-q2"><p class="accordion__a">치석을 제거하는 치료이며 정상적인 과정에서 치아를 깎는 것이 목적은 아닙니다.</p></div>
+            </li>
+            <li class="accordion__item">
+              <button class="accordion__btn" type="button" id="t-faq-q3" aria-expanded="false" aria-controls="t-faq-a3"><span class="accordion__no" aria-hidden="true">Q</span><span class="accordion__q">스케일링 후 시린 이유는 무엇인가요?</span><span class="accordion__icon" aria-hidden="true"></span></button>
+              <div class="accordion__panel" id="t-faq-a3" role="region" aria-labelledby="t-faq-q3"><p class="accordion__a">치석 제거 후 노출된 치근면이나 잇몸 상태 때문에 일시적으로 민감할 수 있습니다.</p></div>
+            </li>
+            <!-- T-FAQ:END -->
+          </ul>
           <p class="t-faq__more"><a class="btn btn--line" href="../faq/index.html?cat=scaling">FAQ 더보기 <span aria-hidden="true">→</span></a></p>
         </section>
 
