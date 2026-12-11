@@ -264,4 +264,3 @@
 .adm-path::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
 .adm-path--kakao::before { background: #fee500; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.15); }
 .adm-path--naver::before { background: #03c75a; }
-.adm-path--google::before { background: conic-gradient(#ea4335 0 25%, #fbbc05 0 50%, #34a853 0 75%, #4285f4 0); }

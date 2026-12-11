@@ -81,7 +81,14 @@ assets/js/api.js   ← 서버 연결 때 바꾸는 곳은 여기 하나 (함수 
 
 '내 문의' 표시는 화면 기능이다 — 이 탭에서 쓴 글 번호를 sessionStorage(`witee-inquiry-mine`)에 남겨 표시만 한다(열람에는 여전히 비밀번호 필요). 서버 연결 뒤에도 그대로 동작한다.
 
-흐름: 폼 작성 → `createInquiry` 저장(+ 병원 메일 알림) → 상담문의 목록 맨 위에 '접수' → 제목을 누르고 비밀번호 4자리 → `getInquiry` 로 본인 내용 → 관리자 답변 `answerInquiry` → 목록 '답변완료', 본인 화면에 답변 표시.
+**운영 방식 (2026-12-11 결정 — 개인정보처리방침과 맞춤)**
+- 상담 문의는 **서버 DB 에 저장**한다. 외부 메일 전송 서비스(Web3Forms)는 쓰지 않는다 — 처리방침에서 Web3Forms 국외 이전 조항을 삭제했으므로 운영에서 Web3Forms 로 보내면 방침과 어긋남
+- 병원은 **관리자 상담 목록**(`adminListInquiries` · `adminGetInquiry`)에서 조회하고 `answerInquiry` 로 답변한다. 알림이 필요하면 서버가 보냄(아래 '메일 알림')
+- **보유 기간: 상담 완료 후 1년** (처리방침 제3조 2 · 상담 동의 문구). 기준 시각 = 상담 완료(답변완료 `answeredAt`, 답변을 다시 고치면 마지막 시각). 1년이 지나면 서버 스케줄 작업이 **자동 파기**(복구 불가 삭제, 백업본 포함) + 파기 기록(건수·일시)만 남김. 답변 없이 남은 글의 처리 기준(예: 접수일 기준 1년)은 서버 만들 때 정할 것
+- 서버 저장 위치가 국외(해외 리전)이거나 서버 운영을 외부 업체에 맡기면 처리방침에 국외 이전·위탁 항목을 다시 넣어야 함(HOSPITAL-CHECK #54)
+- **Web3Forms = 시안용 임시. 서버 연결 시 제거 대상**: `api.js` `notifyByEmail` · `isDeliveryReady` 의 키 판단 · `.env.example`·GitHub Secrets 의 `WEB3FORMS_ACCESS_KEY` · `build-config.js` 의 해당 값
+
+흐름: 폼 작성 → `createInquiry` 저장(+ 병원 메일 알림 — 지금 시안만 Web3Forms) → 상담문의 목록 맨 위에 '접수' → 제목을 누르고 비밀번호 4자리 → `getInquiry` 로 본인 내용 → 관리자 답변 `answerInquiry` → 목록 '답변완료', 본인 화면에 답변 표시.
 
 ### 2-2. 데이터 항목 (`inquiries`)
 
@@ -180,7 +187,7 @@ assets/js/api.js   ← 서버 연결 때 바꾸는 곳은 여기 하나 (함수 
 - `notified`: 병원 메일 알림을 보냈는지. 화면은 쓰지 않습니다(정보용).
 - 오류: `VALIDATION`(field) · `RATE_LIMITED` · `NETWORK`
 - **시안 안내**: `isDeliveryReady()`(동기, boolean)가 false 면 화면이 상담 폼 버튼 아래(메인 FAQ 빠른 질문 박스는 제외 — main.js `demoNote: false`)와 접수 완료 문구에 '시안 화면입니다. 실제로 병원에 전달되지 않습니다.' 를 보입니다. 지금은 Web3Forms 키가 있으면 true. **서버에 저장·알림을 연결하면 true 를 돌려주도록 바꾸세요** — 그러면 안내가 사라지고 원래 '접수되었습니다'
-- **메일 알림**: 지금은 api.js 가 저장 뒤 Web3Forms 로 병원에 메일을 보냅니다(키 `WEB3FORMS_ACCESS_KEY`, 실패해도 저장은 성공). 서버가 저장 시 알림(메일·문자·카카오 알림톡 등)을 보내게 되면 api.js 의 `notifyByEmail` 호출을 지우세요. 알림 메일에 문의 내용·연락처가 들어가므로 수신 주소 관리에 주의.
+- **메일 알림**: 지금은 api.js 가 저장 뒤 Web3Forms 로 병원에 메일을 보냅니다(키 `WEB3FORMS_ACCESS_KEY`, 실패해도 저장은 성공). **⚠️ 시안용 임시 — 서버 연결 시 제거 대상**(2-1 '운영 방식': 운영은 서버 DB 저장, 처리방침에 Web3Forms 없음). 서버가 저장 시 알림(메일·문자·카카오 알림톡 등)을 보내게 되면 api.js 의 `notifyByEmail` 호출을 지우세요. 알림 메일에 문의 내용·연락처가 들어가므로 수신 주소 관리에 주의.
 - 허니팟: 폼의 숨은 칸 `website` 에 값이 있으면 화면이 **보내지 않고** 성공처럼 보여 줍니다. 서버로 보내지 않으므로 서버 쪽 스팸 차단은 따로 필요합니다.
 
 #### `adminListInquiries({ branch, status, q, page, perPage })` — 관리자 목록 (관리자만)
@@ -265,8 +272,8 @@ api.js 안에서 HTTP 상태 코드를 위 오류 코드로 바꿔 주면 됩니
 | 입력값 검사 | 빈 칸·형식·길이·내용 5자 미만·링크 포함 막기 | 같은 규칙을 서버에서 다시 검사(`VALIDATION`). HTML 태그는 저장 전 이스케이프 또는 표시 때 이스케이프(지금 화면은 표시할 때 이스케이프함) |
 | 스팸 차단 | 허니팟(숨은 칸), 링크 포함 글 막기 | 같은 연락처 **10분 안 재등록 막기**, 링크 포함 글 막기, 같은 IP 짧은 시간 다수 등록 막기(`RATE_LIMITED`). 필요하면 캡차(reCAPTCHA·Turnstile 등) |
 | 요청 횟수 제한 | 없음 | 목록 조회·비밀번호 확인·등록 모두 IP 기준 요청 횟수 제한 |
-| 메일 알림 | 저장 뒤 Web3Forms 로 발송 (공개 키, 실패해도 저장 유지) | 서버에서 알림을 보내면 화면 발송 제거. 알림 실패 재시도 |
-| 개인정보 보관·파기 | 없음 | 보관 기간이 지나면 자동 파기(스케줄 작업) 또는 관리자 파기 절차. **기간은 개인정보처리방침과 같게** (병원 확인 필요 — 지금 동의 문구는 '병원 정책 확인 후 기재 예정'). 파기 기록 보관 |
+| 메일 알림 | 저장 뒤 Web3Forms 로 발송 (공개 키, 실패해도 저장 유지) — **시안용 임시, 서버 연결 시 제거** | 저장은 서버 DB. 알림이 필요하면 서버에서 보내고 화면 발송(`notifyByEmail`)·Web3Forms 키 제거. 알림 실패 재시도 |
+| 개인정보 보관·파기 | 없음 | 보관 기간이 지나면 자동 파기(스케줄 작업) 또는 관리자 파기 절차. **상담 문의: 상담 완료(답변완료 `answeredAt`) 후 1년 지나면 자동 파기**(처리방침 제3조 2, 2-1 '운영 방식'). 회원: 탈퇴 시 파기. 파기 기록 보관 |
 | 통신 | — | HTTPS 만. 관리자 API 는 CORS 를 사이트 도메인으로 제한 |
 | 백업 | — | 정기 백업 + 백업본도 같은 보관 기간 적용 |
 | 회원·관리자 비밀번호 | 시연: 브라우저에 SHA-256 해시만(원문 저장 안 함 — 그래도 보안 아님) | **단방향 암호화 저장**(bcrypt·argon2 등 솔트 포함 느린 해시). 관리자에게도 비밀번호·해시를 주지 않음. 비밀번호 초기화는 임시 비밀번호·재설정 메일로 |
@@ -418,12 +425,12 @@ api.js 안에서 HTTP 상태 코드를 위 오류 코드로 바꿔 주면 됩니
 
 ### 4-5. 로그인·회원가입 — `isLoggedIn()`, `getCurrentUser()`, `isAdmin()`, `signInWithKakao()`, `signOut()`
 
-- 화면: `member/login.html`·`member/join.html`, 헤더 로그인·회원가입 링크(로그인하면 'OOO 님 | 로그아웃') · `member/find.html`(아이디·비밀번호 찾기 입력 화면 — 서버 연결 후 동작, 예정 `POST /api/member/find-id` · `POST /api/member/reset-password`) · 회원가입 약관 동의(전체 동의 · [필수] 이용약관 · [필수] 개인정보 수집·이용 · [선택] 마케팅 수신 — 필수 없으면 VALIDATION). 회원 데이터에 `agreements: { termsAt, privacyAt, marketingAt|null }` 동의 일시 저장(관리자 회원 상세에 표시, 서버에서는 약관 버전도 함께), 치료사례 사진 잠금
+- 화면: `member/login.html`·`member/join.html`, 헤더 로그인·회원가입 링크(로그인하면 'OOO 님 | 로그아웃') · `member/find.html`(아이디·비밀번호 찾기 입력 화면 — 서버 연결 후 동작, 예정 `POST /api/member/find-id` · `POST /api/member/reset-password`) · 회원가입 약관 동의(전체 동의 · [필수] 이용약관 · [필수] 개인정보 수집·이용 · [필수] 두 지점 간 회원정보 공동 이용 · [필수] 만 14세 이상 — 하나라도 없으면 VALIDATION, 2026-12-11). 회원 데이터에 `agreements: { termsAt, privacyAt, shareAt, ageAt }` 동의 일시 저장(관리자 회원 상세에 표시, 서버에서는 약관 버전도 함께 — 4-12), 치료사례 사진 잠금
 - **지금(2026-12-07)은 시연용 이메일 가입·로그인이 동작** — `signUp`·`signIn`(4-12). 이 브라우저에만 저장되고 관리자 '회원 관리'와 같은 데이터. 실제 개인정보 저장이 아님
 - **`isLoggedIn`·`getCurrentUser`·`isAdmin` 은 화면에서 동기(바로 값)로 부릅니다.** 페이지가 열릴 때 세션을 한 번 읽어 두고(쿠키·저장소) 그 값을 돌려주도록 만들고, 세션을 읽은 뒤 화면을 다시 그려야 하면 `document.dispatchEvent(new Event('auth:change'))` 같은 이벤트를 추가해 board.js·main.js 에서 받게 하세요
 - `getCurrentUser()` 반환: `{ id, loginId, name, role: 'member' }` 또는 `null` (정지·탈퇴 회원은 `null`)
-- 소셜 로그인(카카오·네이버·Google): `socialLogin(provider)` — 4-14 참고. (`signInWithKakao()` 는 예전 이름, `socialLogin('kakao')` 와 같음)
-- 이메일 회원가입을 유지할지, 카카오만 쓸지 결정 필요 (회원가입 폼 필드: 아이디·이름·이메일·비밀번호 8자 이상·연락처(선택)·약관 동의·개인정보 동의·[선택] 마케팅 수신 동의). 회원 이용약관 문서도 필요
+- 소셜 로그인(카카오·네이버 — Google 은 2026-12-11 제거함): `socialLogin(provider)` — 4-14 참고. (`signInWithKakao()` 는 예전 이름, `socialLogin('kakao')` 와 같음)
+- 이메일 회원가입을 유지할지, 카카오만 쓸지 결정 필요 (회원가입 폼 필드: 아이디·이름·이메일·비밀번호 8자 이상·휴대폰(필수, 2026-12-11)·필수 동의 4개). 회원 이용약관 = `terms.html`(2026-12-11)
 - `isAdmin()` 은 화면 표시용일 뿐, 관리자 권한은 서버 API 마다 다시 확인
 
 ### 4-6. 이벤트 배너 (메인 히어로)
@@ -531,16 +538,17 @@ api.js 안에서 HTTP 상태 코드를 위 오류 코드로 바꿔 주면 됩니
 |---|---|---|
 | `id` | string | |
 | `loginId` | string | 영문 소문자·숫자·밑줄 4~20자, 중복 불가(탈퇴 회원 아이디도 재사용 막음) |
-| `name` · `phone` · `email` | string | 휴대폰 선택. 이메일은 탈퇴하지 않은 회원끼리 중복 불가 |
+| `name` · `phone` · `email` | string | 휴대폰 **필수**(2026-12-11 — 이메일 가입·간편가입 모두. 그 전 시연 데이터엔 빈 값이 있을 수 있어 관리자 화면은 빈 값이면 목록 빈칸 · 상세 '없음').  이메일은 탈퇴하지 않은 회원끼리 중복 불가 |
 | `joinedAt` · `lastLoginAt` | ISO 날짜 | 최근 로그인은 없으면 `null` |
-| `joinPath` · `socialId` | `'id'`\|`'kakao'`\|`'naver'`\|`'google'` · string | 가입 경로(없으면 `id`) · 소셜 회사가 준 사용자 고유 번호(소셜 가입만). 소셜 가입 회원은 비밀번호 없음 → 관리자 상세 '비밀번호 초기화' 숨김 · 목록·상세·필터에 가입 경로 |
-| `marketingAgree` | boolean | [선택] 마케팅 수신 동의 — 동의 일시도 남길 것(서버) |
+| `joinPath` · `socialId` | `'id'`\|`'kakao'`\|`'naver'` · string | 가입 경로(없으면 `id`) · 소셜 회사가 준 사용자 고유 번호(소셜 가입만). 소셜 가입 회원은 비밀번호 없음 → 관리자 상세 '비밀번호 초기화' 숨김 · 목록·상세·필터에 가입 경로 |
+| `agreements` | object | **필수 동의 4개의 동의 일시**(ISO 날짜) — `{ termsAt, privacyAt, shareAt, ageAt }`. 가입할 때 4개 모두 동의해야 만들어지므로 새 회원은 네 값이 모두 가입 일시와 같음 (2026-12-11, 아래 '회원가입 동의 항목') |
+| (이전) `marketingAgree` · `agreements.marketingAt` | | 2026-12-11 뺌 — 마케팅 수신 동의는 원고(`docs/content/terms-privacy.md`)에 없음. 이전 시연 데이터에 남아 있어도 쓰지 않음 |
 | `status` | `'정상'`\|`'정지'`\|`'탈퇴'` | `withdrawnAt` = 탈퇴 일시 |
 | (서버만) `passwordHash` | string | 관리자 응답에도 넣지 않음 |
 
 | 함수 | 입력 | 성공 `data` | 오류 |
 |---|---|---|---|
-| `signUp(input)` | `{ loginId, name, email, password, phone?, marketingAgree, agreeTerms, agreePrivacy }` | `{ member: { id, loginId, name } }` — 가입하면 로그인 상태 | `VALIDATION`(field `loginId`·`name`·`email`·`password`·`phone`·`agree`, 중복 포함) |
+| `signUp(input)` | `{ loginId, name, email, password, phone, agreeTerms, agreePrivacy, agreeShare, agreeAge }` — 동의 4개 모두 `true` | `{ member: { id, loginId, name } }` — 가입하면 로그인 상태 | `VALIDATION`(field `loginId`·`name`·`email`·`password`·`phone`·`agree`, 중복 포함) |
 | `signIn(idOrEmail, password)` | 아이디 또는 이메일 | `{ member }` | `VALIDATION` · `UNAUTHORIZED`(없는 아이디·틀린 비밀번호·탈퇴 — 구분해 알리지 않음) · `SUSPENDED`(정지 — 비밀번호가 맞을 때만 알림) · `LOCKED`(서버) |
 | `signOut()` | — | `null` | |
 | `isLoggedIn()` · `getCurrentUser()` | — | 동기. 정상 회원만 로그인으로 봄 (4-5) | |
@@ -548,6 +556,22 @@ api.js 안에서 HTTP 상태 코드를 위 오류 코드로 바꿔 주면 됩니
 | 관리자 `adminSave('members', { status }, id)` | `status` 만 | 바뀐 회원 | `VALIDATION` — 새 회원 만들기·상태 외 항목 변경·탈퇴 회원 되돌리기 거부 |
 | 관리자 `adminDelete('members', …)` | — | — | 항상 `VALIDATION`(삭제 대신 탈퇴 처리) |
 | (서버에서 추가) 비밀번호 초기화 | 회원 id | — | 임시 비밀번호 또는 재설정 메일 |
+
+**회원가입 동의 항목 (2026-12-11 — 원고 `docs/content/terms-privacy.md` 2번, 화면 `member/join.html` 동의 묶음)**
+
+모두 필수. 이메일 가입(`signUp`)과 처음 간편가입(`socialSignUp` — '추가 정보 입력' 화면이 같은 동의 묶음을 옮겨 씀) 둘 다 같은 4개를 받는다.
+
+| 동의 항목 | 입력 필드 | 저장 필드(동의 일시) | '보기' 내용 |
+|---|---|---|---|
+| [필수] 이용약관 동의 | `agreeTerms` | `agreements.termsAt` | 이용약관 전문(원고 1번 = `terms.html`) |
+| [필수] 개인정보 수집·이용 동의 | `agreePrivacy` | `agreements.privacyAt` | 수집 목적·항목·보유 기간 표 |
+| [필수] 두 지점 간 회원정보 공동 이용 동의 | `agreeShare` | `agreements.shareAt` | 제공받는 자(가입한 지점 외 다른 지점)·목적·항목·기간 표 — 두 지점이 별도 사업자라 받는 동의 |
+| [필수] 만 14세 이상입니다 | `agreeAge` | `agreements.ageAt` | — |
+
+- 서버: 4개 중 하나라도 `true` 가 아니면 `VALIDATION`(field `agree`) — 화면 검사와 별개로 **서버에서 다시 검사**
+- 서버에 함께 남길 것: 동의한 **약관·방침 버전**(또는 시행일) — 예 `agreements: { termsAt, privacyAt, shareAt, ageAt, termsVersion, privacyVersion }`. 약관이 바뀌어 다시 동의를 받으면 새 일시·버전으로 덮지 말고 이력으로
+- 동의 철회(처리방침 제7조): 필수 동의 철회 = 회원 탈퇴로 처리
+- 상담 문의 동의(원고 3번)는 회원가입과 따로 — 상담 폼마다 `agree` 1개(2-3 `createInquiry`)
 
 ### 4-13. 관리자 계정 — `adminList('accounts')` · `adminSave` · `adminDelete` (2026-12-07)
 
@@ -571,19 +595,22 @@ api.js 안에서 HTTP 상태 코드를 위 오류 코드로 바꿔 주면 됩니
 
 - (서버에서 추가) 비밀번호 변경(본인: 현재 비밀번호 확인 / 최고관리자: 다른 계정 재설정) · 계정 변경 기록(누가·언제·무엇을)
 
-### 4-14. 소셜 로그인 (카카오 · 네이버 · Google) — `socialLogin` · `socialSignUp` (2026-12-07)
+### 4-14. 소셜 로그인 (카카오 · 네이버) — `socialLogin` · `socialSignUp` (2026-12-07)
 
-> ⚠️ 지금은 **시연용** — 실제 연결 없이 '연결됐다'고 치고, 이 브라우저에 같은 가입 경로 회원이 있는지만 본다(경로마다 시연 계정 1개, `socialId = demo-{provider}`). 화면 안내: "시안 — 실제 카카오·네이버·Google 연결은 서버 연결 후 동작합니다"
+> **Google 로그인은 2026-12-11 제거함** — 이용약관·개인정보처리방침 원고(`docs/content/terms-privacy.md`)가 카카오·네이버 기준이라 맞춤. 다시 넣으려면 버튼(`member/join.html`·`login.html`, git 기록) · `api.js` `JOIN_PATHS` 의 `google` · CSS `.u402__btn--google`·`.adm-path--google` 을 되살리고, 원고(약관 제4조 · 가입 동의 · 처리방침 제2조 2)에도 Google 추가
 
-- 화면: `member/join.html`·`login.html` 맨 위 버튼 3개(`.u402`, pages.js `initSocial`). 누르면 누른 버튼만 남아 가운데로 모임 → 스피너 → 체크 '연결됐어요'
-  - 가입 화면: 처음 연결 → '추가 정보 입력'(이름·휴대폰 필수 + 가입 폼의 약관 동의 묶음 그대로) → `socialSignUp` → 로그인 상태 / 이미 가입한 계정 → 로그인
+> ⚠️ 지금은 **시연용** — 실제 연결 없이 '연결됐다'고 치고, 이 브라우저에 같은 가입 경로 회원이 있는지만 본다(경로마다 시연 계정 1개, `socialId = demo-{provider}`). 화면 안내: "시안 — 실제 카카오·네이버 연결은 서버 연결 후 동작합니다"
+
+- 화면: `member/join.html`·`login.html` 맨 위 버튼 2개(카카오 · 네이버)(`.u402`, pages.js `initSocial`). 누르면 누른 버튼만 남아 가운데로 모임 → 스피너 → 체크 '연결됐어요'
+  - 가입 화면: 처음 연결 → '추가 정보 입력'(이름·휴대폰 필수 — 서버 연결 후 회사가 휴대폰을 넘겨 주면 미리 채워도 되지만 칸은 필수로 유지 + 가입 폼의 약관 동의 묶음 그대로 — 필수 4개) → `socialSignUp` → 로그인 상태 / 이미 가입한 계정 → 로그인
+  - 로그인 화면에서 처음 연결한 계정은 **바로 가입시키지 않음**(동의 없이 회원이 생기지 않게) → '회원가입으로' 안내 → 가입 화면에서 동의를 거쳐 가입. 서버 연결 때도 이 규칙 유지(콜백에서 회원이 없으면 가입 화면 + 동의로)
   - 로그인 화면: 가입한 계정 → 로그인 / 없으면 '가입되지 않은 계정입니다 — 회원가입으로'
 
 | 함수 | 입력 | 성공 `data` | 오류 |
 |---|---|---|---|
-| `socialLogin(provider, { mode })` | `'kakao'`\|`'naver'`\|`'google'`, `mode: 'join'`\|`'login'` | `{ status: 'signedIn', member }` · `{ status: 'needSignUp', provider }`(가입 화면만) | `VALIDATION` · `NOT_REGISTERED`(로그인 화면, 가입 안 된 계정) · `SUSPENDED` |
-| `socialSignUp(input)` | `{ name, phone, agreeTerms, agreePrivacy, marketingAgree }` | `{ member }` — 로그인 상태 | `VALIDATION`(field `name`·`phone`·`agree`) · `EXPIRED`(연결 정보 없음 — 버튼부터 다시) |
-| `JOIN_PATHS` | — | `{ id: '아이디', kakao: '카카오', naver: '네이버', google: 'Google' }` | |
+| `socialLogin(provider, { mode })` | `'kakao'`\|`'naver'`, `mode: 'join'`\|`'login'` | `{ status: 'signedIn', member }` · `{ status: 'needSignUp', provider }`(가입 화면만) | `VALIDATION` · `NOT_REGISTERED`(로그인 화면, 가입 안 된 계정) · `SUSPENDED` |
+| `socialSignUp(input)` | `{ name, phone, agreeTerms, agreePrivacy, agreeShare, agreeAge }` — 동의 4개 모두 `true`(4-12 '회원가입 동의 항목') | `{ member }` — 로그인 상태 | `VALIDATION`(field `name`·`phone`·`agree`) · `EXPIRED`(연결 정보 없음 — 버튼부터 다시) |
+| `JOIN_PATHS` | — | `{ id: '아이디', kakao: '카카오', naver: '네이버' }` | |
 
 **서버 연결 시 (OAuth — 모두 서버에서)**
 1. 버튼 → 서버 주소(예: `GET /api/auth/{provider}/start?mode=join|login&return=…`)로 이동 → 서버가 state(위조 방지 값)를 만들어 각 회사 로그인 화면으로 보냄
@@ -593,7 +620,7 @@ api.js 안에서 HTTP 상태 코드를 위 오류 코드로 바꿔 주면 됩니
 5. 화면은 돌아온 뒤 `socialLogin` 결과와 같은 모양(`signedIn` / `needSignUp` / 오류)을 받아 지금 흐름을 그대로 잇는다
 - **시크릿 키(Client Secret)는 서버에만** — api.js·HTML 에 넣지 않음. 화면에 필요한 것은 없음(시작 주소만)
 - 토큰은 서버에서 쓰고 버림(필요하면 서버에 암호화 보관). 탈퇴 시 각 회사 '연결 끊기' API 호출
-- 버튼 문구: 각 회사 가이드 허용 문구만 — 카카오 '카카오 로그인'('카카오로 시작하기'는 카카오싱크 적용 시에만), 네이버 '네이버 로그인', Google 'Google 계정으로 가입 / 로그인' (docs/HANDOVER.md '소셜 로그인')
+- 버튼 문구: 각 회사 가이드 허용 문구만 — 카카오 '카카오 로그인'('카카오로 시작하기'는 카카오싱크 적용 시에만), 네이버 '네이버 로그인' (docs/HANDOVER.md '소셜 로그인')
 
 ### 4-10. 팝업 (메인 레이어 팝업) — `getPopups({ device })`, `popupState(row)` (2026-12-07)
 

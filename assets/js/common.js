@@ -677,6 +677,25 @@
 
   window.UI = { countOnView, revealed, reveal, esc, telHref, img, bg, formatDate, branchBadge, noticeLine, accordion, faqItem, answerHtml, rollText, inquiryForm, initSelects, deliveryReady, demoTitle, demoText, demoHtml, dialog, confirm: confirmDialog, alert: alertDialog };
 
+  /* ---------- 동의 문구 [보기] 팝업 (2026-12-11) ----------
+     <button data-consent-view="키" data-consent-title="제목"> → 같은 페이지 <template data-consent-tpl="키"> 내용을 팝업으로
+     지금: 메인 빠른 질문 [보기] → 상담 문의 동의(원고 docs/content/terms-privacy.md 3번, md-to-legal.js 가 template 안에 씀) */
+  function initConsentView() {
+    document.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-consent-view]');
+      if (!btn) return;
+      e.preventDefault(); // label 안 버튼 — 체크박스는 건드리지 않음
+      const tpl = document.querySelector(`template[data-consent-tpl="${btn.dataset.consentView}"]`);
+      if (!tpl) return;
+      dialog({
+        title: btn.dataset.consentTitle || '동의 내용',
+        body: `<div class="legal-doc">${tpl.innerHTML}</div>`,
+        actions: [{ label: '확인', value: true, variant: 'point' }],
+      }).then(() => btn.focus({ preventScroll: true }));
+    });
+  }
+  initConsentView();
+
   /* ---------- 이미지 대체 ----------
      1) assets/images/파일명 이 없으면 → assets/images/temp/파일명 (임시 스톡 이미지)
      2) temp 에도 없으면 → 이미지를 숨기고 .img-ph 의 은은한 그라데이션 배경만 보인다
@@ -996,14 +1015,16 @@
     });
   }
 
+  /* 푸터 지점 정보 = 사업자 정보(상호 bizName · 대표자 · 사업자등록번호 · 주소 address (addressNote)) + 전화·이메일·진료시간
+     주소는 지점 안내와 같은 기존 사이트 주소 하나로 통일 — 원고 docs/content/terms-privacy.md '0. 사업자 정보'와 같음 (2026-12-11) */
   function renderFooterBranches() {
     const box = document.querySelector('[data-footer-branches]');
     if (!box) return;
     box.innerHTML = SITE.branches.map((b) => `
       <div class="footer__branch">
-        <h3>화이트e치과의원 <em class="text-${b.id}">${esc(b.name)}</em></h3>
+        <h3>${esc(b.bizName || '화이트e치과의원')} <em class="text-${b.id}">${esc(b.name)}</em></h3>
         <dl>
-          <dt>주소</dt><dd>${esc(b.address)} (${esc(b.addressNote)})</dd>
+          <dt>주소</dt><dd>${esc(b.address)}${b.addressNote ? ` (${esc(b.addressNote)})` : ''}</dd>
           <dt>대표자</dt><dd>${esc(b.ceo)} · 사업자등록번호 ${esc(b.bizNo)}</dd>
           <dt>전화</dt><dd><a href="${telHref(b.tel)}">${esc(b.tel)}</a> · 이메일 <a href="mailto:${esc(b.email)}">${esc(b.email)}</a></dd>
           <dt>진료시간</dt><dd>${b.hours.map((h) => `${esc(h.label)} ${esc(h.time)}`).join(' · ')}${b.hoursNote ? ` <span class="footer__holiday">${esc(b.hoursNote)}</span>` : ''}</dd>

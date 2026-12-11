@@ -59,7 +59,7 @@ jobs:
       # 배포 대상만 복사 (docs/ · scripts/ · .git · README 등은 올리지 않음 — 예전과 같은 목록)
       - name: main → 루트, develop → develop/ 에 복사
         run: |
-          FILES="index.html 404.html fee.html privacy.html favicon.ico apple-touch-icon.png site.webmanifest robots.txt sitemap.xml .nojekyll about treatment community faq member admin components assets"
+          FILES="index.html 404.html fee.html terms.html privacy.html favicon.ico apple-touch-icon.png site.webmanifest robots.txt sitemap.xml .nojekyll about treatment community faq member admin components assets"
           mkdir -p _site/develop
           (cd main && cp -r $FILES ../_site/)
           (cd develop && cp -r $FILES ../_site/develop/)

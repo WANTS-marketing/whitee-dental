@@ -393,10 +393,10 @@ body.is-locked { overflow: hidden; }
    ========================================================================== */
 .footer { background: var(--color-footer); color: rgba(255, 255, 255, 0.82); font-size: var(--fs-xs); }
 .footer__nav { border-bottom: 1px solid var(--color-line-dark); }
-.footer__nav ul { display: grid; grid-template-columns: repeat(6, 1fr); }
+.footer__nav ul { display: grid; grid-template-columns: repeat(7, 1fr); } /* 7칸: 화이트e치과 · 진료과목 · 커뮤니티 · FAQ · 비급여 · 이용약관 · 개인정보처리방침 */
 .footer__nav li { border-left: 1px solid var(--color-line-dark); }
 .footer__nav li:last-child { border-right: 1px solid var(--color-line-dark); }
-.footer__nav a { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 18px 24px; color: rgba(255, 255, 255, 0.85); }
+.footer__nav a { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 18px 20px; color: rgba(255, 255, 255, 0.85); }
 .footer__nav a:hover { color: #fff; background: rgba(255, 255, 255, 0.04); }
 .footer__nav svg { width: 12px; height: 12px; opacity: 0.6; }
 .footer__branches { display: grid; grid-template-columns: 1fr 1fr; gap: 48px; padding: 48px 0 32px; }
@@ -1283,7 +1283,7 @@ html:has(body.has-subnav .page-doctors) { scroll-padding-top: calc(var(--header-
   .gnb, .util, .mega, .mega-dim { display: none; }
   .hamburger { display: block; }
 
-  .footer__nav ul { grid-template-columns: repeat(3, 1fr); }
+  .footer__nav ul { grid-template-columns: repeat(4, 1fr); } /* 7칸 → 4 + 3 */
   .footer__nav li { border-bottom: 1px solid var(--color-line-dark); }
   .branch-bar__item { padding: 32px 32px 36px; }
   .branch-bar__tel { font-size: 1.875rem; }
@@ -1584,6 +1584,33 @@ html:has(.policy) { scroll-padding-top: calc(var(--header-h) + 24px); }
 .policy__table { width: 100%; border-collapse: collapse; font-size: var(--fs-sm); line-height: 1.7; }
 .policy__table th, .policy__table td { padding: 10px 14px; border: 1px solid var(--color-line); text-align: left; vertical-align: top; }
 .policy__table th { width: 7.5em; background: var(--color-bg-soft); font-weight: 600; white-space: nowrap; }
+
+/* 이용약관 · 개인정보처리방침 — 원고(docs/content/terms-privacy.md) 조항형 (terms.html · privacy.html .policy--articles, 2026-12-11)
+   조항 제목 '제1조 (목적)': 번호 칸 폭이 조마다 달라(제1조 · 제10조) 그리드 대신 나란히. 목차는 '제N조 (…)' 글자 그대로라 자동 번호 끔
+   목차 줄 수 = 조항 수 / 2 (md-to-legal.js 가 --toc-rows 로 넣음) */
+.policy__lead { margin-bottom: 32px; }
+.policy--articles .policy__title { display: flex; gap: 0.5em; }
+.policy--articles .policy__title > span:last-child { flex: 1; min-width: 0; }
+.policy-toc__list--articles { grid-template-rows: repeat(var(--toc-rows, 6), auto); }
+.policy-toc__list--articles li { grid-template-columns: minmax(0, 1fr); }
+.policy-toc__list--articles li::before { content: none; }
+.policy__li--sub { padding-left: var(--mark-w); }
+.policy__table--grid th { width: auto; }
+.policy__table--grid thead th { background: var(--color-bg-soft); }
+@media (max-width: 768px) {
+  .policy-toc__list--articles { grid-template-rows: none; }
+}
+
+/* 동의 문구 상자 (회원가입 '보기' · 상담 폼 동의 상자 · 메인 빠른 질문 [보기] 팝업) — 원고 문단·목록·표. 목록 기호 칸은 .policy__li 와 같은 방식 */
+.legal-doc { --mark-w: 1.6em; }
+.legal-doc > * + * { margin-top: 8px; }
+.legal-doc .legal-doc__art { margin-top: 14px; font-weight: 700; color: var(--color-text); }
+.legal-doc .legal-doc__art:first-child { margin-top: 0; }
+.legal-doc .policy__li + .policy__li { margin-top: 2px; }
+.agree-box .join-agree__table { margin-top: 8px; }
+.agree-box.legal-doc { max-height: 240px; } /* 상담문의 작성: 원고 3번 표+문단이 거의 다 보이게 (넘치면 스크롤) */
+.join-agree__table--grid th { width: auto; }
+.site-dialog .legal-doc { font-size: var(--fs-sm); line-height: 1.7; color: var(--color-text-sub); word-break: keep-all; }
 /* 아이디·비밀번호 찾기 (member/find.html — pages.js initMemberFind) */
 .member-tabs { display: grid; grid-template-columns: 1fr 1fr; margin-bottom: 24px; border-bottom: 1px solid var(--color-line); }
 .member-tabs a { padding: 12px 0; text-align: center; font-weight: 600; color: var(--color-text-sub); border-bottom: 2px solid transparent; margin-bottom: -1px; }
@@ -1628,7 +1655,7 @@ html:has(.policy) { scroll-padding-top: calc(var(--header-h) + 24px); }
 .u402__btn::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: var(--u402-veil); opacity: 0; transition: opacity 0.2s; pointer-events: none; }
 .u402__btn--kakao { --u402-bg: #fee500; --u402-fg: rgba(0, 0, 0, 0.85); --u402-veil: rgba(0, 0, 0, 0.05); --u402-shadow: rgba(120, 100, 0, 0.55); }
 .u402__btn--naver { --u402-bg: #03c75a; --u402-fg: #fff; --u402-veil: rgba(0, 0, 0, 0.06); --u402-shadow: rgba(0, 110, 50, 0.6); }
-.u402__btn--google { --u402-bg: #fff; --u402-fg: #1f1f1f; --u402-veil: rgba(31, 31, 31, 0.05); --u402-shadow: rgba(60, 64, 67, 0.45); --u402-line: inset 0 0 0 1px #747775; }
+/* Google 버튼(.u402__btn--google)은 2026-12-11 제거함 — 카카오·네이버만 */
 .u402__btn:hover { transform: translateY(-2px); box-shadow: var(--u402-line), 0 10px 22px -12px var(--u402-shadow); }
 .u402__btn:hover::after { opacity: 1; }
 .u402__btn:active { transform: scale(0.96, 0.93); box-shadow: var(--u402-line); transition-duration: 0.12s, 0.3s; transition-delay: 0s; }
@@ -1643,7 +1670,6 @@ html:has(.policy) { scroll-padding-top: calc(var(--header-h) + 24px); }
 .u402__mark { position: relative; flex: none; width: 16px; height: 16px; }
 .u402__spin { position: absolute; inset: 0; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: u402-spin 0.7s linear infinite; transition: opacity 0.2s, transform 0.3s; }
 .u402__check { position: absolute; inset: 0; width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 16; stroke-dashoffset: 16; transition: stroke-dashoffset 0.4s ease 0.1s; }
-.u402__btn--google .u402__mark { color: var(--u402-accent); }
 .u402__msgs { display: grid; }
 .u402__msg { grid-area: 1 / 1; transition: opacity 0.2s, transform 0.45s var(--u402-spring); }
 .u402__msg--ok { opacity: 0; transform: translateY(8px); }

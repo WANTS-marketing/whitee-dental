@@ -41,7 +41,7 @@ const MANIFEST = path.join(__dirname, '.ftp-manifest.json');
    sitemap.xml 은 넣지 않는다 — 주소가 github.io 기준이고, 지금은 검색 차단 중. 정식 오픈 때 도메인 주소로 고쳐 다시 넣을 것
    .nojekyll(GitHub Pages 전용)도 넣지 않음 */
 const INCLUDE = [
-  'index.html', '404.html', 'fee.html', 'privacy.html', 'favicon.ico', 'apple-touch-icon.png', 'site.webmanifest', 'robots.txt',
+  'index.html', '404.html', 'fee.html', 'terms.html', 'privacy.html', 'favicon.ico', 'apple-touch-icon.png', 'site.webmanifest', 'robots.txt',
   'about/', 'treatment/', 'community/', 'faq/', 'member/', 'components/', 'assets/',
 ];
 

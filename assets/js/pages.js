@@ -25,7 +25,7 @@ document.addEventListener('DOMContentLoaded', () => {
   initLoginReturn();
   initMemberForms();
   initMemberFind();
-  initSocial(); // 간편 가입·로그인 (카카오 · 네이버 · Google)
+  initSocial(); // 간편 가입·로그인 (카카오 · 네이버)
 });
 
 /* ---------- 이미지 칸 채우기 (진료과목 추가 블록 · 치과소개 공용) ----------
@@ -435,13 +435,16 @@ function initMemberForms() {
       if (res.ok) { location.href = loginReturnUrl() || `${document.documentElement.dataset.root || '.'}/index.html`; return; }
       msg.textContent = res.error.message;
       msg.hidden = false;
-      const field = { id: 'id', loginId: 'loginId', name: 'name', email: 'email', password: 'password', phone: 'phone', agree: 'agreeTerms' }[res.error.field];
+      // 필수 동의 누락(agree) → 체크 안 된 첫 동의 칸으로
+      const firstAgree = form.querySelector('[data-agree]:not(:checked)')?.name || 'agreeTerms';
+      const field = { id: 'id', loginId: 'loginId', name: 'name', email: 'email', password: 'password', phone: 'phone', agree: firstAgree }[res.error.field];
       (field && form.elements.namedItem(field) || msg).focus?.();
       if (!field) msg.scrollIntoView({ block: 'center' });
     });
   };
   const join = document.querySelector('[data-member-join]');
-  // 전체 동의 ↔ 개별 동의 (일부만 체크면 '전체 동의'는 중간 상태)
+  // 전체 동의 ↔ 개별 동의 (일부만 체크면 '전체 동의'는 중간 상태). 동의 4개 = 모두 필수 — 이용약관 · 개인정보 수집·이용 · 두 지점 공동 이용 · 만 14세 이상 (원고 docs/content/terms-privacy.md 2번)
+  const agreeOf = (v) => ({ agreeTerms: !!v('agreeTerms')?.checked, agreePrivacy: !!v('agreePrivacy')?.checked, agreeShare: !!v('agreeShare')?.checked, agreeAge: !!v('agreeAge')?.checked });
   const all = join?.querySelector('[data-agree-all]');
   if (all) {
     const items = [...join.querySelectorAll('[data-agree]')];
@@ -453,7 +456,7 @@ function initMemberForms() {
     const v = (k) => f.elements.namedItem(k);
     const res = await window.API.signUp({
       loginId: v('loginId').value, name: v('name').value, email: v('email').value, password: v('password').value, phone: v('phone').value,
-      agreeTerms: v('agreeTerms').checked, agreePrivacy: v('agreePrivacy').checked, marketingAgree: v('marketingAgree').checked,
+      ...agreeOf(v),
     });
     if (res.ok) await window.UI.alert(`${res.data.member.name} 님, 가입되었습니다. (시안 — 이 브라우저에만 저장)`, { title: '회원가입' });
     return res;
@@ -466,7 +469,7 @@ function initMemberForms() {
     const v = (k) => f.elements.namedItem(k);
     const res = await window.API.socialSignUp({
       name: v('name').value, phone: v('phone').value,
-      agreeTerms: v('agreeTerms')?.checked, agreePrivacy: v('agreePrivacy')?.checked, marketingAgree: v('marketingAgree')?.checked,
+      ...agreeOf(v), // 동의 묶음은 가입 폼에서 이 폼으로 옮겨 온 것 (initSocial openExtra)
     });
     if (res.ok) await window.UI.alert(`${res.data.member.name} 님, 가입되었습니다. (시안 — 이 브라우저에만 저장)`, { title: '회원가입' });
     else if (res.error.code === 'EXPIRED') { await window.UI.alert(res.error.message); location.reload(); }
