@@ -311,7 +311,20 @@
               <label for="fq-website">비워 두세요</label>
               <input id="fq-website" name="website" type="text" tabindex="-1" autocomplete="off">
             </div>
-            <label class="form__agree faq-quick__agree"><input type="checkbox" name="agree" required> 개인정보 수집·이용 동의 <a href="./privacy.html" target="_blank" rel="noopener">[보기]</a></label>
+            <!-- [보기] = 상담 문의 동의 문구 팝업(common.js initConsentView, 내용은 아래 template) — 원고 docs/content/terms-privacy.md 3번, 상담문의 작성 페이지와 같은 원본 -->
+            <label class="form__agree faq-quick__agree"><input type="checkbox" name="agree" required> [필수] 개인정보 수집·이용 동의 <button class="faq-quick__view" type="button" data-consent-view="inquiry" data-consent-title="개인정보 수집·이용 동의">[보기]</button></label>
+            <template data-consent-tpl="inquiry">
+              <!-- legal:inquiry -->
+              <table class="join-agree__table"><caption class="sr-only">상담 문의 개인정보 수집·이용 내용</caption>
+                <tbody>
+                  <tr><th scope="row">수집 목적</th><td>상담 문의 접수 및 답변, 진료 예약 안내</td></tr>
+                  <tr><th scope="row">수집 항목</th><td>이름, 휴대폰 번호, 문의 지점, 희망 진료과목, 문의 내용, 비밀번호(글 확인용)</td></tr>
+                  <tr><th scope="row">보유·이용 기간</th><td>상담 완료 후 1년 (관련 법령에 보관 의무가 있으면 그 기간)</td></tr>
+                </tbody>
+              </table>
+              <p>상담 내용에는 건강 상태가 포함될 수 있습니다. 상담에 꼭 필요한 내용만 적어 주세요. 동의를 거부할 수 있으나, 거부하면 상담 문의를 접수할 수 없습니다.</p>
+              <!-- /legal:inquiry -->
+            </template>
             <button class="btn btn--point btn--block faq-quick__submit" type="submit">질문 남기기</button>
             <p class="form__msg" role="status" aria-live="polite"></p>
           </form>

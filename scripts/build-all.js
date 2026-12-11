@@ -4,7 +4,9 @@
    순서
      1) scripts/content/md-to-faq.js      FAQ 원고(docs/content/faq-50.md) → assets/data/faq.json · FAQ 페이지 JSON-LD · 진료 페이지 '많이 묻는 질문'
      2) scripts/content/build-digital.js  3D 디지털 시스템 공통 블록(site-data.js SITE.digitalSystem) → 진료 페이지 HTML
-     3) scripts/build-icons.js            아이콘 원본(assets/images/favicon-source.png)이 바뀌었을 때만
+     3) scripts/content/md-to-legal.js    약관·개인정보 원고(docs/content/terms-privacy.md) → terms.html · privacy.html · 회원가입 동의 · 상담 폼 동의
+                                          (원고 사업자 정보가 site-data.js 와 다르면 실패)
+     4) scripts/build-icons.js            아이콘 원본(assets/images/favicon-source.png)이 바뀌었을 때만
                                           — 원본 해시를 scripts/.icons-source.sha256 (git 에 올림)과 비교, 만든 뒤 해시를 새로 저장
    build-treatments.js 는 넣지 않는다 (진료 페이지를 손으로 고친 뒤라 실행하면 덮어씀 — 실행 막음, docs/HANDOVER.md)
    끝나면 이 실행으로 바뀐 파일 목록을 출력. build-ftp.js 가 시작할 때 먼저 부른다(바뀐 파일이 있으면 build-ftp 는 멈춤)
@@ -45,6 +47,7 @@ const run = (label, file) => {
 const before = dirty();
 run('FAQ 원고 → 데이터 · 페이지 (md-to-faq.js)', 'scripts/content/md-to-faq.js');
 run('3D 디지털 시스템 블록 (build-digital.js)', 'scripts/content/build-digital.js');
+run('이용약관 · 개인정보처리방침 · 동의 문구 (md-to-legal.js)', 'scripts/content/md-to-legal.js');
 
 const iconHash = fs.existsSync(ICON_SRC) ? sha(fs.readFileSync(ICON_SRC)) : '';
 const stamp = fs.existsSync(ICON_STAMP) ? fs.readFileSync(ICON_STAMP, 'utf8').trim() : '';

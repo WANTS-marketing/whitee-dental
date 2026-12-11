@@ -873,9 +873,9 @@
         id: `m${i + 1}`, loginId: `witee${String(i + 1).padStart(2, '0')}`, name: names[i % names.length],
         phone: `010-0000-${String(1001 + i * 111).slice(-4)}`, email: `member${i + 1}@example.com`,
         joinedAt: joined.toISOString(), lastLoginAt: i % 4 === 3 ? null : new Date(joined.getTime() + day).toISOString(),
-        marketingAgree: i % 3 === 0, status: i % 7 === 5 ? '정지' : i % 9 === 8 ? '탈퇴' : '정상', _dummy: true,
-        joinPath: ['id', 'kakao', 'id', 'naver', 'google'][i % 5],
-        agreements: { termsAt: joined.toISOString(), privacyAt: joined.toISOString(), marketingAt: i % 3 === 0 ? joined.toISOString() : null },
+        status: i % 7 === 5 ? '정지' : i % 9 === 8 ? '탈퇴' : '정상', _dummy: true,
+        joinPath: ['id', 'kakao', 'id', 'naver'][i % 4],
+        agreements: agreementsAt(joined.toISOString()),
       };
     });
   }
@@ -922,9 +922,16 @@
     return m && m.status === '정상' ? m : null;
   }
 
+  /* 회원가입 필수 동의 4개 (원고 docs/content/terms-privacy.md 2번 — member/join.html 동의 묶음, 2026-12-11)
+     폼 칸 → 동의 일시 키: agreeTerms 이용약관 → termsAt · agreePrivacy 개인정보 수집·이용 → privacyAt
+                          agreeShare 두 지점 간 회원정보 공동 이용 → shareAt · agreeAge 만 14세 이상 → ageAt */
+  const JOIN_AGREEMENTS = { agreeTerms: 'termsAt', agreePrivacy: 'privacyAt', agreeShare: 'shareAt', agreeAge: 'ageAt' };
+  const agreedAll = (input) => Object.keys(JOIN_AGREEMENTS).every((k) => input[k] === true);
+  const agreementsAt = (at) => Object.fromEntries(Object.values(JOIN_AGREEMENTS).map((k) => [k, at]));
+
   /**
    * 회원가입 (홈페이지 member/join.html)
-   * 입력  { loginId, name, email, password, phone?, marketingAgree, agreeTerms, agreePrivacy }
+   * 입력  { loginId, name, email, password, phone, agreeTerms, agreePrivacy, agreeShare, agreeAge } — 휴대폰 필수(2026-12-11) · 동의 4개 모두 true 여야 함
    * 반환  ok → { member: { id, loginId, name } } (가입하면 바로 로그인 상태)
    * 오류  VALIDATION(field) — 아이디 형식·중복, 이메일 형식·중복, 비밀번호 8자 이상, 필수 동의
    */
@@ -938,8 +945,9 @@
     if (!name) return fail('VALIDATION', '이름을 입력해 주세요.', { field: 'name' });
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return fail('VALIDATION', '이메일 주소를 확인해 주세요.', { field: 'email' });
     if (pw.length < 8) return fail('VALIDATION', '비밀번호는 8자 이상 입력해 주세요.', { field: 'password' });
-    if (phone && !/^01[016789]-?\d{3,4}-?\d{4}$/.test(phone)) return fail('VALIDATION', '연락처는 010-0000-0000 형식으로 입력해 주세요.', { field: 'phone' });
-    if (!input.agreeTerms || !input.agreePrivacy) return fail('VALIDATION', '필수 약관에 동의해 주세요.', { field: 'agree' });
+    if (!phone) return fail('VALIDATION', '휴대폰 번호를 입력해 주세요.', { field: 'phone' });
+    if (!/^01[016789]-?\d{3,4}-?\d{4}$/.test(phone)) return fail('VALIDATION', '휴대폰 번호를 010-0000-0000 형식으로 입력해 주세요.', { field: 'phone' });
+    if (!agreedAll(input)) return fail('VALIDATION', '필수 약관에 모두 동의해 주세요.', { field: 'agree' });
     try {
       const rows = await boardLoad('members');
       if (rows.some((x) => x.loginId === loginId)) return fail('VALIDATION', '이미 사용 중인 아이디입니다.', { field: 'loginId' });
@@ -948,10 +956,10 @@
       const now = new Date().toISOString();
       const d = phone.replace(/\D/g, '');
       const member = {
-        id: `member-${Date.now()}`, loginId, name, email, phone: d ? `${d.slice(0, 3)}-${d.slice(3, -4)}-${d.slice(-4)}` : '',
-        joinPath: 'id', joinedAt: now, lastLoginAt: now, marketingAgree: !!input.marketingAgree, status: '정상', pwHash: await pwHashOf(loginId, pw),
+        id: `member-${Date.now()}`, loginId, name, email, phone: `${d.slice(0, 3)}-${d.slice(3, -4)}-${d.slice(-4)}`,
+        joinPath: 'id', joinedAt: now, lastLoginAt: now, status: '정상', pwHash: await pwHashOf(loginId, pw),
         // 동의 항목·일시 (관리자 회원 상세에 표시). TODO(서버): 동의한 약관 버전도 함께 저장
-        agreements: { termsAt: now, privacyAt: now, marketingAt: input.marketingAgree ? now : null },
+        agreements: agreementsAt(now),
       };
       rows.push(member);
       await boardCommit('members', undo);
@@ -1133,15 +1141,16 @@
   }
 
   /* ======================================================================
-     소셜 로그인 (카카오 · 네이버 · Google) — member/join.html · login.html 간편 가입·로그인 버튼 (docs/API-SPEC.md 4-14)
+     소셜 로그인 (카카오 · 네이버) — member/join.html · login.html 간편 가입·로그인 버튼 (docs/API-SPEC.md 4-14)
      ⚠️ 시연용: 실제 연결 없이 '연결됐다'고 치고, 이 브라우저의 같은 가입 경로 회원을 찾는다 (경로마다 시연 계정 1개)
      TODO(서버): socialLogin 을 OAuth 로 교체 — 서버가 인가 코드 → 토큰 → 사용자 정보 → 회원 찾기/연결/생성. 시크릿 키는 서버에만
      ====================================================================== */
-  const JOIN_PATHS = { id: '아이디', kakao: '카카오', naver: '네이버', google: 'Google' };
+  // Google 은 2026-12-11 제거함 (약관·개인정보 원고가 카카오·네이버 기준) — 다시 넣으려면 google: 'Google' 추가 + 버튼·원고 함께
+  const JOIN_PATHS = { id: '아이디', kakao: '카카오', naver: '네이버' };
   const SOCIAL_PENDING_KEY = 'witee-social-pending'; // sessionStorage — 연결은 됐지만 추가 정보 입력 전 { provider, socialId, at }
   /**
    * 소셜 연결 + 로그인
-   * 입력  provider: 'kakao' | 'naver' | 'google', { mode: 'join' | 'login' }
+   * 입력  provider: 'kakao' | 'naver', { mode: 'join' | 'login' }
    * 반환  ok → { status: 'signedIn', member } (이미 가입 — 로그인됨) · { status: 'needSignUp', provider } (가입 화면에서 처음 — 추가 정보 입력으로)
    * 오류  VALIDATION(모르는 provider) · NOT_REGISTERED(로그인 화면에서 가입 안 된 계정) · SUSPENDED(정지 회원)
    */
@@ -1167,7 +1176,7 @@
   }
   /**
    * 소셜 가입 마무리 — socialLogin 이 needSignUp 을 준 뒤 '추가 정보 입력' 화면에서
-   * 입력  { name, phone(필수), agreeTerms, agreePrivacy, marketingAgree }
+   * 입력  { name, phone(필수), agreeTerms, agreePrivacy, agreeShare, agreeAge } — 처음 간편가입도 가입 폼과 같은 동의 4개
    * 반환  ok → { member } (바로 로그인 상태). 오류 VALIDATION(field) · EXPIRED(연결 정보 없음 — 처음부터 다시)
    */
   async function socialSignUp(input = {}) {
@@ -1178,7 +1187,7 @@
     const phone = String(input.phone || '').trim();
     if (!name) return fail('VALIDATION', '이름을 입력해 주세요.', { field: 'name' });
     if (!/^01[016789]-?\d{3,4}-?\d{4}$/.test(phone)) return fail('VALIDATION', '휴대폰 번호를 010-0000-0000 형식으로 입력해 주세요.', { field: 'phone' });
-    if (!input.agreeTerms || !input.agreePrivacy) return fail('VALIDATION', '필수 약관에 동의해 주세요.', { field: 'agree' });
+    if (!agreedAll(input)) return fail('VALIDATION', '필수 약관에 모두 동의해 주세요.', { field: 'agree' });
     try {
       const rows = await boardLoad('members');
       if (rows.some((x) => x.joinPath === pending.provider && x.socialId === pending.socialId && x.status !== '탈퇴')) return fail('VALIDATION', `이미 가입된 ${JOIN_PATHS[pending.provider]} 계정입니다. 로그인해 주세요.`);
@@ -1188,8 +1197,8 @@
       const member = {
         id: `member-${Date.now()}`, loginId: `${pending.provider}_${Math.random().toString(36).slice(2, 8)}`, name, email: '',
         phone: `${d.slice(0, 3)}-${d.slice(3, -4)}-${d.slice(-4)}`, joinPath: pending.provider, socialId: pending.socialId,
-        joinedAt: now, lastLoginAt: now, marketingAgree: !!input.marketingAgree, status: '정상', pwHash: null,
-        agreements: { termsAt: now, privacyAt: now, marketingAt: input.marketingAgree ? now : null },
+        joinedAt: now, lastLoginAt: now, status: '정상', pwHash: null,
+        agreements: agreementsAt(now),
       };
       rows.push(member);
       await boardCommit('members', undo);

@@ -42,7 +42,7 @@
   const DEVICE = { all: 'PC·모바일', pc: 'PC만', mobile: '모바일만' };
   const INQ_STATUS = { received: '접수', answered: '답변완료' };
   const MEMBER_TONE = { 정상: 'wait', 정지: 'warn', 탈퇴: 'off' };
-  // 가입 경로 (아이디 / 카카오 / 네이버 / Google) — 소셜 가입 회원은 비밀번호가 없어 상세의 '비밀번호 초기화'를 숨긴다
+  // 가입 경로 (아이디 / 카카오 / 네이버 — Google 은 2026-12-11 제거함) — 소셜 가입 회원은 비밀번호가 없어 상세의 '비밀번호 초기화'를 숨긴다
   const joinPathTag = (r) => { const p = r.joinPath || 'id'; return p === 'id' ? '<span class="adm-muted">아이디</span>' : `<span class="adm-path adm-path--${p}">${esc(API.JOIN_PATHS[p] || p)}</span>`; };
   const ME = session.data.user.id; // 지금 로그인한 관리자 아이디
   const IS_SUPER = session.data.user.accountRole === '최고관리자';
@@ -312,7 +312,6 @@
         { label: '이메일', type: 'title', render: (r) => esc(API.maskEmail(r.email)) },
         { label: '가입일', type: 'date', render: (r) => B.date(r.joinedAt) },
         { label: '최근 로그인', type: 'date', w: 140, render: (r) => (r.lastLoginAt ? B.dateTime(r.lastLoginAt) : '') },
-        { label: '마케팅 동의', type: 'center', w: 104, render: (r) => (r.marketingAgree ? tag('동의', 'wait') : '<span class="adm-muted">미동의</span>') },
         { label: '상태', type: 'center', w: 88, render: (r) => tag(r.status, MEMBER_TONE[r.status] || 'off') },
       ],
       fields: [
@@ -325,9 +324,7 @@
             <div><dt>이메일</dt><dd>${esc(r.email || '')}</dd></div>
             <div><dt>가입일</dt><dd>${B.dateTime(r.joinedAt)}</dd></div>
             <div><dt>최근 로그인</dt><dd>${r.lastLoginAt ? B.dateTime(r.lastLoginAt) : '<span class="adm-muted">없음</span>'}</dd></div>
-            <div><dt>이용약관</dt><dd>${r.agreements?.termsAt ? `동의 <span class="adm-muted">${B.dateTime(r.agreements.termsAt)}</span>` : '<span class="adm-muted">기록 없음</span>'}</dd></div>
-            <div><dt>개인정보 수집</dt><dd>${r.agreements?.privacyAt ? `동의 <span class="adm-muted">${B.dateTime(r.agreements.privacyAt)}</span>` : '<span class="adm-muted">기록 없음</span>'}</dd></div>
-            <div><dt>마케팅 수신</dt><dd>${r.marketingAgree ? `동의${r.agreements?.marketingAt ? ` <span class="adm-muted">${B.dateTime(r.agreements.marketingAt)}</span>` : ''}` : '미동의'}</dd></div>
+            ${[['termsAt', '이용약관'], ['privacyAt', '개인정보 수집·이용'], ['shareAt', '두 지점 공동 이용'], ['ageAt', '만 14세 이상']].map(([k, label]) => `<div><dt>${label}</dt><dd>${r.agreements?.[k] ? `동의 <span class="adm-muted">${B.dateTime(r.agreements[k])}</span>` : '<span class="adm-muted">기록 없음</span>'}</dd></div>`).join('')}
             <div><dt>상태</dt><dd>${tag(r.status, MEMBER_TONE[r.status] || 'off')}${r.status === '탈퇴' && r.withdrawnAt ? ` <span class="adm-muted">${B.dateTime(r.withdrawnAt)} 탈퇴</span>` : ''}</dd></div>
           </dl>` },
         { key: 'status', type: 'radio', label: '이용 상태', required: true, options: [['정상', '정상'], ['정지', '정지 (홈페이지 로그인 안 됨)']], showIf: (d) => !d.withdrawnAt, help: '정지하면 그 회원은 홈페이지에 로그인할 수 없습니다. 다시 \'정상\'으로 바꾸면 해제됩니다.' },

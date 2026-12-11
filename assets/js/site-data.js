@@ -34,6 +34,9 @@ window.SITE = {
       address: '경상남도 창원시 성산구 단정로 7, 밀레니엄타워 3층', // 원고(docs/content/treatments-6-content.md '지점 정보') 표기
       addressLines: ['경상남도 창원시 성산구 단정로 7', '밀레니엄타워 3층'], // 병원소개 오시는길 표: 의미 단위 줄 나눔 (2번째 줄 뒤에 (addressNote))
       addressNote: '상남동 롯데리아 3층',
+      // 사업자 정보 — 원고 docs/content/terms-privacy.md '0. 사업자 정보'와 같아야 함(상호 bizName · 대표자 ceo · 사업자등록번호 bizNo · 대표전화 tel,
+      // 사업장 주소 = 위 address + ' (' + addressNote + ')' — 기존 사이트 주소 하나로 통일, 2026-12-11). 다르면 scripts/content/md-to-legal.js 가 멈춤
+      bizName: '화이트e치과의원',
       ceo: '이은주',
       bizNo: '566-95-00700',
       tel: '055-716-2884',
@@ -55,6 +58,8 @@ window.SITE = {
       address: '경상남도 창원시 마산회원구 3·15대로 686, 9~10층', // 원고 '지점 정보'와 같음
       addressLines: ['경상남도 창원시 마산회원구 3·15대로 686', '9~10층'],
       addressNote: '석전동 365병원',
+      // 사업자 정보 — 원고 '0. 사업자 정보'와 같아야 함 (사업장 주소 = address + addressNote, 창원점 설명 참고)
+      bizName: '화이트e치과의원',
       ceo: '정호석',
       bizNo: '577-91-01943',
       tel: '055-255-2000',
