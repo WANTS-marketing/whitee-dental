@@ -1069,7 +1069,7 @@ async function renderFaqList() {
 
 /* ---------- 비급여 진료비용 (fee.html) ----------
    데이터: assets/data/fee.json (api.js getFees) — 병원 제공 수가표 순서 그대로 { category(진료), name(구분), amount(숫자), from?(true = '~' 붙임) }
-   분류 칩 = 진료(categories 순서, 앞에 '전체') · 표 하나로 그린다: PC = 표, 모바일(768px 이하) = 같은 표를 카드 모양으로(sub.css) · 인쇄 = 지금 보이는 행만 표로(@media print)
+   분류 칩 = 진료(categories 순서, 앞에 '전체') · 같은 진료가 이어지면 진료 칸 병합(rowspan, 세로 가운데) · 머리글·내용 모두 가운데 정렬 · 표 하나로 그린다: PC = 표, 모바일(768px 이하) = 같은 표를 카드 모양으로(sub.css) · 인쇄 = 지금 보이는 행만 표로(@media print)
    표 아래: 안내 목록 하나 — 맨 위 promo 한 줄(lines 를 ', ' 로 잇고 note 는 앞 '*' 빼고 괄호로, --color-accent · promo 를 지우거나 lines 를 비우면 그 줄 없음) + notes */
 async function renderFeePage() {
   const root = document.querySelector('[data-fee]');
@@ -1086,9 +1086,10 @@ async function renderFeePage() {
 
   // 690000 → '690,000원' · from: true → '3,500,000원~'
   const amountHtml = (r) => `${Number(r.amount).toLocaleString('ko-KR')}<span class="fee-table__won">원${r.from ? '~' : ''}</span>`;
-  const row = (r) => `
-    <tr>
-      <td class="fee-table__cat">${esc(r.category)}</td>
+  // 같은 진료가 이어지는 행은 진료 칸 하나로 합친다(rowspan) — span = 그 묶음의 행 수, 0 = 위 칸에 합쳐진 행
+  const row = (r, span) => `
+    <tr${span ? ' class="fee-table__first"' : ''}>
+      ${span ? `<th scope="rowgroup" class="fee-table__cat"${span > 1 ? ` rowspan="${span}"` : ''}>${esc(r.category)}</th>` : ''}
       <td class="fee-table__name">${esc(r.name)}</td>
       <td class="fee-table__amount">${amountHtml(r)}</td>
     </tr>`;
@@ -1099,7 +1100,12 @@ async function renderFeePage() {
     catsEl.innerHTML = cats.map((c) => `<li><button type="button" class="board-cats__btn" data-fee-cat="${esc(c)}" aria-pressed="${c === cat}">${esc(c)} <span class="board-cats__n">${c === ALL ? rows.length : rows.filter((r) => r.category === c).length}</span></button></li>`).join('');
     scopeEl.textContent = `인쇄 범위: ${cat} — ${list.length}개 항목 · 기준일 ${data.baseDateLabel}${data.baseDateNote ? ` (${data.baseDateNote})` : ''}`;
     body.innerHTML = list.length
-      ? list.map(row).join('')
+      ? list.map((r, i) => {
+        if (i && list[i - 1].category === r.category) return row(r, 0);
+        let n = 1;
+        while (list[i + n]?.category === r.category) n += 1;
+        return row(r, n);
+      }).join('')
       : '<tr><td colspan="3" class="fee-table__empty">해당 항목이 없습니다.</td></tr>';
   }
 

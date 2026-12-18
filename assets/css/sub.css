@@ -742,13 +742,13 @@
 .fee-print-scope { display: none; }
 
 .fee-table { width: 100%; border-collapse: collapse; font-size: var(--fs-md); line-height: 1.5; }
-.fee-table th, .fee-table td { padding: 14px 20px; border-bottom: 1px solid var(--color-line); text-align: left; vertical-align: middle; word-break: keep-all; overflow-wrap: anywhere; }
+.fee-table th, .fee-table td { padding: 14px 20px; border-bottom: 1px solid var(--color-line); text-align: center; vertical-align: middle; word-break: keep-all; overflow-wrap: anywhere; }
 .fee-table thead th { position: sticky; top: var(--header-h); z-index: 1; background: var(--color-bg-soft); border-top: 2px solid var(--color-text); border-bottom: 1px solid #cfcfcf; font-size: var(--fs-sm); font-weight: 700; color: var(--color-text-sub); }
-.fee-table__cat { width: 26%; color: var(--color-text-sub); }
+.fee-table tbody .fee-table__cat { width: 26%; font-weight: 400; color: var(--color-text-sub); border-right: 1px solid var(--color-line); } /* 병합 칸(rowspan) — 세로 가운데는 위 vertical-align: middle */
 .fee-table__name { font-weight: 500; color: var(--color-text); }
-.fee-table__amount { width: 26%; text-align: right !important; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.fee-table__amount { width: 26%; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .fee-table__won { margin-left: 2px; font-weight: 500; }
-.fee-table tbody tr:hover { background: var(--color-point-soft); }
+.fee-table tbody tr:hover td { background: var(--color-point-soft); } /* 병합된 진료 칸은 빼고 그 행의 구분·비용만 */
 .fee-table__empty { padding: 56px 16px !important; text-align: center !important; color: var(--color-text-sub); }
 
 /* 표 아래 안내(notes) — 맨 위 할인 줄(promo)만 글자색 --color-accent, 크기·줄 모양은 같음 */
@@ -764,16 +764,17 @@
   .fee-head__notice { flex: none; }
   .fee-head__meta { justify-content: space-between; }
   .fee-head__date { white-space: normal; }
-  /* 표 → 카드: 1줄 = 구분 · 비용, 2줄 = 진료 */
+  /* 표 → 묶음 목록: 진료 묶음 첫 행 위에 진료 이름 띠(병합 칸 대신) · 각 행 = 구분 | 비용 반반, 모두 가운데 정렬 */
   .fee-table, .fee-table tbody { display: block; }
   .fee-table thead { display: none; }
-  .fee-table tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "name amount" "cat cat"; align-items: start; column-gap: 12px; padding: 14px 4px; border-bottom: 1px solid var(--color-line); }
-  .fee-table td { padding: 0; border: 0; width: auto; }
+  .fee-table tr { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-areas: "name amount"; align-items: center; column-gap: 12px; padding: 12px 4px; border-bottom: 1px solid var(--color-line); text-align: center; }
+  .fee-table tr.fee-table__first { grid-template-areas: "cat cat" "name amount"; padding-top: 0; }
+  .fee-table th, .fee-table td { padding: 0; border: 0; width: auto; }
   .fee-table__name { grid-area: name; }
   .fee-table__amount { grid-area: amount; }
-  .fee-table__cat { grid-area: cat; margin-top: 4px; font-size: var(--fs-xs); }
-  .fee-table tbody tr:hover { background: none; }
-  .fee-table__empty { display: block; }
+  .fee-table tbody .fee-table__cat { grid-area: cat; width: auto; margin: 0 -4px 12px; padding: 8px 0; border: 0; border-bottom: 1px solid var(--color-line); background: var(--color-bg-soft); font-size: var(--fs-xs); font-weight: 700; }
+  .fee-table tbody tr:hover td { background: none; }
+  .fee-table__empty { display: block; grid-column: 1 / -1; }
 }
 
 /* 인쇄: 제목·안내·기준일·인쇄 범위 + 표 + 아래 문구 (헤더·푸터·퀵메뉴·칩 숨김) */
@@ -796,7 +797,7 @@
   .fee-table thead th { position: static; background: #eee !important; color: #000; font-size: 9.5pt; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   .fee-table th, .fee-table td { padding: 5px 8px; border: 1px solid #999; color: #000; }
   .fee-table tr { break-inside: avoid; }
-  .fee-table tbody tr:hover { background: none; }
+  .fee-table tbody tr:hover td { background: none; }
   .fee-notes { margin-top: 10px; font-size: 8.5pt; color: #444; }
   .fee-notes__promo { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
