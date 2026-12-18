@@ -1048,8 +1048,6 @@ body.is-locked:has(.lightbox.is-open) .subnav-bar { visibility: hidden; } /* 사
 .intro-digital .t-digital__list { background: #fff; }
 html.is-fullpage .intro-digital .t-digital__item { padding-block: 28px; }
 html.is-fullpage .intro-digital .t-digital__item .t-slot { width: 64%; }
-.intro-digital__more { margin-top: 32px; text-align: center; } /* 2026-12-04 글자 링크 → '활동 더보기'와 같은 선 버튼 */
-.intro-digital__more .btn { height: 48px; padding: 0 28px; font-size: 15px; font-weight: 600; }
 .intro-links { display: flex; justify-content: center; gap: 8px; margin-top: 32px; }
 .intro-links .t-btn { min-width: 160px; justify-content: center; }
 
