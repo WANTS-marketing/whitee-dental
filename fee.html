@@ -51,7 +51,7 @@
     <section class="sub-content">
       <div class="container">
         <!-- 비급여 진료비용 — 병원 제공 수가표(2026-12, 창원점·마산점 동일)를 assets/data/fee.json 으로 옮긴 것. 화면은 pages.js renderFeePage
-             금액·문구가 바뀌면 fee.json 만 고친다 (README '자주 하는 수정'). 표 아래 강조 문구 = fee.json promo, 안내 = notes -->
+             금액·문구가 바뀌면 fee.json 만 고친다 (README '자주 하는 수정'). 표 아래 안내 = fee.json notes, 그 맨 위 파란 줄 = promo -->
         <div class="fee" data-fee>
           <div class="fee-head">
             <p class="fee-head__notice">본 비급여 진료비용은 의료법 제45조에 따라 고지합니다.<br>창원점·마산점 동일하게 적용됩니다.</p>
@@ -79,8 +79,7 @@
             </tbody>
           </table>
 
-          <!-- 표 아래 강조 문구(fee.json promo — 지우면 이 칸이 사라짐) · 안내(notes) -->
-          <div class="fee-promo" data-fee-promo hidden></div>
+          <!-- 표 아래 안내(fee.json notes) — 맨 위 한 줄 = promo(할인 문구, --color-accent · promo 를 지우면 그 줄만 사라짐) -->
           <ul class="fee-notes" data-fee-notes></ul>
         </div>
       </div>

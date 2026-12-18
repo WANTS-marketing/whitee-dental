@@ -728,7 +728,7 @@
 
 /* ---------- 비급여 진료비용 (fee.html .fee — pages.js renderFeePage) ----------
    PC = 표(진료 | 구분 | 비용 오른쪽 정렬, 최대 960px 가운데) · 모바일(768px 이하) = 같은 표를 카드 모양으로 · 인쇄 = 표 + 아래 안내(@media print)
-   분류 칩은 FAQ·게시판과 같은 .board-cats (선택 = --color-accent) · 표 아래 강조 문구 .fee-promo(--color-accent, 굵게, 가운데) · 안내 .fee-notes */
+   분류 칩은 FAQ·게시판과 같은 .board-cats (선택 = --color-accent) · 표 아래 안내 .fee-notes (맨 위 할인 줄 .fee-notes__promo = --color-accent) */
 .fee { max-width: 960px; margin: 0 auto; }
 .fee-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px 32px; margin-bottom: 32px; }
 .fee-head__notice { flex: 1 1 420px; font-size: var(--fs-md); line-height: 1.75; color: var(--color-text); word-break: keep-all; }
@@ -751,15 +751,12 @@
 .fee-table tbody tr:hover { background: var(--color-point-soft); }
 .fee-table__empty { padding: 56px 16px !important; text-align: center !important; color: var(--color-text-sub); }
 
-/* 표 아래: 강조 문구(fee.json promo) + 작은 글씨 · 안내(notes) */
-.fee-promo { margin-top: 40px; text-align: center; word-break: keep-all; }
-.fee-promo[hidden] { display: none; }
-.fee-promo__text { font-size: var(--fs-h3); font-weight: 700; line-height: 1.6; color: var(--color-accent); }
-.fee-promo__note { margin-top: 8px; font-size: var(--fs-xs); color: var(--color-text-sub); }
-.fee-notes { margin-top: 32px; padding-top: 20px; border-top: 1px solid var(--color-line); font-size: var(--fs-xs); line-height: 1.7; color: var(--color-text-sub); word-break: keep-all; }
+/* 표 아래 안내(notes) — 맨 위 할인 줄(promo)만 글자색 --color-accent, 크기·줄 모양은 같음 */
+.fee-notes { margin-top: 20px; font-size: var(--fs-xs); line-height: 1.7; color: var(--color-text-sub); word-break: keep-all; }
 .fee-notes:empty { display: none; }
 .fee-notes li { position: relative; padding-left: 14px; }
 .fee-notes li + li { margin-top: 4px; }
+.fee-notes__promo { color: var(--color-accent); }
 .fee-notes li::before { content: "·"; position: absolute; left: 2px; font-weight: 700; }
 
 @media screen and (max-width: 768px) {
@@ -777,8 +774,6 @@
   .fee-table__cat { grid-area: cat; margin-top: 4px; font-size: var(--fs-xs); }
   .fee-table tbody tr:hover { background: none; }
   .fee-table__empty { display: block; }
-  .fee-promo { margin-top: 32px; }
-  .fee-promo__text { font-size: var(--fs-h4); }
 }
 
 /* 인쇄: 제목·안내·기준일·인쇄 범위 + 표 + 아래 문구 (헤더·푸터·퀵메뉴·칩 숨김) */
@@ -802,10 +797,8 @@
   .fee-table th, .fee-table td { padding: 5px 8px; border: 1px solid #999; color: #000; }
   .fee-table tr { break-inside: avoid; }
   .fee-table tbody tr:hover { background: none; }
-  .fee-promo { margin-top: 14px; break-inside: avoid; }
-  .fee-promo__text { font-size: 12pt; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-  .fee-promo__note, .fee-notes { font-size: 8.5pt; color: #444; }
-  .fee-notes { margin-top: 10px; padding-top: 8px; }
+  .fee-notes { margin-top: 10px; font-size: 8.5pt; color: #444; }
+  .fee-notes__promo { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
 .sec[hidden] { display: none !important; } /* 치과소개 PARTNERS 숨김(2026-11-09) 등 */
 

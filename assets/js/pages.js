@@ -1070,7 +1070,7 @@ async function renderFaqList() {
 /* ---------- 비급여 진료비용 (fee.html) ----------
    데이터: assets/data/fee.json (api.js getFees) — 병원 제공 수가표 순서 그대로 { category(진료), name(구분), amount(숫자), from?(true = '~' 붙임) }
    분류 칩 = 진료(categories 순서, 앞에 '전체') · 표 하나로 그린다: PC = 표, 모바일(768px 이하) = 같은 표를 카드 모양으로(sub.css) · 인쇄 = 지금 보이는 행만 표로(@media print)
-   표 아래: promo(강조 문구 줄 + 작은 글씨 note — promo 를 지우거나 lines 를 비우면 칸 숨김) · notes(안내 목록) */
+   표 아래: 안내 목록 하나 — 맨 위 promo 한 줄(lines 를 ', ' 로 잇고 note 는 앞 '*' 빼고 괄호로, --color-accent · promo 를 지우거나 lines 를 비우면 그 줄 없음) + notes */
 async function renderFeePage() {
   const root = document.querySelector('[data-fee]');
   if (!root) return;
@@ -1118,13 +1118,11 @@ async function renderFeePage() {
     $('[data-fee-date]').textContent = data.baseDateLabel;
     $('[data-fee-date-note]').textContent = data.baseDateNote ? `(${data.baseDateNote})` : '';
     draw();
-    const promo = $('[data-fee-promo]');
+    // 할인 문구(promo)는 안내 맨 위 한 줄로: 'A, B (단, …)' — 데이터는 lines·note 그대로
     const lines = data.promo?.lines?.filter(Boolean) || [];
-    if (lines.length) {
-      promo.innerHTML = `<p class="fee-promo__text">${lines.map(esc).join('<br>')}</p>${data.promo.note ? `<p class="fee-promo__note">${esc(data.promo.note)}</p>` : ''}`;
-      promo.hidden = false;
-    }
-    $('[data-fee-notes]').innerHTML = (data.notes || []).map((t) => `<li>${esc(t)}</li>`).join('');
+    const note = (data.promo?.note || '').replace(/^\*\s*/, '');
+    const promoLine = lines.length ? `<li class="fee-notes__promo">${esc(lines.join(', '))}${note ? ` (${esc(note)})` : ''}</li>` : '';
+    $('[data-fee-notes]').innerHTML = promoLine + (data.notes || []).map((t) => `<li>${esc(t)}</li>`).join('');
   } catch (err) {
     console.error(err);
     body.innerHTML = '<tr><td colspan="3" class="fee-table__empty">비급여 진료비용을 불러오지 못했습니다.</td></tr>';
