@@ -353,8 +353,8 @@
     return rows.filter((r) => (!main || r.main) && (!treatment || r.treatment) && (!category || r.category === category));
   }
 
-  /** 비급여 진료비용 — { baseDate, baseDateLabel, categories, items: [{ code, name, category, unit, amountText, amount, min, max, note, page, row, duplicate? }] }
-      items 는 원본 수가표 순서 그대로. duplicate: true = 원본 인쇄 중복 행(화면에서 숨김). 금액이 바뀌면 assets/data/fee.json 만 고친다 (README '자주 하는 수정') */
+  /** 비급여 진료비용 — { baseDate, baseDateLabel, baseDateNote, categories, items: [{ category, name, amount, from?, hidden? }], promo: { lines, note }, notes }
+      items 는 병원 제공 수가표 순서 그대로. 금액·문구가 바뀌면 assets/data/fee.json 만 고친다 (README '자주 하는 수정' · API-SPEC 4-4-1) */
   async function getFees() {
     // TODO(서버): 관리자에서 수정한 비급여 항목 (API-SPEC '비급여 진료비용')
     return fetchJson('fee');

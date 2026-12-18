@@ -50,50 +50,38 @@
 
     <section class="sub-content">
       <div class="container">
-        <!-- 비급여 진료비용 — 기존 홈페이지 수가표(A4 스캔 12장, 2025년 2월)를 assets/data/fee.json 으로 옮긴 것. 화면은 pages.js renderFeePage
-             금액이 바뀌면 fee.json 만 고친다 (README '자주 하는 수정'). 원본 이미지 = assets/images/fee/ (압축본), 원본 보관 = 저장소 밖 자료/기존사이트-비급여/ -->
+        <!-- 비급여 진료비용 — 병원 제공 수가표(2026-12, 창원점·마산점 동일)를 assets/data/fee.json 으로 옮긴 것. 화면은 pages.js renderFeePage
+             금액·문구가 바뀌면 fee.json 만 고친다 (README '자주 하는 수정'). 표 아래 강조 문구 = fee.json promo, 안내 = notes -->
         <div class="fee" data-fee>
           <div class="fee-head">
-            <p class="fee-head__notice">본 비급여 진료비용은 의료법 제45조에 따라 고지합니다.<br>환자 상태와 치료 방법에 따라 비용이 달라질 수 있으니 상담 시 확인해 주세요.</p>
+            <p class="fee-head__notice">본 비급여 진료비용은 의료법 제45조에 따라 고지합니다.<br>창원점·마산점 동일하게 적용됩니다.</p>
             <div class="fee-head__meta">
-              <p class="fee-head__date">기준일 <b data-fee-date>-</b></p>
+              <p class="fee-head__date">기준일 <b data-fee-date>-</b> <span class="fee-head__date-note" data-fee-date-note></span></p>
               <button class="btn btn--line btn--sm fee-head__print" type="button" data-fee-print>
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M7 8V3h10v5M7 17H4V9h16v8h-3"/><path d="M7 13h10v8H7z"/></svg>인쇄
               </button>
             </div>
           </div>
 
-          <!-- 분류 칩(상세구분) · 도구 줄 = FAQ·커뮤니티 게시판과 같은 모양(.board-cats · .board-tools, 선택 = --color-accent) -->
-          <nav class="board-cats fee-cats" aria-label="비급여 상세구분">
+          <!-- 분류 칩(진료) = FAQ·커뮤니티 게시판과 같은 모양(.board-cats, 선택 = --color-accent) -->
+          <nav class="board-cats fee-cats" aria-label="진료 분류">
             <ul class="board-cats__list" data-fee-cats></ul>
           </nav>
-          <div class="board-tools fee-tools">
-            <p class="board-tools__count" data-fee-count aria-live="polite"></p>
-            <label class="fee-tools__only"><input type="checkbox" data-fee-only checked> 금액 표기 항목만</label>
-            <form class="board-search fee-search" role="search" data-fee-search-form>
-              <label class="sr-only" for="fee-search">수가명 검색</label>
-              <input class="board-search__input" id="fee-search" type="search" placeholder="수가명 검색 (예: 레진)" autocomplete="off" enterkeyhint="search" data-fee-search>
-              <button class="board-search__btn" type="submit" aria-label="검색"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg></button>
-            </form>
-          </div>
 
           <p class="fee-print-scope" data-fee-scope></p>
           <table class="fee-table">
-            <caption class="sr-only">비급여 진료비용 표 — 수가명(코드), 상세구분, 적용단위, 금액</caption>
+            <caption class="sr-only">비급여 진료비용 표 — 진료, 구분, 비용</caption>
             <thead>
-              <tr><th scope="col" class="fee-table__name">수가명</th><th scope="col" class="fee-table__cat">상세구분</th><th scope="col" class="fee-table__unit">적용단위</th><th scope="col" class="fee-table__amount">금액</th></tr>
+              <tr><th scope="col" class="fee-table__cat">진료</th><th scope="col" class="fee-table__name">구분</th><th scope="col" class="fee-table__amount">비용</th></tr>
             </thead>
             <tbody data-fee-body>
-              <tr><td colspan="4" class="fee-table__empty">불러오는 중…</td></tr>
+              <tr><td colspan="3" class="fee-table__empty">불러오는 중…</td></tr>
             </tbody>
           </table>
-          <p class="fee-foot">금액이 ‘–’인 항목은 원본 수가표에 금액이 적혀 있지 않은 항목입니다. 비용은 상담 시 안내해 드립니다.</p>
 
-          <!-- 원본 수가표 — 압축본 12장(assets/images/fee/), 누르면 크게 보기(라이트박스) -->
-          <details class="fee-origin">
-            <summary class="fee-origin__summary">원본 수가표 보기 <span class="fee-origin__sub" data-fee-origin-sub></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M5 9l7 7 7-7"/></svg></summary>
-            <ol class="fee-origin__grid" data-fee-origin></ol>
-          </details>
+          <!-- 표 아래 강조 문구(fee.json promo — 지우면 이 칸이 사라짐) · 안내(notes) -->
+          <div class="fee-promo" data-fee-promo hidden></div>
+          <ul class="fee-notes" data-fee-notes></ul>
         </div>
       </div>
     </section>

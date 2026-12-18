@@ -390,38 +390,37 @@ api.js 안에서 HTTP 상태 코드를 위 오류 코드로 바꿔 주면 됩니
 
 ### 4-4-1. 비급여 진료비용 — `getFees()`
 
-- 더미: `assets/data/fee.json` (기존 홈페이지 2025년 2월 스캔 수가표를 옮긴 것) · 화면: `fee.html` (`pages.js` `renderFeePage`) — 분류 칩(상세구분)·수가명 검색·'금액 표기 항목만'·인쇄는 모두 화면에서 처리
+- 더미: `assets/data/fee.json` (병원 제공 비급여 수가표 2026-12, 창원점·마산점 동일 — 20항목) · 화면: `fee.html` (`pages.js` `renderFeePage`) — 분류 칩(진료)·인쇄는 화면에서 처리
 - 반환 형태 (관리자에서 수정하게 만들 때도 이 모양 그대로 돌려주면 화면은 바꿀 것 없음):
 
 ```json
 {
-  "baseDate": "2025-02",            // 기준일 (YYYY-MM 또는 YYYY-MM-DD)
-  "baseDateLabel": "2025년 2월",     // 화면·인쇄에 보이는 기준일 문구
-  "categories": ["임플란트", "보철", "틀니", "보존", "소아,예방", "교정", "미용(과세)", "기타"],  // 분류 칩 순서
-  "source": { "url": "…", "note": "…", "images": ["assets/images/fee/fee-01.jpg", "…"] },     // 원본 수가표 이미지(접기 영역). 없으면 빈 배열
+  "baseDate": "2026-12",                 // 기준일 (YYYY-MM 또는 YYYY-MM-DD)
+  "baseDateLabel": "2026년 12월",         // 화면·인쇄에 보이는 기준일 문구
+  "baseDateNote": "병원 제공 수가표 기준", // 기준일 옆 괄호 문구 (없으면 생략)
+  "source": "병원 제공 비급여 수가표 (…)",  // 출처 메모 (화면에 안 보임)
+  "categories": ["임플란트", "뼈이식", "크라운", "인레이", "레진", "교정", "임플란트 진단"],  // 분류 칩 순서
   "items": [
-    { "code": "N1A020", "name": "임플란트 진단 및 치료계획", "category": "임플란트", "unit": "1구강당(1일 1회)",
-      "amountText": "150,000", "amount": 150000, "min": null, "max": null, "note": "", "page": 1, "row": 5 }
-  ]
+    { "category": "임플란트", "name": "포인트 임플란트", "amount": 690000 },
+    { "category": "교정", "name": "성인 교정(클리피)", "amount": 3500000, "from": true }
+  ],
+  "promo": { "lines": ["위 표기 진료 외 비급여 진료 일괄 20% 할인", "치아교정 정밀검사 무상지원"], "note": "*단, 엑스레이 촬영 및 보험진료비 본인부담금 발생" },
+  "notes": ["임플란트 비용에는 …", "개인의 구강 상태에 따라 …"]
 }
 ```
 
 | 필드 | 형식 | 설명 |
 |---|---|---|
-| `code` | string | 수가 코드 (원본 그대로, 화면은 수가명 아래 작은 회색 글씨) |
-| `name` | string | 수가명 — 검색 대상 |
-| `category` | string | 상세구분 — `categories` 중 하나 |
-| `unit` | string | 적용단위 (예: 치아당, 1구강당(1일 1회), 악당(상,하악)) |
-| `amountText` | string | 화면 표기 금액, 쉼표 포함 원본 그대로 (`"150,000"`). 금액 없으면 `""` |
-| `amount` | number \| null | 숫자 금액 (정렬·계산용). 없으면 `null` |
-| `min` · `max` | number \| null | 범위 금액(최소~최대)일 때만. 있으면 화면은 `min~max원` 으로 표시 |
-| `note` | string | 비고 (없으면 `""`) |
-| `page` · `row` | number | 원본 수가표 몇 번째 장·몇 번째 행 (원본 이미지와 대조용, 관리자 화면에서는 생략 가능) |
-| `duplicate` | boolean (선택) | 원본 인쇄 중복 행 — `true` 면 화면에서 숨김 |
-| `hidden` | boolean (선택) | 고지 목록에서 뺄 행(내부 관리용 코드 등) — `true` 면 화면·인쇄에서 숨김. 데이터는 지우지 않고 남겨 둔다 |
+| `items[].category` | string | 진료 (표 첫 칸) — `categories` 중 하나 |
+| `items[].name` | string | 구분 (원본 글자 그대로) |
+| `items[].amount` | number | 금액(원, 숫자). 화면은 `690,000원` |
+| `items[].from` | boolean (선택) | `true` 면 금액 뒤 `~` (`3,500,000원~`) |
+| `items[].hidden` | boolean (선택) | `true` 면 화면·인쇄에서 숨김 (데이터는 남김) |
+| `promo` | object (선택) | 표 바로 아래 강조 문구 — `lines`(한 줄씩, 굵게·가운데·`--color-accent`) + `note`(작은 글씨). `promo` 를 지우거나 `lines` 를 비우면 칸이 사라짐 |
+| `notes` | string[] | 그 아래 작은 글씨 안내 (한 줄 = 한 항목) |
 
-- 관리자 화면에서 할 일(제안): 항목 추가·수정·삭제·순서 변경, 기준일 바꾸기, 원본(엑셀) 업로드로 일괄 교체. 저장할 때 `amountText` ↔ `amount` 를 함께 맞출 것(서버에서 검증)
-- 의료법 제45조 고지 항목이라 **임의 작성 금지 — 병원 원본(엑셀) 기준으로만** 바꿉니다
+- 관리자 화면에서 할 일(제안): 항목 추가·수정·삭제·순서 변경, 기준일·강조 문구·안내 바꾸기
+- 의료법 제45조 고지 항목이라 **임의 작성 금지 — 병원 제공 수가표 기준으로만** 바꿉니다
 
 ### 4-5. 로그인·회원가입 — `isLoggedIn()`, `getCurrentUser()`, `isAdmin()`, `signInWithKakao()`, `signOut()`
 
