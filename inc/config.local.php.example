@@ -12,3 +12,7 @@ define('DB_PASS', '');
 
 // 설치 화면(setup/install.php)에서 본인 확인에 쓰는 문구 — 직접 정한 12자 이상. 설치가 끝나면 쓰이지 않는다
 define('SETUP_KEY', '');
+
+// 오류 원인 보기 — true 로 하면 설치 화면·상담·관리자에서 실제 오류 내용이 화면에 나온다(DB 비밀번호 등은 가림)
+// ⚠️ 방문자에게도 보이므로 확인이 끝나면 바로 false 로
+define('DEBUG', false);
