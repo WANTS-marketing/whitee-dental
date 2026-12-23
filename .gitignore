@@ -8,6 +8,8 @@ assets/js/config.js
 
 # DB 접속 정보 (inc/config.local.php.example 을 복사해 채움)
 inc/config.local.php
+# 세션 대안 폴더에 생기는 파일
+inc/sessions/sess_*
 
 # 의존성·빌드
 node_modules/

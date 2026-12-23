@@ -82,10 +82,10 @@ function wd_inquiry_validate()
 {
     $branch = wd_input('branch');
     $treatment = wd_trim(wd_input('treatment'));
-    $name = wd_trim(wd_input('name'));
+    $name = wd_trim(wd_input_text('name'));
     $phone = preg_replace('/\D/', '', wd_input('phone'));
     $password = wd_input('password');
-    $content = wd_trim(wd_input('content'));
+    $content = wd_trim(wd_input_text('content'));
     $source = wd_input('source');
 
     if (!in_array($branch, ['changwon', 'masan'], true)) {

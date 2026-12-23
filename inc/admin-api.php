@@ -24,7 +24,7 @@ function wd_admin_list()
         $where .= ' AND branch = ?';
         $params[] = $branch;
     }
-    $q = wd_trim(wd_input('q'));
+    $q = wd_trim(wd_input_text('q'));
     if ($q !== '') {
         $like = function ($s) {
             return '%' . addcslashes($s, '\\%_') . '%';
@@ -87,7 +87,7 @@ function wd_admin_handle()
     wd_require_csrf();
     $action = wd_input('action');
     if ($action === 'login') {
-        return wd_admin_login(wd_input('id'), wd_input('password'));
+        return wd_admin_login(wd_input_text('id'), wd_input('password'));
     }
     wd_require_admin();
     if ($action === 'logout') {
@@ -101,7 +101,7 @@ function wd_admin_handle()
         return wd_inquiry_admin(wd_inquiry_find(wd_input('id')));
     }
     if ($action === 'answer') {
-        return wd_admin_answer(wd_input('id'), wd_input('answer'));
+        return wd_admin_answer(wd_input('id'), wd_input_text('answer'));
     }
     if ($action === 'status') {
         $status = wd_input('status');
