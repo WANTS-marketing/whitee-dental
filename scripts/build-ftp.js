@@ -2,7 +2,7 @@
    FTP 업로드용 폴더 만들기 — main 브랜치 내용으로 dist-ftp/ 를 새로 만든다 (2026-12-07)
      node scripts/build-ftp.js                 main 기준 (기본)
      node scripts/build-ftp.js --ref develop   다른 브랜치·커밋으로 (확인용)
-     node scripts/build-ftp.js --allow-index   검색 차단을 넣지 않음 — 정식 오픈(검색 허용) 때만
+     node scripts/build-ftp.js --allow-index   설정과 상관없이 검색 허용으로 (확인용 — 정식 오픈은 node scripts/search-open.js 로 설정을 바꾸고 커밋·main 반영)
      node scripts/build-ftp.js --since 29e55a6 지난 업로드 기록(scripts/.ftp-manifest.json)이 없을 때 — 그 커밋 이후 바뀐 파일을 git 으로 비교
    - 지금 작업 폴더(develop·수정 중인 파일)가 아니라 git 에 커밋된 main 을 읽는다 → main 에 올린 뒤 실행할 것
    - 실행할 때마다 dist-ftp/ 를 비우고 다시 만든다. dist-ftp/ 는 git 에 올리지 않음(.gitignore)
@@ -13,32 +13,36 @@
         업로드 폴더는 main 기준이라 생성 결과를 커밋·main 반영한 뒤 다시 실행해야 들어감
         지금 브랜치에 main 에 없는 커밋이 있으면 경고만 (main 반영을 잊었는지 확인용)
      1) 사이트가 쓰는 파일만 복사 (INCLUDE) — docs · scripts · admin · README · .github 등은 넣지 않음
+     1-1) HTML 원본 → PHP 5.6 변환 (scripts/lib/php.js, 2026-12-23) — 페이지 .php · 공통 부분 inc/ · 사이트 안 링크 .php. 저장소 원본은 HTML 그대로
      2) 빼는 파일 (EXCLUDE): 관리자 전용 JS·CSS, develop 미리보기 띠(preview.js), 안 쓰는 이미지
      3) assets/js/config.js 생성 (scripts/build-config.js 와 같은 방식 — 프로젝트 루트 .env 또는 환경변수)
-     4) 검색 차단: robots.txt 전체 금지 + 모든 페이지 <meta name="robots" content="noindex, nofollow">
-     5) .htaccess (Apache): 404 → /404.html, http→https 이동은 주석(인증서 적용 확인 후 해제)
+     4) 검색 차단: robots.txt 전체 금지 + inc/config.php SEARCH_OPEN false(모든 페이지 noindex, nofollow), sitemap.xml · rss.xml 제외
+        검색 허용(scripts/site.config.js SEARCH_OPEN — REF 에 커밋된 값)이면 넣지 않고 sitemap.xml · rss.xml 포함 + robots.txt 에 Sitemap 줄. ALWAYS_BLOCKED(항상 차단) 페이지는 계속 noindex, nofollow
+     5) .htaccess (Apache): 예전 .html 주소 → .php 301, inc/ 차단, 404 → /404.php, http→https 이동은 주석(인증서 적용 확인 후 해제)
         + 빈 이미지 칸의 자리표시 글자(파일명 · 권장 크기) 숨김 — sub.css 끝에 한 줄 추가 (업로드본만)
-     6) 마지막에 검사 — 검색 차단·admin 제외·빠진 파일이 없는지. 문제가 있으면 오류로 끝남
+     6) 마지막에 검사 — 검색 차단·admin 제외·빠진 파일이 없는지 · .html 링크가 남지 않았는지 · 없는 페이지로 가는 링크 · PHP 5.6 문법(scripts/check-php.js). 문제가 있으면 오류로 끝남
      7) 바뀐 파일 목록 (2026-12-08) — 만든 파일의 목록·해시를 scripts/.ftp-manifest.json 에 저장(git 에 안 올림)하고,
         다음 실행 때 지난번과 비교해 '서버에 올릴 파일(새로·바뀜)' · '서버에서 지울 파일(없어짐)' 을 출력
         → 만든 뒤 실제로 올리지 않았다면 다음 비교가 어긋남: 이번 목록을 다 올리거나, scripts/.ftp-manifest.json 을 지난 업로드 때 것으로 되돌릴 것
-        기록이 없으면 --since <커밋> 으로 git 비교 (원본 파일 기준이라 robots.txt · .htaccess · config.js 같은 생성 파일은 빠짐)
+        기록이 없으면 --since <커밋> 으로 git 비교 (원본 파일 기준이라 inc/config.php · head.php · schema.php · robots.txt · .htaccess · config.js 같은 생성 파일은 빠짐)
    ========================================================================== */
 const fs = require('fs');
 const path = require('path');
 const { execFileSync, spawnSync } = require('child_process');
+const { robotsTxt } = require('./lib/seo.js');
+const { convertSite } = require('./lib/php.js');
+const { checkPhp } = require('./check-php.js');
 
 const ROOT = path.resolve(__dirname, '..');
 const OUT = path.join(ROOT, 'dist-ftp');
 const args = process.argv.slice(2);
 const REF = args.includes('--ref') ? args[args.indexOf('--ref') + 1] : 'main';
-const ALLOW_INDEX = args.includes('--allow-index');
 const SINCE = args.includes('--since') ? args[args.indexOf('--since') + 1] : '';
 const MANIFEST = path.join(__dirname, '.ftp-manifest.json');
 
 /* ---------- 1) 넣을 것: 맨 위 파일·폴더 ----------
    admin/ 은 넣지 않는다 — 서버 인증이 붙기 전이라 ?mock=admin 으로 누구나 들어갈 수 있음 (관리자 시안은 github.io 주소에서 확인)
-   sitemap.xml 은 넣지 않는다 — 주소가 github.io 기준이고, 지금은 검색 차단 중. 정식 오픈 때 도메인 주소로 고쳐 다시 넣을 것
+   sitemap.xml · rss.xml 은 검색 허용(SEARCH_OPEN)일 때만 넣는다 — 아래에서 추가
    .nojekyll(GitHub Pages 전용)도 넣지 않음 */
 const INCLUDE = [
   'index.html', '404.html', 'fee.html', 'terms.html', 'privacy.html', 'favicon.ico', 'apple-touch-icon.png', 'site.webmanifest', 'robots.txt',
@@ -65,9 +69,8 @@ const EXCLUDE = new Set([
 // temp/ 의 임시 사진은 assets/images/ 에 같은 이름의 실제 사진이 있으면 쓰이지 않는다(실제 사진이 위에 덮임) → 자동으로 뺀다
 const isShadowedTemp = (f, all) => f.startsWith('assets/images/temp/') && all.has(`assets/images/${f.slice('assets/images/temp/'.length)}`);
 
-const ROBOTS_META = '<meta name="robots" content="noindex, nofollow">';
 const ROBOTS_TXT = `# 검색 차단 — 정식 오픈 전 (scripts/build-ftp.js 가 만든 파일)
-# 정식 오픈 때: node scripts/build-ftp.js --allow-index 로 다시 만들면 저장소의 robots.txt 가 그대로 들어감
+# 정식 오픈 때: node scripts/search-open.js → 커밋 · main 반영 → build-ftp 로 다시 만들면 검색 허용 + Sitemap 줄로 바뀜
 User-agent: *
 Disallow: /
 `;
@@ -80,8 +83,19 @@ AddType image/webp .webp
 AddType image/svg+xml .svg
 AddType application/json .json
 
-# 없는 주소 → 404.html (기존 사이트 주소 /bbs/board.php?bo_table=story… 도 404.html 이 새 주소로 보내 줌)
-ErrorDocument 404 /404.html
+DirectoryIndex index.php index.html
+
+# 없는 주소 → 404.php (기존 사이트 주소 /bbs/board.php?bo_table=story… 도 404.php 가 새 주소로 보내 줌)
+ErrorDocument 404 /404.php
+
+# 예전 .html 주소(공유된 링크 · 즐겨찾기) → 같은 이름의 .php 로 301 이동
+#   같은 이름의 .php 가 있을 때만 — 치과소식 본문 조각(assets/data/news/*.html)이나 소유 확인용 .html 파일은 그대로 열림
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  RewriteCond %{REQUEST_FILENAME} ^(.+)\\.html$
+  RewriteCond %1.php -f
+  RewriteRule ^(.+)\\.html$ /$1.php [R=301,L]
+</IfModule>
 
 # http → https 이동 — 인증서 적용 확인 후 주석 해제
 #   https:// 로 사이트가 정상으로 열리는지 먼저 확인할 것 (인증서 없이 켜면 사이트 전체가 안 열림)
@@ -125,6 +139,17 @@ try { // 원격보다 뒤처졌으면 알려 주기만 (가져오지는 않음)
   if (remote !== commit) console.warn(`⚠ 로컬 ${REF}(${commit}) 가 origin/${REF}(${remote}) 와 다릅니다 — 필요하면 git pull 후 다시 실행`);
 } catch (e) { /* 원격 브랜치 없음 */ }
 
+// 주소 · 검색 설정 — 작업 폴더가 아니라 REF 에 커밋된 scripts/site.config.js
+const CONFIG = { SITE_URL: '', SEARCH_OPEN: false, ALWAYS_BLOCKED: [], VERIFY: {} };
+try {
+  const mod = { exports: {} };
+  require('vm').runInNewContext(git('show', `${REF}:scripts/site.config.js`).toString('utf8'), { module: mod });
+  Object.assign(CONFIG, mod.exports);
+} catch (e) { console.error(`✖ ${REF} 에 scripts/site.config.js 가 없음 — main 에 반영한 뒤 다시 실행`); process.exit(1); }
+const ALLOW_INDEX = CONFIG.SEARCH_OPEN || args.includes('--allow-index');
+if (ALLOW_INDEX) INCLUDE.push('sitemap.xml', 'rss.xml');
+const isNoindex = (f) => CONFIG.ALWAYS_BLOCKED.some((p) => (p.endsWith('/') ? f.startsWith(p) : p === f));
+
 const tree = git('ls-tree', '-r', '-z', '--full-tree', REF).toString('utf8').split('\0').filter(Boolean).map((line) => {
   const [meta, file] = line.split('\t');
   const [mode, type, sha] = meta.split(' ');
@@ -156,7 +181,14 @@ const write = (rel, data) => {
   fs.mkdirSync(path.dirname(p), { recursive: true });
   fs.writeFileSync(p, data);
 };
-for (const x of picked) write(x.file, blobs.get(x.file));
+const isPage = (f) => f.endsWith('.html') && !f.startsWith('components/') && !f.startsWith('assets/'); // 페이지 = 맨 위·하위 폴더의 .html (조각 파일 제외)
+const srcPages = picked.map((x) => x.file).filter(isPage);
+const texts = new Map(picked.filter((x) => isPage(x.file) || /^components\/.*\.html$|^assets\/js\/.*\.js$|^assets\/data\/[^/]+\.json$/.test(x.file)).map((x) => [x.file, blobs.get(x.file).toString('utf8')]));
+const site = convertSite({ files: texts, pages: srcPages, siteUrl: CONFIG.SITE_URL, open: ALLOW_INDEX, verify: CONFIG.VERIFY, isBlocked: isNoindex });
+const dropped = new Set(site.removed);
+for (const x of picked) if (!dropped.has(x.file) && !site.files.has(x.file)) write(x.file, blobs.get(x.file));
+for (const [f, text] of site.files) write(f, text);
+const pages = srcPages.map((f) => f.replace(/\.html$/, '.php'));
 
 // 3) config.js — build-config.js 와 같은 값 (.env 또는 환경변수, 공개용 키만)
 const PUBLIC_KEYS = ['WEB3FORMS_ACCESS_KEY', 'SUPABASE_URL', 'SUPABASE_ANON_KEY'];
@@ -169,20 +201,8 @@ const config = Object.fromEntries(PUBLIC_KEYS.map((k) => [k, env[k] || '']));
 write('assets/js/config.js', `/* 자동 생성 파일 — 직접 수정하지 말 것 (scripts/build-ftp.js) */\nwindow.SITE_CONFIG = ${JSON.stringify(config, null, 2)};\n`);
 const emptyKeys = PUBLIC_KEYS.filter((k) => !config[k]);
 
-// 4) 검색 차단 — 페이지 = 맨 위·하위 폴더의 .html (조각 파일 components/ · assets/ 안 html 은 제외)
-const isPage = (f) => f.endsWith('.html') && !f.startsWith('components/') && !f.startsWith('assets/');
-const pages = picked.map((x) => x.file).filter(isPage);
-if (!ALLOW_INDEX) {
-  write('robots.txt', ROBOTS_TXT);
-  for (const f of pages) {
-    const p = path.join(OUT, f);
-    let html = fs.readFileSync(p, 'utf8');
-    html = /<meta\s+name=["']robots["'][^>]*>/i.test(html)
-      ? html.replace(/<meta\s+name=["']robots["'][^>]*>/i, ROBOTS_META)
-      : html.replace('</head>', `  ${ROBOTS_META}\n</head>`);
-    fs.writeFileSync(p, html);
-  }
-}
+// 4) 검색 차단 — 페이지 noindex 는 inc/config.php SEARCH_OPEN + 페이지별 $page['noindex'] (inc/head.php 가 출력)
+write('robots.txt', ALLOW_INDEX ? robotsTxt(true, CONFIG.SITE_URL) : ROBOTS_TXT);
 
 // 5) .htaccess
 write('.htaccess', HTACCESS);
@@ -199,27 +219,71 @@ const exists = (rel) => fs.existsSync(path.join(OUT, rel));
 if (exists('admin')) problems.push('admin/ 폴더가 들어 있음');
 if (!fs.readFileSync(path.join(OUT, SLOT_CSS), 'utf8').includes('.t-slot__ph { visibility: hidden; }')) problems.push('자리표시 글자 숨김 규칙이 없음');
 for (const f of [...EXCLUDE].filter((f) => f.startsWith('assets/js/') || f.startsWith('assets/css/'))) if (exists(f)) problems.push(`빼야 할 파일이 들어 있음: ${f}`);
-for (const f of ['index.html', '404.html', 'robots.txt', 'favicon.ico', 'apple-touch-icon.png', 'site.webmanifest', 'assets/images/icons/icon-192.png', 'assets/images/icons/icon-512.png', '.htaccess', 'assets/js/config.js']) if (!exists(f)) problems.push(`없음: ${f}`);
+for (const f of ['index.php', '404.php', 'inc/config.php', 'inc/schema.php', 'inc/head.php', 'inc/header.php', 'inc/quick.php', 'inc/footer.php', 'inc/.htaccess', 'robots.txt', 'favicon.ico', 'apple-touch-icon.png', 'site.webmanifest', 'assets/images/icons/icon-192.png', 'assets/images/icons/icon-512.png', '.htaccess', 'assets/js/config.js']) if (!exists(f)) problems.push(`없음: ${f}`);
 if (!ALLOW_INDEX) {
   const robots = fs.readFileSync(path.join(OUT, 'robots.txt'), 'utf8');
   if (!/^User-agent:\s*\*\s*$/m.test(robots) || !/^Disallow:\s*\/\s*$/m.test(robots)) problems.push('robots.txt 가 전체 금지가 아님');
-  const noMeta = pages.filter((f) => !fs.readFileSync(path.join(OUT, f), 'utf8').includes(ROBOTS_META));
-  if (noMeta.length) problems.push(`noindex 없는 페이지: ${noMeta.join(', ')}`);
+  for (const f of ['sitemap.xml', 'rss.xml']) if (exists(f)) problems.push(`검색 차단 중인데 ${f} 이 들어 있음`);
+} else {
+  for (const f of ['sitemap.xml', 'rss.xml']) if (!exists(f)) problems.push(`없음: ${f}`);
+  const robots = fs.readFileSync(path.join(OUT, 'robots.txt'), 'utf8');
+  if (!robots.includes(`\nSitemap: ${CONFIG.SITE_URL}/sitemap.xml\n`) || /^Disallow:\s*\/\s*$/m.test(robots)) problems.push('robots.txt 가 검색 허용 + Sitemap 줄이 아님');
+}
+// 검색 차단 설정 · 항상 차단 페이지
+const text = (f) => fs.readFileSync(path.join(OUT, f), 'utf8');
+if (!text('inc/config.php').includes(`define('SEARCH_OPEN', ${ALLOW_INDEX});`)) problems.push('inc/config.php SEARCH_OPEN 값이 설정과 다름');
+const movedPages = new Set(site.moved.map(([f]) => f.replace(/\.html$/, '.php')));
+for (const f of pages) {
+  if (movedPages.has(f)) { if (!text(f).includes(', true, 301);')) problems.push(`${f}: 301 이동이 아님`); continue; }
+  const blocked = f === '404.php' ? text(f).includes('<meta name="robots" content="noindex, nofollow">') : text(f).includes("    'noindex' => true,");
+  if (blocked !== isNoindex(f.replace(/\.php$/, '.html'))) problems.push(`${f}: ${blocked ? '항상 차단 목록에 없는데 차단됨' : '항상 차단 페이지인데 noindex 가 아님'}`);
+}
+// .html 이 남지 않았는지 + 사이트 안 링크가 실제 페이지로 가는지
+const known = new Set(pages);
+for (const f of [...pages, 'inc/header.php', 'inc/quick.php', 'inc/footer.php', 'inc/schema.php']) {
+  const src = text(f);
+  if (/SITE_URL \. '[^']*\.html/.test(src)) problems.push(`${f}: 구조화 데이터 주소가 .html`);
+  for (const [, url] of src.matchAll(/\s(?:href|action|data-[\w-]*(?:url|href))="([^"]*)"/g)) {
+    if (/^(?:https?:|mailto:|tel:|#)/.test(url)) continue;
+    if (/\.html/.test(url)) problems.push(`${f}: .html 링크가 남음 — ${url}`);
+    const m = url.match(/^([^?#]*\.php)/);
+    if (!m) continue;
+    const target = m[1].startsWith('<?= $root ?>/') ? m[1].slice(13) : path.posix.normalize(path.posix.join(path.posix.dirname(f), m[1]));
+    if (!known.has(target)) problems.push(`${f}: 없는 페이지로 가는 링크 — ${url}`);
+  }
+}
+for (const f of [...site.files.keys()].filter((x) => /^assets\/(js|data)\//.test(x))) {
+  // 남아도 되는 것: 치과소식 본문 조각(news/${…}.html) · 객체 속성(data.html 등) · 바깥 주소
+  const left = text(f).replace(/https?:\/\/[^\s"'<>]+/g, '').replace(/news\/(?:\$\{[^}]*\}|\{id\})\.html/g, '').match(/[\w}*]+\.html(?=["'`?#])/g);
+  if (left) problems.push(`${f}: .html 주소가 남음 — ${[...new Set(left)].join(', ')}`);
+}
+for (const f of ALLOW_INDEX ? ['sitemap.xml', 'rss.xml'] : []) if (/\.html/.test(text(f))) problems.push(`${f}: .html 주소가 남음`);
+if (exists('components')) problems.push('components/ 가 들어 있음 (inc/ 로 바뀌어야 함)');
+if (exists('index_old.php')) problems.push('index_old.php 는 서버 기존 파일 — 업로드본에 넣지 않음');
+// 메타태그·사이트맵 주소가 정식 도메인인지 (시안 주소가 남지 않게)
+for (const f of [...pages, ...(ALLOW_INDEX ? ['sitemap.xml', 'rss.xml'] : [])]) {
+  if (/https?:\/\/[^\s"'<]*(?:github\.io|dnpgram)/.test(fs.readFileSync(path.join(OUT, f), 'utf8'))) problems.push(`${f}: 시안 주소(github.io 등)가 남아 있음`);
 }
 // 남은 페이지·스크립트가 빠진 파일(admin · preview.js)을 부르고 있지 않은지
-const shipped = picked.map((x) => x.file).filter((f) => /\.(html|js|css)$/.test(f));
+const shipped = picked.map((x) => x.file).filter((f) => /\.(js|css)$/.test(f)).concat(pages);
 for (const f of shipped) {
   const s = fs.readFileSync(path.join(OUT, f), 'utf8');
   if (/(src|href)=["'][^"']*admin\//.test(s)) problems.push(`${f}: admin/ 링크가 있음`);
   if (/<script[^>]+src=["'][^"']*assets\/js\/(preview|admin[\w-]*)\.js/.test(s) || /<link[^>]+href=["'][^"']*assets\/css\/admin\.css/.test(s)) problems.push(`${f}: 뺀 JS·CSS 를 부름`);
 }
 
+(async () => {
+const php = await checkPhp(OUT);
+problems.push(...php.problems);
+
 /* ---------- 결과 ---------- */
+console.log(`PHP 검사: ${php.method}${php.problems.length ? '' : ' — 문제 없음'}`);
 const sizeOf = (dir) => fs.readdirSync(dir, { withFileTypes: true }).reduce((n, e) => n + (e.isDirectory() ? sizeOf(path.join(dir, e.name)) : fs.statSync(path.join(dir, e.name)).size), 0);
 const count = (dir) => fs.readdirSync(dir, { withFileTypes: true }).reduce((n, e) => n + (e.isDirectory() ? count(path.join(dir, e.name)) : 1), 0);
 const mb = (n) => `${(n / 1048576).toFixed(1)}MB`;
 console.log(`dist-ftp/ 생성 — ${REF} (${commit}) · 파일 ${count(OUT)}개 · ${mb(sizeOf(OUT))}`);
-console.log(`  검색 차단: ${ALLOW_INDEX ? '넣지 않음 (--allow-index)' : `robots.txt 전체 금지 + 페이지 ${pages.length}개 noindex`}`);
+console.log(`  PHP: 페이지 ${pages.length}개(그중 301 이동 ${site.moved.length}개) + inc/ 6개`);
+console.log(`  검색 차단: ${ALLOW_INDEX ? `넣지 않음 — 검색 허용 (sitemap.xml · rss.xml 포함, 항상 차단 ${pages.filter((f) => isNoindex(f.replace(/\.php$/, '.html'))).length}개는 유지)` : `robots.txt 전체 금지 + 페이지 ${pages.length}개 noindex, nofollow · sitemap.xml · rss.xml 제외`} · 주소 ${CONFIG.SITE_URL}`);
 console.log(`  뺀 이미지 ${skippedImages.length}개 (${mb(skippedImages.reduce((n, x) => n + Number(git('cat-file', '-s', x.sha).toString()), 0))}) — 목록은 이 파일 EXCLUDE · temp/ 중 실제 사진이 있는 것`);
 if (emptyKeys.length) console.warn(`  ⚠ config.js 비어 있는 값: ${emptyKeys.join(', ')} — 상담 폼이 '시안 화면입니다'로 보이고 병원에 전달되지 않음 (.env 확인)`);
 if (missingExclude.length) console.warn(`  참고: EXCLUDE 에 있지만 ${REF} 에 없는 파일 ${missingExclude.length}개 (지워졌으면 목록에서 빼도 됨): ${missingExclude.join(', ')}`);
@@ -236,6 +300,38 @@ const walk = (dir, base = '') => fs.readdirSync(dir, { withFileTypes: true }).fl
   return e.isDirectory() ? walk(path.join(dir, e.name), rel) : [rel];
 });
 const files = Object.fromEntries(walk(OUT).sort().map((f) => [f, crypto.createHash('sha256').update(fs.readFileSync(path.join(OUT, f))).digest('hex')]));
+/** 서버에서 지울 파일 목록 → ftp-delete-list.txt (폴더별 · 업로드본에 그 폴더가 없으면 '폴더째 삭제 가능' · 남길 .html 은 주의) */
+function writeDeleteList(del, from) {
+  if (!del.length) return;
+  const keep = Object.keys(files);
+  const gone = (dir) => dir !== '' && !keep.some((f) => f.startsWith(`${dir}/`));
+  const groups = new Map();
+  for (const f of del) {
+    const parts = f.split('/').slice(0, -1);
+    const whole = parts.map((_, i) => parts.slice(0, i + 1).join('/')).find(gone); // 통째로 없어진 가장 위 폴더
+    const dir = whole || parts.join('/');
+    if (!groups.has(dir)) groups.set(dir, { whole: !!whole, list: [] });
+    groups.get(dir).list.push(f);
+  }
+  const keepHtml = new Map();
+  for (const f of keep.filter((x) => x.endsWith('.html'))) { const d = path.posix.dirname(f); keepHtml.set(d, (keepHtml.get(d) || 0) + 1); }
+  const out = [
+    `서버에서 지울 파일 ${del.length}개 — ${new Date().toISOString().slice(0, 10)} · ${REF} ${commit} (지난번 ${from} 과 비교)`,
+    '새 파일(dist-ftp)을 먼저 올리고 사이트가 정상으로 열리는지 확인한 뒤 지울 것',
+    '',
+    '[주의 — 지우면 안 되는 것]',
+    ...[...keepHtml].map(([d, n]) => `  ${d}/*.html (${n}개) — 사이트가 쓰는 파일(치과소식 본문 등). 확장자가 .html 이어도 남길 것`),
+    '  index_old.php — 서버에 원래 있던 파일. 건드리지 않음',
+    '  아래 목록에 없는 .php 파일 전부 — 새 페이지',
+    '',
+  ];
+  for (const [dir, g] of [...groups].sort(([a], [b]) => (a < b ? -1 : 1))) {
+    const warn = !g.whole && keepHtml.has(dir || '.') ? ' — 주의: 이 폴더에 남겨야 할 .html 이 있음, 아래 파일만' : '';
+    out.push(`[${dir ? `${dir}/` : '맨 위 폴더(웹 루트)'}] ${g.list.length}개 — ${g.whole ? '폴더째 삭제 가능' : `아래 파일만 삭제 (폴더는 남김)${warn}`}`, ...g.list.map((f) => `  ${f}`), '');
+  }
+  fs.writeFileSync(path.join(ROOT, 'ftp-delete-list.txt'), '\ufeff' + out.join('\r\n')); // 메모장에서 한글이 깨지지 않게
+  console.log('  지울 파일 목록 저장: ftp-delete-list.txt');
+}
 const printList = (title, list) => console.log(`  ${title} ${list.length}개${list.length ? '\n    ' + list.join('\n    ') : ''}`);
 if (fs.existsSync(MANIFEST)) {
   const prev = JSON.parse(fs.readFileSync(MANIFEST, 'utf8'));
@@ -244,19 +340,24 @@ if (fs.existsSync(MANIFEST)) {
   console.log(`\n바뀐 파일 — 지난번(${prev.ref} ${prev.commit}, ${prev.builtAt}) 과 비교`);
   printList('▲ 서버에 올릴 파일(새로·바뀜)', up);
   printList('✕ 서버에서 지울 파일', del);
+  writeDeleteList(del, `${prev.ref} ${prev.commit}`);
 } else if (SINCE) {
   // 기록이 없을 때: SINCE..REF 사이 git 변경 중 업로드본에 들어가는 파일만 (이름 바뀜 = 지우고 새로 올림)
   const diff = git('diff', '--name-status', '-z', '--no-renames', SINCE, commit).toString('utf8').split('\0').filter(Boolean);
   const up = [], del = [];
+  const outName = (f) => (isPage(f) ? f.replace(/\.html$/, '.php') : f.replace(/^components\/(\w+)\.html$/, 'inc/$1.php')); // 원본 이름 → 업로드본 이름
   for (let i = 0; i < diff.length; i += 2) {
-    const [st, f] = [diff[i], diff[i + 1]];
-    if (st === 'D') { if (included(f) && !EXCLUDE.has(f)) del.push(f); } else if (f in files) up.push(f);
+    const [st, src] = [diff[i], diff[i + 1]];
+    const f = outName(src);
+    if (st === 'D') { if (included(src) && !EXCLUDE.has(src)) del.push(f); } else if (f in files) up.push(f);
   }
   console.log(`\n바뀐 파일 — 업로드 기록이 없어 git 으로 비교 (${SINCE}..${commit}, 원본 파일 기준)`);
   printList('▲ 서버에 올릴 파일(새로·바뀜)', up.sort());
   printList('✕ 서버에서 지울 파일', del.sort());
+  writeDeleteList(del, SINCE);
 } else {
   console.log('\n바뀐 파일 — 지난 업로드 기록 없음 (이번이 첫 기록). 지난 업로드 커밋을 알면 --since <커밋> 으로 다시 실행하면 비교됨');
 }
 fs.writeFileSync(MANIFEST, JSON.stringify({ ref: REF, commit, builtAt: new Date().toISOString(), allowIndex: ALLOW_INDEX, files }, null, 1) + '\n');
 console.log(`  이번 목록 저장: scripts/.ftp-manifest.json (파일 ${Object.keys(files).length}개)`);
+})().catch((e) => { console.error(e); process.exit(1); });

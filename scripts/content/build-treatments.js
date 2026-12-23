@@ -10,7 +10,7 @@
    2) treatment/wisdom-scaling.html — 예전 주소 → wisdom-tooth.html 로 이동 (스케일링·사랑니 두 링크도 표시)
    3) components/header.html 진료과목 하위 메뉴(PC·모바일) — <!-- treatments:menu --> 표시 사이
    4) index.html 메인 진료안내 카드 — <!-- treatments:cards --> 표시 사이
-   5) sitemap.xml 진료과목 주소 — <!-- treatments:sitemap --> 표시 사이
+   (사이트맵은 build-sitemap.js · 메타태그와 JSON-LD 는 build-seo.js — --force 로 만든 뒤 build-all 을 실행)
    ⚠️ 2026-12-08 실행 막음 — 진료과목 페이지 파일(treatment/*.html)을 직접 고쳐(사진 설명 alt · 사진 띠 등) 이 스크립트와 맞지 않음.
       실행하면 직접 고친 내용이 지워진다. 꼭 다시 만들어야 하면 차이를 확인한 뒤 `node scripts/content/build-treatments.js --force`
       ('많이 묻는 질문' 목록은 md-to-faq.js 가 따로 채우므로, --force 로 만든 뒤에는 md-to-faq.js 도 다시 실행)
@@ -24,8 +24,7 @@ const path = require('path');
 const vm = require('vm');
 
 const ROOT = path.resolve(__dirname, '../..');
-const SITE_URL = 'https://wants-marketing.github.io/whitee-dental';
-const TODAY = new Date().toISOString().slice(0, 10);
+const { SITE_URL } = require('../site.config.js'); // 메타태그 · JSON-LD 는 이어서 build-seo.js 가 다시 쓴다
 const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8');
 const write = (p, s) => fs.writeFileSync(path.join(ROOT, p), s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -406,10 +405,4 @@ write('treatment/wisdom-scaling.html', `<!DOCTYPE html>
   write('index.html', s);
 }
 
-/* ---------- 5) sitemap ---------- */
-{
-  let s = read('sitemap.xml');
-  s = replaceBetween(s, 'treatments:sitemap', T.map((t) => `  <url><loc>${SITE_URL}/treatment/${t.slug}.html</loc><lastmod>${TODAY}</lastmod></url>`).join('\n'), 'sitemap.xml');
-  write('sitemap.xml', s);
-}
-console.log(`진료과목 ${T.length}개 페이지 + 예전 주소 이동 + 헤더 메뉴 + 메인 카드 + sitemap`);
+console.log(`진료과목 ${T.length}개 페이지 + 예전 주소 이동 + 헤더 메뉴 + 메인 카드 (이어서 node scripts/build-all.js)`);

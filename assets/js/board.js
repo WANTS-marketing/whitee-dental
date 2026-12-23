@@ -367,11 +367,13 @@
       const data = id && (board === 'news' ? await window.API.getNewsPost(id) : board === 'notice' ? await window.API.getNotice(id) : await window.API.getCase(id));
       if (!data) { box.innerHTML = `<p class="board-list__empty">글을 찾을 수 없습니다. 삭제되었거나 주소가 바뀌었을 수 있습니다.</p>${foot}`; return; }
       const { post, prev, next } = data;
-      document.title = `${post.title} | ${cfg.name} | 화이트e치과`;
+      document.title = `${post.title} | 화이트e치과 창원·마산`;
       document.querySelector('meta[name="description"]')?.setAttribute('content', cfg.summary(post) || post.title);
       const canon = document.createElement('link'); // 글마다 주소가 달라 canonical 은 여기서 (?id= 포함)
       canon.rel = 'canonical';
-      canon.href = `${location.origin}${location.pathname}?id=${encodeURIComponent(post.id)}`;
+      const ogUrl = document.querySelector('meta[property="og:url"]'); // 정식 도메인 주소 (scripts/site.config.js SITE_URL — github.io 시안에서도 정식 주소를 가리킴)
+      canon.href = `${ogUrl.content}?id=${encodeURIComponent(post.id)}`;
+      ogUrl.content = canon.href;
       document.head.appendChild(canon);
 
       const catLinks = cfg.catsOf(post).map((c) => `<a class="article__cat" href="${cfg.list}?cat=${encodeURIComponent(c)}">${esc(c)}</a>`).join('<span class="article__cat-sep" aria-hidden="true">·</span>');

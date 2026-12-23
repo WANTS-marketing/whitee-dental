@@ -14,6 +14,8 @@ _site/
 dist-ftp/
 # FTP 업로드 기록 (scripts/build-ftp.js 가 만들 때마다 저장 — 다음 실행 때 바뀐 파일 비교용)
 scripts/.ftp-manifest.json
+# 서버에서 지울 파일 목록 (scripts/build-ftp.js)
+ftp-delete-list.txt
 
 # OS·에디터
 .DS_Store
