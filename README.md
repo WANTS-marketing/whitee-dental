@@ -65,7 +65,7 @@ VS Code Live Server 는 `fetch` 로 불러오는 컴포넌트(`components/*.html
 | 순서 | 할 일 | 명령 |
 |---|---|---|
 | 1 | 원고·데이터 수정 — FAQ 원고 `docs/content/faq-50.md`, 약관·개인정보 원고 `docs/content/terms-privacy.md`, 3D 디지털 시스템 `assets/js/site-data.js` `SITE.digitalSystem`, 아이콘 원본 `assets/images/favicon-source.png` 등 | — |
-| 2 | 내용 생성 한 번에 — `md-to-faq.js` → `build-digital.js` → `md-to-legal.js` → (아이콘 원본이 바뀌었을 때만) `build-icons.js`. 끝나면 바뀐 파일 목록 출력 | `node scripts/build-all.js` |
+| 2 | 내용 생성 한 번에 — `md-to-faq.js` → `build-digital.js` → `build-encyclopedia.js` → `md-to-legal.js` → (아이콘 원본이 바뀌었을 때만) `build-icons.js`. 끝나면 바뀐 파일 목록 출력 | `node scripts/build-all.js` |
 | 3 | 바뀐 파일 확인 → develop 에 커밋 → main 에 반영(merge) · push | git |
 | 4 | 업로드 폴더 만들기 — 시작할 때 build-all 을 다시 돌려, 생성 결과가 커밋되지 않았으면(작업 폴더에 커밋 안 된 파일이 있으면) '내용 생성 결과가 커밋되지 않음 — 커밋 후 다시 실행' 으로 멈춤. 지난번과 비교한 '올릴 파일 · 지울 파일' 출력 | `node scripts/build-ftp.js` |
 | 5 | FTP 로 올리기 — 4 에서 나온 목록대로 (처음이면 `dist-ftp` 안 전체) | FTP 프로그램 |
@@ -80,7 +80,7 @@ VS Code Live Server 는 `fetch` 로 불러오는 컴포넌트(`components/*.html
 **main · develop 어느 쪽에 push 해도 두 브랜치를 모두 받아** main = 사이트 루트, develop = `develop/` 하위 주소로 함께 배포합니다 (주소·용도는 `docs/HANDOVER.md` '배포 주소').
 
 1. `node scripts/build-config.js` — GitHub Secrets 값으로 `assets/js/config.js` 생성 (로컬은 `.env` 에서 읽음).
-2. 배포 대상만 `_site/` 로 복사 — `index.html 404.html fee.html terms.html privacy.html favicon.ico apple-touch-icon.png site.webmanifest robots.txt sitemap.xml .nojekyll about treatment community faq member admin components assets` (`docs/`·`scripts/`·`README.md` 등은 올라가지 않음) — 두 브랜치 각각
+2. 배포 대상만 `_site/` 로 복사 — `index.html 404.html fee.html terms.html privacy.html favicon.ico apple-touch-icon.png site.webmanifest robots.txt sitemap.xml .nojekyll about treatment community faq encyclopedia member admin components assets` (`docs/`·`scripts/`·`README.md` 등은 올라가지 않음) — 두 브랜치 각각
 3. develop 쪽만 `node scripts/build-preview.js _site/develop` — 모든 페이지에 noindex + 맨 위 '작업 중 미리보기' 띠(`assets/js/preview.js`)
 
 배포본과 똑같은 결과물로 확인하고 싶을 때 (Git Bash):
@@ -89,7 +89,7 @@ VS Code Live Server 는 `fetch` 로 불러오는 컴포넌트(`components/*.html
 node scripts/build-config.js
 rm -rf _site && mkdir -p _site
 cp -r index.html 404.html fee.html terms.html privacy.html favicon.ico apple-touch-icon.png site.webmanifest robots.txt sitemap.xml .nojekyll \
-      about treatment community faq member admin components assets _site/
+      about treatment community faq encyclopedia member admin components assets _site/
 npx serve _site              # → http://localhost:3000/
 ```
 
@@ -99,7 +99,7 @@ npx serve _site              # → http://localhost:3000/
 
 ```
 index.html                 메인
-about/ treatment/ community/ faq/ member/   서브페이지
+about/ treatment/ community/ faq/ encyclopedia/ member/   서브페이지
 fee.html, terms.html, privacy.html   비급여 진료비용, 이용약관, 개인정보처리방침
 admin/                     관리자 화면 (시안) — index.html(대시보드·상담문의·팝업 관리·공지·치과소식·치료사례·치과활동·FAQ) · login.html
 components/                공통 헤더·푸터·퀵메뉴 (include.js가 삽입)
@@ -121,7 +121,7 @@ assets/images/             이미지 (목록: assets/images/README.md) · temp/ 
 scripts/build-config.js    환경변수 → config.js
 scripts/build-all.js       내용 생성 한 번에 (FAQ 원고 → 데이터 · 3D 디지털 시스템 블록 · 약관·개인정보 원고 → 화면 · 아이콘[원본이 바뀌었을 때만]) — 아래 '내용 생성 → 업로드 순서'
 scripts/build-ftp.js       FTP 업로드 폴더 dist-ftp/ (main 기준 · 검색 차단 · admin 제외 · 올릴 파일/지울 파일 목록)
-scripts/content/           원고 → 데이터·HTML (md-to-faq.js · build-digital.js · md-to-legal.js — build-all 이 실행 / build-treatments.js 는 실행 막음)
+scripts/content/           원고 → 데이터·HTML (md-to-faq.js · build-digital.js · build-encyclopedia.js · md-to-legal.js — build-all 이 실행 / build-treatments.js 는 실행 막음)
 scripts/import/            기존 사이트 치과스토리 → 치과소식 가져오기 (docs/HANDOVER.md "기존 사이트 글 가져오기")
 docs/                      배포·인수인계 문서
 ```
@@ -143,6 +143,7 @@ docs/                      배포·인수인계 문서
 | 서브 배너 높이 (PC 화면 높이 60%·520~680px, 모바일 45%·최소 320px) | `common.css` '.has-subnav .sub-visual' (모바일은 768px 이하 반응형 쪽) |
 | 서브페이지 시작 위치 (같은 대메뉴 안 이동 = 본문부터, 그 밖 = 배너 맨 위부터) | `assets/js/subnav-jump.js` (맨 위 설명에 규칙 정리) |
 | FAQ (병원 원고 50문항 + 진료 페이지 원고 16문항) | `docs/content/faq-50.md` 고친 뒤 `node scripts/build-all.js`(= `node scripts/content/md-to-faq.js` 포함) → `assets/data/faq.json` + `faq/index.html` 구조화 데이터 + 진료과목 페이지 '많이 묻는 질문' 목록 |
+| 치과 백과사전 (용어 120개) | `assets/data/encyclopedia.json` 고친 뒤(문장을 고친 용어에는 `"edited": true`, 맨 위 `updated` 날짜도) `node scripts/build-all.js` → `encyclopedia/` 121개 페이지 + `sitemap.xml`. `encyclopedia/*.html` 은 직접 고치지 않음. 원본 `docs/content/encyclopedia-source.html` 과 개수·문장이 다르면 멈춤 |
 | 이용약관 · 개인정보처리방침 · 회원가입 동의 4개 · 상담 폼 개인정보 동의 문구 | `docs/content/terms-privacy.md` 고친 뒤 `node scripts/build-all.js`(= `md-to-legal.js`) → `terms.html` · `privacy.html` · `member/join.html` 동의 묶음 · `faq/contact-write.html`·`index.html` 상담 동의(`<!-- legal:… -->` 사이). [대괄호] = 미정 값, 그대로 화면에 나옴. 사업자 정보(상호·대표자·사업자등록번호·대표전화·주소)는 `site-data.js` 지점 `bizName`·`ceo`·`bizNo`·`tel`·`address (addressNote)` 도 원고 0번 표와 같게 — 다르면 스크립트가 멈춤 (푸터가 이 값을 씀) |
 | 공지 (시안) | `assets/data/*.json` |
 | 비급여 진료비용 금액·항목·기준일·표 아래 문구 | **`assets/data/fee.json` 만** — 한 줄 = 항목 하나 `{ category(진료), name(구분), amount(숫자) }`, 금액 뒤 `~` 가 필요하면 `"from": true`, 화면·인쇄에서 뺄 행은 `"hidden": true`. 기준일 `baseDate`(`2026-12`)·`baseDateLabel`(`2026년 12월`)·`baseDateNote`(괄호 문구). 분류 칩 순서 = `categories`. 표 아래 안내 = `notes`, 그 맨 위 파란 한 줄 = `promo` (`lines` 를 쉼표로 잇고 `note` 는 앞 `*` 빼고 괄호로 — `promo` 를 지우면 그 줄만 사라짐). 화면 `fee.html` · `pages.js` `renderFeePage` · 스타일 `sub.css` '비급여 진료비용' (API-SPEC 4-4-1) |

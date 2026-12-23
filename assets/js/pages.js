@@ -15,6 +15,8 @@ document.addEventListener('DOMContentLoaded', () => {
     'notice-view': () => window.Board.view('notice'),
     'case-view': () => window.Board.view('cases'),
     faq: renderFaqList,
+    encyclopedia: initEncyclopedia, // FAQ > 치과 백과사전 목록 (2026-12-23)
+    'encyclopedia-term': () => { const box = document.querySelector('[data-ency-faq]'); if (box) window.UI.accordion(box); }, // 용어 페이지
     fee: renderFeePage,
     contact: () => window.InquiryBoard?.init(), // 상담문의 목록 (inquiry.js)
     intro: renderIntroPage, // 치과소개 브랜드 페이지 (2026-11-10)
@@ -988,6 +990,24 @@ function renderClinic() {
    예전 키(?cat=main · treatment)나 모르는 키는 '전체' · 탭 줄이 넘치면 가로 스크롤, 선택한 탭이 보이게 스크롤
    진료 탭과 지점 탭 사이 얇은 구분선(첫 지점 탭 li.is-branch-start) · 창원점·마산점 탭은 지점색 점만(글자·바탕은 다른 탭과 같음) · 처음엔 모두 닫힘 · 답변 안 전화번호는 tel: 링크 · 검색 없음 (2026-12-07)
    구조화 데이터(FAQPage)는 faq/index.html 에 정적으로 — scripts/content/md-to-faq.js 가 faq.json 과 함께 만든다 */
+/* 칩 줄이 넘칠 때: 오른쪽 끝 흐림(.is-fade-end) — 끝까지 밀면 없앰 (FAQ · 치과 백과사전 공용, 다시 계산하는 함수를 돌려줌) */
+function chipRowFade(wrap) {
+  const fade = () => {
+    const over = wrap.scrollWidth > wrap.clientWidth + 1;
+    wrap.classList.toggle('is-fade-end', over && wrap.scrollLeft + wrap.clientWidth < wrap.scrollWidth - 2);
+    wrap.classList.toggle('is-fade-start', over && wrap.scrollLeft > 2);
+  };
+  wrap.addEventListener('scroll', fade, { passive: true });
+  window.addEventListener('resize', fade);
+  new ResizeObserver(fade).observe(wrap);
+  return fade;
+}
+/* 선택한 칩이 줄 밖에 있으면 보이게 스크롤 (60px = 끝 흐림 56px 에 가리지 않게) */
+function showChip(wrap, chip, behavior = 'smooth') {
+  const r = chip.getBoundingClientRect(), w = wrap.getBoundingClientRect();
+  if (r.left < w.left || r.right > w.right) wrap.scrollBy({ left: r.left < w.left ? r.left - w.left - 60 : r.right - w.right + 60, behavior });
+}
+
 async function renderFaqList() {
   const box = document.querySelector('[data-faq-list]');
   if (!box) return;
@@ -996,15 +1016,7 @@ async function renderFaqList() {
   const countEl = document.querySelector('[data-faq-count]');
   const CATS = [['all', '전체'], ...Object.entries(window.API.FAQ_CATEGORIES || {})];
   const BRANCH_TABS = ['changwon', 'masan'];
-  // 칩 줄이 넘칠 때: 오른쪽 끝 흐림(.is-fade-end) — 끝까지 밀면 없앰. 선택한 칩은 보이게 스크롤
-  function fadeEdge() {
-    const over = catsWrap.scrollWidth > catsWrap.clientWidth + 1;
-    catsWrap.classList.toggle('is-fade-end', over && catsWrap.scrollLeft + catsWrap.clientWidth < catsWrap.scrollWidth - 2);
-    catsWrap.classList.toggle('is-fade-start', over && catsWrap.scrollLeft > 2);
-  }
-  catsWrap.addEventListener('scroll', fadeEdge, { passive: true });
-  window.addEventListener('resize', fadeEdge);
-  new ResizeObserver(fadeEdge).observe(catsWrap);
+  const fadeEdge = chipRowFade(catsWrap);
   const { esc } = window.UI;
   const chevron = '<svg class="faq-item__arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M5 9l7 7 7-7"/></svg>';
   let rows = [];
@@ -1050,7 +1062,7 @@ async function renderFaqList() {
     draw();
     const cur = catsEl.querySelector(`[data-faq-cat="${CSS.escape(cat)}"]`);
     cur?.focus({ preventScroll: true }); // 칩을 다시 그려도 키보드 위치 유지
-    if (cur) { const r = cur.getBoundingClientRect(), w = catsWrap.getBoundingClientRect(); if (r.left < w.left || r.right > w.right) catsWrap.scrollBy({ left: r.left < w.left ? r.left - w.left - 24 : r.right - w.right + 24, behavior: 'smooth' }); }
+    if (cur) showChip(catsWrap, cur);
     fadeIn(box);
   });
   window.UI.accordion(box); // 목록을 다시 그려도 위임 방식이라 그대로 동작
@@ -1065,6 +1077,86 @@ async function renderFaqList() {
     console.error(err);
     box.innerHTML = '<li class="faq-list__empty">질문을 불러오지 못했습니다.</li>';
   }
+}
+
+/* ---------- 치과 백과사전 목록 (encyclopedia/index.html, 2026-12-23) ----------
+   카드 120개는 HTML 에 들어 있고(scripts/content/build-encyclopedia.js 가 만듦) 여기서는 숨기고 보여 주기만 한다
+   분류 칩 × 가나다 칩 × 검색 — 모두 겹쳐 적용. 상태는 주소에(?cat=implant&initial=ㄱ&q=…, replaceState) → 용어 페이지에서 뒤로 와도 그대로. ?cat= 은 이름(임플란트)도 됨
+   검색: 한글명 · 영문명 · 관련 검색어 · 요약(대소문자 무시, 한글은 띄어쓰기도 무시), 초성만 넣으면(ㅅㄱㅊㄹ) 한글명 · 관련 검색어의 초성 */
+function initEncyclopedia() {
+  const listEl = document.querySelector('[data-ency-list]');
+  if (!listEl) return;
+  const form = document.querySelector('[data-ency-search]');
+  const input = form.elements.q;
+  const countEl = document.querySelector('[data-ency-count]');
+  const resetEl = document.querySelector('[data-ency-reset]');
+  const emptyEl = document.querySelector('[data-ency-empty]');
+  const { esc } = window.UI;
+  const low = (s) => s.normalize('NFC').toLowerCase().replace(/\s+/g, ' ').trim();
+  const norm = (s) => low(s).replace(/ /g, '');
+  const CHO = 'ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ';
+  const choOf = (s) => [...s].map((c) => { const i = c.charCodeAt(0) - 0xac00; return i >= 0 && i < 11172 ? CHO[Math.floor(i / 588)] : c; }).join('');
+  // 짧은 영문(3글자 이하: CT · GBR)은 단어 시작에서만 — 'extraCTion' 에 걸리지 않게
+  const hasEn = (w, en) => { for (let i = w.indexOf(en); i >= 0; i = w.indexOf(en, i + 1)) if (en.length > 3 || !/[a-z]/.test(w[i - 1] || '')) return true; return false; };
+  const cards = [...listEl.children].map((el) => {
+    const names = el.dataset.names.split('|');
+    const texts = [...names, ...['.ency-card__en', '.point-card__text'].map((s) => el.querySelector(s).textContent)];
+    return { el, cat: el.dataset.cat, initial: el.dataset.initial, words: texts.map(norm), raw: texts.map(low), cho: names.map((n) => choOf(norm(n))) };
+  });
+  const rows = Object.fromEntries([...document.querySelectorAll('[data-ency-chips]')].map((wrap) => [wrap.dataset.encyChips, { wrap, chips: [...wrap.querySelectorAll('button')] }]));
+  Object.values(rows).forEach((r) => chipRowFade(r.wrap));
+
+  const state = { cat: '', initial: '', q: '' };
+  const params = new URLSearchParams(location.search);
+  const catParam = params.get('cat');
+  const catChip = catParam && rows.cat.chips.find((b) => b.dataset.value === catParam || b.firstChild.textContent.trim() === catParam);
+  if (catChip) state.cat = catChip.dataset.value;
+  if (rows.initial.chips.some((b) => b.dataset.value === params.get('initial'))) state.initial = params.get('initial');
+  state.q = (params.get('q') || '').trim();
+  input.value = state.q;
+
+  function draw() {
+    const q = norm(state.q);
+    const isCho = /^[ㄱ-ㅎ]+$/.test(q);
+    const en = /[a-z]/.test(q) && low(state.q); // 영문은 띄어쓰기를 지켜 비교 — 붙여서 보면 'ligatinG BRacket' 이 'gbr' 로 걸림
+    let n = 0;
+    cards.forEach((c) => {
+      const hit = !q || (isCho ? c.cho.some((w) => w.includes(q)) : en ? c.raw.some((w) => hasEn(w, en)) : c.words.some((w) => w.includes(q)));
+      const on = hit && (!state.cat || c.cat === state.cat) && (!state.initial || c.initial === state.initial);
+      c.el.hidden = !on;
+      if (on) n += 1;
+    });
+    for (const [key, r] of Object.entries(rows)) r.chips.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.value === state[key])));
+    const label = [rows.cat.chips.find((b) => state.cat && b.dataset.value === state.cat)?.firstChild.textContent.trim(), state.initial, state.q && `‘${state.q}’`].filter(Boolean).join(' · ');
+    countEl.innerHTML = `${label ? `${esc(label)} ` : '총 '}<b>${n}</b>개 용어`;
+    resetEl.hidden = !label;
+    emptyEl.hidden = n > 0;
+    const url = new URL(location.href);
+    Object.entries(state).forEach(([k, v]) => (v ? url.searchParams.set(k, v) : url.searchParams.delete(k)));
+    if (url.href !== location.href) history.replaceState(history.state, '', url);
+  }
+
+  for (const [key, r] of Object.entries(rows)) {
+    r.wrap.addEventListener('click', (e) => {
+      const b = e.target.closest('button');
+      if (!b) return;
+      state[key] = b.dataset.value;
+      draw();
+      showChip(r.wrap, b);
+    });
+  }
+  const search = () => { state.q = input.value.trim(); draw(); };
+  input.addEventListener('input', search);
+  form.addEventListener('submit', (e) => { e.preventDefault(); search(); });
+  resetEl.addEventListener('click', () => {
+    Object.assign(state, { cat: '', initial: '', q: '' });
+    input.value = '';
+    draw();
+    Object.values(rows).forEach((r) => showChip(r.wrap, r.chips[0]));
+    input.focus({ preventScroll: true });
+  });
+  draw();
+  Object.entries(rows).forEach(([key, r]) => { if (state[key]) showChip(r.wrap, r.chips.find((b) => b.dataset.value === state[key]), 'instant'); });
 }
 
 /* ---------- 비급여 진료비용 (fee.html) ----------

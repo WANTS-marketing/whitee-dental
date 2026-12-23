@@ -48,7 +48,7 @@
 | 순서 | 할 일 | 명령 |
 |---|---|---|
 | 1 | 원고·데이터 수정 — FAQ 원고 `docs/content/faq-50.md`, 3D 디지털 시스템 `assets/js/site-data.js` `SITE.digitalSystem`, 아이콘 원본 `assets/images/favicon-source.png` 등 | — |
-| 2 | 내용 생성 한 번에 — `md-to-faq.js` → `build-digital.js` → `md-to-legal.js` → (아이콘 원본이 바뀌었을 때만) `build-icons.js`. 끝나면 바뀐 파일 목록 출력 | `node scripts/build-all.js` |
+| 2 | 내용 생성 한 번에 — `md-to-faq.js` → `build-digital.js` → `build-encyclopedia.js` → `md-to-legal.js` → (아이콘 원본이 바뀌었을 때만) `build-icons.js`. 끝나면 바뀐 파일 목록 출력 | `node scripts/build-all.js` |
 | 3 | 바뀐 파일 확인 → develop 에 커밋 → main 에 반영(merge) · push | git |
 | 4 | 업로드 폴더 만들기 — 시작할 때 build-all 을 다시 돌려, 생성 결과가 커밋되지 않았으면(작업 폴더에 커밋 안 된 파일이 있으면) '내용 생성 결과가 커밋되지 않음 — 커밋 후 다시 실행' 으로 멈춤. 지난번과 비교한 '올릴 파일 · 지울 파일' 출력 | `node scripts/build-ftp.js` |
 | 5 | FTP 로 올리기 — 4 에서 나온 목록대로 (처음이면 `dist-ftp` 안 전체) | FTP 프로그램 |
@@ -70,7 +70,7 @@
 
 `dist-ftp/` 에 들어가는 것 · 빠지는 것 (`scripts/build-ftp.js` 맨 위 INCLUDE · EXCLUDE)
 
-- 넣음: 페이지 HTML(`index.html` · `404.html` · `fee.html` · `terms.html` · `privacy.html` · `about/` · `treatment/` · `community/` · `faq/` · `member/`), `components/`, `assets/`, `favicon.ico` · `apple-touch-icon.png` · `site.webmanifest`, `robots.txt`, `.htaccess`(생성), `assets/js/config.js`(생성)
+- 넣음: 페이지 HTML(`index.html` · `404.html` · `fee.html` · `terms.html` · `privacy.html` · `about/` · `treatment/` · `community/` · `faq/` · `encyclopedia/` · `member/`), `components/`, `assets/`, `favicon.ico` · `apple-touch-icon.png` · `site.webmanifest`, `robots.txt`, `.htaccess`(생성), `assets/js/config.js`(생성)
 - 뺌: `admin/` 과 관리자 전용 `assets/js/admin*.js` · `assets/css/admin.css` — **서버 인증이 붙기 전이라 `?mock=admin` 으로 누구나 들어갈 수 있어서.** 관리자 시안은 github.io 주소에서 확인
 - 뺌: `assets/js/preview.js`(develop 미리보기 띠), `docs/` · `scripts/` · `README.md` · `.github/` · `.nojekyll`, `sitemap.xml`(주소가 github.io 기준 — 정식 오픈 때 도메인으로 고쳐 다시 넣기)
 - 뺌: 안 쓰는 이미지 — 퀵바 아이콘 5개(`icons/quick-*.png`), `promise-lab.jpg`, `temp/` 중 쓰는 곳 없는 것(`hero-bg` · `hero-03-event-implant` · `visual-general`)과 같은 이름의 실제 사진이 있어 안 쓰이는 임시 사진(자동)
@@ -325,6 +325,7 @@
 - 비밀번호·키 값은 절대 문서·코드에 쓰지 않는다 (이름과 보관 위치만)
 - **`scripts/content/build-treatments.js` 는 실행하지 않는다 (2026-12-08 실행 막음)** — 진료과목 페이지 파일(`treatment/*.html`)을 직접 고쳐(사진 설명 alt · 사진 띠 등) 이 스크립트와 맞지 않음. 실행하면 직접 고친 내용이 지워지므로 그냥 실행하면 안내만 출력하고 끝난다. 꼭 다시 만들어야 하면 차이를 확인한 뒤 `--force` 로 실행하고, 이어서 `md-to-faq.js` 도 다시 실행. 진료 페이지 문구는 지금은 HTML 을 직접 고친다
 - **FAQ 원고(`docs/content/faq-50.md`) → `node scripts/build-all.js`(= `md-to-faq.js` 포함)** — `assets/data/faq.json` + `faq/index.html` FAQPage 구조화 데이터 + 진료과목 페이지 6개 '많이 묻는 질문' 목록 HTML(`<!-- T-FAQ:START -->` ~ `END` 사이, 진료 페이지 노출 · 앞 6개). 진료 페이지 화면은 데이터(관리자 수정 포함)와 다를 때만 다시 그림
+- **치과 백과사전(2026-12-23)**: 데이터 `assets/data/encyclopedia.json` → `node scripts/build-all.js`(= `build-encyclopedia.js` 포함) — `encyclopedia/` 121개 페이지 + `sitemap.xml`. 매번 원본(`docs/content/encyclopedia-source.html`, 사이트에 올리지 않음)과 대조해 하나라도 다르면 멈춘다. 병원 요청으로 문장을 고친 용어는 데이터에 `"edited": true`. `--extract` 는 원본에서 처음부터 다시 뽑는 옵션(고친 내용이 지워짐)
 - 커밋 전 개인 계정 이름·개인 이메일이 코드에 들어가지 않았는지 검색
 - 메인 의료진 순서(`site-data.js` `mainDoctorOrder`)와 의료진 소개 페이지 순서(`doctorOrder`)는 **따로 관리**한다 (2026-11-10 — 의료진 소개는 대표원장 → 김영우 → …, 메인은 대표원장 가운데 배치)
 - 진료과목 페이지 '지점 안내'(원고 '진료 연결')에는 **담당 의료진을 표시하지 않는다** — 의료진 변동 가능성 때문(2026-11-10). 원고의 관련 진료과(`treatments.json` `specialties`)는 데이터로만 남겨 두고 화면에서는 쓰지 않음. 지도·전화하기 버튼도 뺐다(전화는 하단 바·퀵메뉴·카드 안 전화번호 링크로)

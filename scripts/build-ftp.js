@@ -42,7 +42,7 @@ const MANIFEST = path.join(__dirname, '.ftp-manifest.json');
    .nojekyll(GitHub Pages 전용)도 넣지 않음 */
 const INCLUDE = [
   'index.html', '404.html', 'fee.html', 'terms.html', 'privacy.html', 'favicon.ico', 'apple-touch-icon.png', 'site.webmanifest', 'robots.txt',
-  'about/', 'treatment/', 'community/', 'faq/', 'member/', 'components/', 'assets/',
+  'about/', 'treatment/', 'community/', 'faq/', 'encyclopedia/', 'member/', 'components/', 'assets/',
 ];
 
 /* ---------- 2) 빼는 것 ---------- */

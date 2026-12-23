@@ -63,6 +63,9 @@ jobs:
           mkdir -p _site/develop
           (cd main && cp -r $FILES ../_site/)
           (cd develop && cp -r $FILES ../_site/develop/)
+          # 치과 백과사전 — main 에 반영되기 전에는 develop 에만 있으므로 있는 브랜치만 복사
+          if [ -d main/encyclopedia ]; then cp -r main/encyclopedia _site/; fi
+          if [ -d develop/encyclopedia ]; then cp -r develop/encyclopedia _site/develop/; fi
           # develop/ 안의 robots.txt · sitemap.xml · 404.html 은 쓰이지 않음(검색엔진·GitHub Pages 는 사이트 맨 위 것만 읽음) → 지움
           rm -f _site/develop/robots.txt _site/develop/sitemap.xml _site/develop/404.html
 
