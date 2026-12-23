@@ -29,7 +29,7 @@ function codeOnly(src) {
 }
 const FORBIDDEN = [
   [/\?\?/, '?? 연산자'], [/\?->/, '?-> 연산자'], [/<=>/, '<=> 연산자'], [/\bfn\s*\(/, '화살표 함수'], [/\.\.\./, '펼치기(...)'],
-  [/strict_types/, 'strict_types'], [/\)\s*:\s*\??\\?\w+\s*(?:\{|;)/, '반환 타입'], [/function\s*&?\s*\w*\s*\([^)]*\b(?:int|float|string|bool|iterable|object|mixed)\s+&?\$/, '스칼라 타입'],
+  [/strict_types/, 'strict_types'], [/\bfunction\b[^{};]*\)\s*:\s*\??\\?\w+\s*[{;]/, '반환 타입'], [/function\s*&?\s*\w*\s*\([^)]*\b(?:int|float|string|bool|iterable|object|mixed)\s+&?\$/, '스칼라 타입'],
   [/function\s*&?\s*\w*\s*\([^)]*\?\s*\\?\w+\s+&?\$/, 'null 허용 타입'], [/\bnew\s+class\b/, '익명 클래스'], [/\bmatch\s*\([^)]*\)\s*\{/, 'match'], [/\]\s*=(?![=>])\s*\$?\w+[^;]*;/, null],
   [/\b(?:public|protected|private)\s+const\b/, 'const 접근 제한자'], [/\buse\s+[\w\\]+\\\{/, '묶음 use'], [/\bdirname\s*\([^()]*(?:\([^)]*\))?[^()]*,/, 'dirname 두 번째 값'],
   [/\b(?:random_int|random_bytes|intdiv|array_key_first|array_key_last|is_countable|str_contains|str_starts_with|str_ends_with|Throwable|JsonException|JSON_THROW_ON_ERROR)\b/, '7.0 이후 함수·상수'],

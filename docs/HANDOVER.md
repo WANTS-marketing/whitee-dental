@@ -82,7 +82,8 @@
 
 `dist-ftp/` 에 들어가는 것 · 빠지는 것 (`scripts/build-ftp.js` 맨 위 INCLUDE · EXCLUDE)
 
-- 넣음: 페이지(원본 이름, 업로드본은 `.php` — `index.html` · `404.html` · `fee.html` · `terms.html` · `privacy.html` · `about/` · `treatment/` · `community/` · `faq/` · `encyclopedia/` · `member/`), `inc/`(생성 — `components/` 대신), `assets/`, `favicon.ico` · `apple-touch-icon.png` · `site.webmanifest`, `robots.txt`, `.htaccess`(생성), 서버 코드 `inc/`(상담 문의·관리자) · `setup/` · `admin/`(로그인 필수, 상담문의 메뉴만) (2026-12-23)
+- 넣음: 페이지(원본 이름, 업로드본은 `.php` — `index.html` · `404.html` · `fee.html` · `terms.html` · `privacy.html` · `about/` · `treatment/` · `community/` · `faq/` · `encyclopedia/` · `member/`), `inc/`(생성 — `components/` 대신), `assets/`, `favicon.ico` · `apple-touch-icon.png` · `site.webmanifest`, `robots.txt`, `.htaccess`(생성), 서버 코드 `inc/`(상담 문의·관리자) · `admin/`(로그인 필수, 상담문의 메뉴만) (2026-12-23)
+- 뺌: 설치 화면 `setup/` — 서버 설치가 끝나 기본으로 넣지 않는다(2026-12-23). 다시 설치할 때만 `node scripts/build-ftp.js --with-setup`, 끝나면 서버에서 `setup/` 삭제
 - 뺌: 시안 전용 코드·데이터 — `demo:start ~ demo:end` 구간(`?mock=` · 브라우저 저장 · '시안 화면입니다'), 시안·시연 메모 주석, `admin-export.js` · `inquiries.json` · `members.json` · `_dummy` 글 · `config.js`. 남아 있으면 build-ftp 검사에서 멈춘다
 - 뺌: `assets/js/preview.js`(develop 미리보기 띠), `docs/` · `scripts/` · `README.md` · `.github/` · `.nojekyll`, `sitemap.xml` · `rss.xml`(검색 차단 중에는 제외 — 검색 허용으로 바꾸면 자동으로 들어감)
 - 뺌: 안 쓰는 이미지 — 퀵바 아이콘 5개(`icons/quick-*.png`), `promise-lab.jpg`, `temp/` 중 쓰는 곳 없는 것(`hero-bg` · `hero-03-event-implant` · `visual-general`)과 같은 이름의 실제 사진이 있어 안 쓰이는 임시 사진(자동)
@@ -290,7 +291,7 @@ PHP 5.6 · MySQL 5.5. github.io 화면은 지금처럼 시연용(브라우저 �
 | `inc/server.php` | DB 연결 · 세션 · CSRF 토큰 · 횟수 제한 |
 | `inc/inquiries.php` · `inc/api/inquiry.php` | 상담 접수 · 목록 · 비밀번호 확인 · 1년 파기 |
 | `inc/admin-auth.php` · `inc/admin-api.php` · `admin/api.php` | 관리자 로그인 · 상담 목록/답변/삭제 |
-| `setup/install.php` | 테이블 · 첫 관리자 만들기 (한 번 실행 후 삭제) |
+| `setup/install.php` | 테이블 · 첫 관리자 만들기 (한 번 실행 후 삭제 — 업로드본에는 `--with-setup` 일 때만) |
 | `assets/js/api-consult.js` | 화면 → 서버 연결 (업로드본 `api.js` 끝에 붙음) |
 
 - 테이블: `wd_inquiries`(상담) · `wd_admins`(관리자) · `wd_attempts`(횟수 제한용 — 대상은 해시로만 저장, 시간이 지나면 지움). 예전 사이트 `g5_` 등 다른 테이블은 읽지도 바꾸지도 않는다
@@ -308,11 +309,11 @@ PHP 5.6 · MySQL 5.5. github.io 화면은 지금처럼 시연용(브라우저 �
 
 1. [x] `inc/config.local.php.example` 을 같은 폴더에 `config.local.php` 로 복사 → `DB_HOST` · `DB_PORT` · `DB_NAME` · `DB_USER` · `DB_PASS` 와 `SETUP_KEY`(직접 정한 12자 이상) 입력, UTF-8(BOM 없음)로 저장
 2. [ ] 서버 DB 백업 (예전 사이트와 같은 DB 를 쓰므로)
-3. [x] 커밋 → main 반영 → `node scripts/build-ftp.js` — 'DB 접속 정보: … 포함' 과 '검사 통과' 확인
+3. [x] 커밋 → main 반영 → `node scripts/build-ftp.js --with-setup`(처음 설치할 때만 `--with-setup`) — 'DB 접속 정보: … 포함' 과 '검사 통과' 확인
 4. [x] FTP 업로드 (숨김 파일 `.htaccess` 가 루트 · `inc/` · `inc/api/` · `inc/sessions/` 네 곳에 있는지 확인)
 5. [ ] 브라우저로 `/inc/config.local.php` · `/inc/server.php` 가 **403** 인지 확인 — 열리거나 빈 화면이면 `.htaccess` 가 동작하지 않는 것이니 멈추고 호스팅에 문의
 6. [x] `/setup/install.php` → 확인 항목이 모두 '확인' 인지 보고 `SETUP_KEY` · 첫 관리자 아이디·이름·비밀번호 입력 → 설치
-7. [x] **서버에서 `setup/` 폴더 삭제** → `/setup/install.php` 가 404 인지 확인 (남아 있으면 관리자 화면 위에 경고가 뜬다). 다음 업로드 때 `setup/` 은 다시 올리지 않는다
+7. [x] **서버에서 `setup/` 폴더 삭제** → `/setup/install.php` 가 404 인지 확인 (남아 있으면 관리자 화면 위에 경고가 뜬다). 그 뒤의 업로드본에는 `setup/` 이 들어가지 않는다
 8. [ ] 상담문의에서 테스트 글 작성(메인 빠른 질문도 한 번 — 다른 연락처로) → 목록에 '홍*동' 처럼 가려져 보이는지 → 비밀번호로 열람 (작성·열람 확인 — 남은 것: 메인 빠른 질문)
 9. [ ] `/admin/` → 로그인 화면 → 로그인 → 목록 · 이름/연락처 검색 · 지점 필터 → 답변 저장 → 홈페이지에서 답변이 보이는지 (로그인·답변 확인 — 남은 것: 검색 · 지점 필터)
 10. [x] 관리자에서 테스트 글 **모두 삭제** → 홈페이지 목록과 관리자 목록이 0건인지(테스트 글이 남지 않았는지) 확인
@@ -322,7 +323,7 @@ PHP 5.6 · MySQL 5.5. github.io 화면은 지금처럼 시연용(브라우저 �
 - 안 될 때: 설치 화면은 실패한 단계(세션 저장 · CSRF · DB 접속 · 문자셋 설정 · 권한 · 테이블 · 관리자)를 표시한다. 더 자세한 원인은 서버의 `inc/config.local.php` 에 `define('DEBUG', true);` → 설치 화면 · 상담 · 관리자에 `[DEBUG]` 로 실제 오류가 나온다(DB 아이디·비밀번호·SETUP_KEY 는 가림). **방문자에게도 보이므로 확인 뒤 바로 false.** 서버 PHP 오류 로그에서는 `[whitee]` 로 찾기
 - **서버 MySQL 연결은 utf8mb4(이모지 저장됨)** — 2026-12-23 병원 서버에서 확인. 접속 옵션의 문자셋을 무시하는 서버가 있어 접속한 뒤 `SET NAMES` 로 지정한다(`inc/server.php` `wd_set_charset`). 서버를 옮겨 utf8mb4 가 안 되면 utf8 로 자동 전환되고, 그때는 이모지를 저장 전에 뺀다
 - 세션: 서버 기본 폴더에 쓸 수 없으면 `inc/sessions/`(외부 접근 차단)에 저장한다. 이 폴더도 '쓸 수 없음'으로 나오면 FTP 에서 권한을 707(안 되면 777)로
-- 관리자 비밀번호를 잊었을 때: DB 관리 도구에서 **`wd_admins` 의 그 관리자 행만** 지우고 `setup/` 을 다시 올려 6~7 을 반복 (상담 글은 그대로)
+- 관리자 비밀번호를 잊었을 때: DB 관리 도구에서 **`wd_admins` 의 그 관리자 행만** 지우고 `node scripts/build-ftp.js --with-setup` 으로 만든 `dist-ftp/setup/` 만 올려 6~7 을 반복 (상담 글은 그대로)
 - 로컬 확인 결과(2026-12-23): Apache 2.4 + PHP 5.6.40 + MySQL 5.5.30 에서 작성 · 목록 · 열람 · 답변 · 삭제 · 1년 파기(시각 조작) · 잠금 · CSRF · 비로그인 차단 통과. 병원 서버 확인은 위 '서버 설치 완료'
 
 ## 정식 오픈 전 할 일
