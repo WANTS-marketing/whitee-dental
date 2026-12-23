@@ -1,6 +1,6 @@
 /* ==========================================================================
    치과 백과사전 — 데이터(assets/data/encyclopedia.json) → 페이지 (2026-12-23)
-     node scripts/content/build-encyclopedia.js             원본 대조 → encyclopedia/index.html · encyclopedia/{slug}.html 120개 · sitemap.xml
+     node scripts/content/build-encyclopedia.js             원본 대조 → encyclopedia/index.html · encyclopedia/{slug}.html 120개
      node scripts/content/build-encyclopedia.js --extract   원본(docs/content/encyclopedia-source.html)에서 데이터·그림을 처음부터 다시 뽑기 (데이터를 직접 고친 내용은 지워짐)
    - 데이터는 encyclopedia.json 한 곳. 페이지는 모두 자동 생성 — encyclopedia/*.html 을 직접 고치지 말 것 (데이터에 없는 페이지는 지움)
    - 원본은 내용 출처·대조용 (사이트에 올리지 않음). 원본의 '의료진 검수 전 초안입니다…' 문장은 옮기지 않음 (병원 제공 오픈용 원고)
@@ -10,18 +10,17 @@
         병원 요청으로 문장을 고친 용어는 데이터에 "edited": true 를 넣으면 문장 차이는 알림만 하고 계속 (개수가 다르면 그래도 멈춤)
      3) 관련 용어가 없는 slug 를 가리키면 목록으로 알리고 멈춤
      4) 만든 페이지 HTML 에 그 용어의 문장이 모두 들어 있는지
-   날짜(sitemap lastmod) = 데이터의 updated — 내용을 고치면 같이 고칠 것
+   메타태그 · JSON-LD = scripts/lib/seo.js (주소 scripts/site.config.js SITE_URL). 사이트맵은 build-sitemap.js 가 만든다
    ========================================================================== */
 const fs = require('fs');
 const path = require('path');
+const S = require('../lib/seo.js');
 
 const ROOT = path.resolve(__dirname, '../..');
-const SITE_URL = 'https://wants-marketing.github.io/whitee-dental';
 const SRC = path.join(ROOT, 'docs/content/encyclopedia-source.html');
 const DATA = path.join(ROOT, 'assets/data/encyclopedia.json');
 const OUT = path.join(ROOT, 'encyclopedia');
 const IMG = 'assets/images/encyclopedia';
-const SITEMAP = path.join(ROOT, 'sitemap.xml');
 const TOTAL = 120;
 // 분류 (필터 순서) — [주소 ?cat= 키, 이름, 용어 수]
 const CATS = [
@@ -86,7 +85,7 @@ function parseSource() {
       definition: { title: defTitle, text: definition },
       concept: { title: conceptTitle, ...(svg ? { figure: figureId(svg) } : {}), steps, caption },
       sections, faq, related,
-      treatment: cta ? { title: cta[0], text: cta[1], href: `../${cta[2].replace(`${SITE_URL}/`, '')}`, label: cta[3] } : null,
+      treatment: cta ? { title: cta[0], text: cta[1], href: `../${cta[2].replace(/^https?:\/\/[^/]+\/(?:whitee-dental\/)?/, '')}`, label: cta[3] } : null,
       sources: { title: unesc(src[1]), items: sources },
     };
   });
@@ -168,31 +167,26 @@ const catKey = (name) => CATS.find(([, n]) => n === name)[0];
 const ICON_HOME = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5.5 9v11h13V9"/></svg>';
 const ICON_ARROW = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6"/></svg>';
 const ICON_SEARCH = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>';
-const SET = { '@type': 'DefinedTermSet', '@id': `${SITE_URL}/encyclopedia/index.html`, name: '화이트e치과 치과 백과사전', url: `${SITE_URL}/encyclopedia/index.html`, inLanguage: 'ko' };
+const urlOf = (slug) => S.urlOf(`encyclopedia/${slug}.html`);
+const SET = { '@type': 'DefinedTermSet', '@id': urlOf('index'), name: '화이트e치과 치과 백과사전', url: urlOf('index'), inLanguage: 'ko' };
+/** 용어 설명(description) 80~120자 — 화면 문장으로: 정의 + 상세 설명 앞 문장. 길이가 안 맞으면 안내 문장을 붙인다 */
+function metaDesc(t) {
+  const def = t.definition.text;
+  const s = t.sections.flatMap((x) => x.text.split(/(?<=\.)\s+/));
+  const tail = `화이트e치과 치과 백과사전에서 ${t.title}의 의미와 관리 방법을 확인하세요.`;
+  const list = [[def, s[0]], [def, s[0], s[1]], [def, tail], [def, s[0], tail], [def]].map((x) => x.join(' '));
+  return list.find((x) => x.length >= 80 && x.length <= 120) || def; // 맞는 것이 없으면 scripts/check-seo.js 가 알림
+}
 
-function page({ file, title, desc, ogType, ld, dataPage, crumbs, h1, h1Desc, body }) {
-  const url = `${SITE_URL}/encyclopedia/${file}`;
+function page({ file, title, desc, ogType, ld, trail, dataPage, crumbs, h1, h1Desc, body }) {
+  const full = `encyclopedia/${file}`;
   return `<!DOCTYPE html>
 <html lang="ko" data-root="..">
 <!-- 자동 생성 — 직접 고치지 말 것 (데이터 assets/data/encyclopedia.json → node scripts/content/build-encyclopedia.js) -->
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>${esc(title)}</title>
-  <meta name="description" content="${esc(desc)}">
-  <meta name="naver-site-verification" content="9bc82b586e6aa173ce4c34f00fa7825fdf2832b1">
-  <link rel="canonical" href="${url}">
-  <meta property="og:type" content="${ogType}">
-  <meta property="og:site_name" content="화이트e치과">
-  <meta property="og:title" content="${esc(title)}">
-  <meta property="og:description" content="${esc(desc)}">
-  <meta property="og:url" content="${url}">
-  <meta property="og:image" content="${SITE_URL}/assets/images/og-image.jpg">
-  <meta property="og:image:width" content="1200">
-  <meta property="og:image:height" content="630">
-  <meta property="og:image:alt" content="화이트e치과 창원점·마산점">
-  <meta property="og:locale" content="ko_KR">
-  <meta name="twitter:card" content="summary_large_image">
+${S.metaTags({ file: full, title, desc, ogType })}
   <link rel="icon" href="../favicon.ico" sizes="16x16 32x32 48x48">
   <link rel="icon" href="../assets/images/icons/icon-192.png" type="image/png" sizes="192x192">
   <link rel="apple-touch-icon" href="../apple-touch-icon.png">
@@ -208,9 +202,8 @@ function page({ file, title, desc, ogType, ld, dataPage, crumbs, h1, h1Desc, bod
   <script src="../assets/js/include.js" defer></script>
   <script src="../assets/js/common.js" defer></script>
   <script src="../assets/js/pages.js" defer></script>
-  <script type="application/ld+json">
-${JSON.stringify({ '@context': 'https://schema.org', ...ld }, null, 2).replace(/</g, '\\u003c').replace(/^/gm, '  ')}
-  </script>
+${S.ldScript(ld)}
+${S.ldScript(S.breadcrumb(full, { parent: 'encyclopedia/index.html', trail }))}
 </head>
 <body class="is-sub has-subnav" data-page="${dataPage}">
   <div data-include="header"></div>
@@ -288,9 +281,9 @@ ${terms.map(card).join('\n')}
       </div>
     </section>`;
   return page({
-    file: 'index.html', title: '치과 백과사전 | 화이트e치과 | 창원치과 | 마산치과', ogType: 'website', dataPage: 'encyclopedia',
-    desc: `치과 전문용어 ${terms.length}개를 한글, 영문, 동의어 및 진료별로 검색하는 치과 백과사전입니다.`,
-    ld: SET, crumbs: '            <li aria-current="page">치과 백과사전</li>',
+    file: 'index.html', title: S.titleOf('치과 백과사전'), ogType: 'website', dataPage: 'encyclopedia',
+    desc: `치과 진료에서 만나는 전문용어 ${terms.length}개를 알기 쉽게 설명하는 화이트e치과 치과 백과사전입니다. 임플란트, 치아교정, 충치·신경치료 용어를 한글, 영문, 초성으로 찾아보세요.`,
+    ld: { ...SET, hasDefinedTerm: terms.map((t) => ({ '@type': 'DefinedTerm', '@id': urlOf(t.slug), name: t.title, url: urlOf(t.slug) })) }, crumbs: '            <li aria-current="page">치과 백과사전</li>',
     h1: '치과 백과사전', h1Desc: '치과 진료에서 만나는 다양한 용어를 알기 쉽게 설명합니다.', body,
   });
 }
@@ -349,8 +342,8 @@ ${t.sources.items.map((s) => `            <li><a href="${esc(s.url)}" target="_b
         <p class="ency-back"><a class="btn btn--dark" href="index.html">백과사전 목록</a></p>
     </article>`;
   return page({
-    file: `${t.slug}.html`, title: `${t.title}(${t.en}) | 치과 백과사전 | 화이트e치과`, desc: t.summary, ogType: 'article', dataPage: 'encyclopedia-term',
-    ld: { '@type': 'DefinedTerm', '@id': `${SITE_URL}/encyclopedia/${t.slug}.html`, name: t.title, alternateName: [t.en, ...t.synonyms], description: t.definition.text, url: `${SITE_URL}/encyclopedia/${t.slug}.html`, inLanguage: 'ko', inDefinedTermSet: SET },
+    file: `${t.slug}.html`, title: S.titleOf(`${t.title}(${t.en})`), desc: metaDesc(t), trail: [{ name: t.title, file: `encyclopedia/${t.slug}.html` }], ogType: 'article', dataPage: 'encyclopedia-term',
+    ld: { '@type': 'DefinedTerm', '@id': urlOf(t.slug), name: t.title, alternateName: [t.en, ...t.synonyms], description: t.definition.text, url: urlOf(t.slug), inLanguage: 'ko', inDefinedTermSet: SET },
     crumbs: `            <li><a href="index.html">치과 백과사전</a></li>\n            <li aria-current="page">${esc(t.title)}</li>`,
     h1: t.title, h1Desc: t.en, body,
   });
@@ -379,12 +372,4 @@ const stale = fs.readdirSync(OUT).filter((f) => f.endsWith('.html') && !pages.ha
 stale.forEach((f) => fs.unlinkSync(path.join(OUT, f)));
 for (const [f, html] of pages) write(path.join(OUT, f), html);
 
-/* ---------- 사이트맵 ---------- */
-{
-  const re = /(<!-- encyclopedia:sitemap -->)[\s\S]*?(\n {2}<!-- \/encyclopedia:sitemap -->)/;
-  const xml = fs.readFileSync(SITEMAP, 'utf8');
-  if (!re.test(xml)) fail('sitemap.xml', ['<!-- encyclopedia:sitemap --> 표시가 없음']);
-  const urls = [...pages.keys()].map((f) => `\n  <url><loc>${SITE_URL}/encyclopedia/${f}</loc><lastmod>${data.updated}</lastmod></url>`).join('');
-  write(SITEMAP, xml.replace(re, (m, a, b) => `${a}${urls}${b}`));
-}
-console.log(`encyclopedia/ 목록 1 + 용어 ${terms.length}개 페이지 · sitemap.xml ${pages.size}개 주소${stale.length ? ` · 지운 페이지 ${stale.join(', ')}` : ''}`);
+console.log(`encyclopedia/ 목록 1 + 용어 ${terms.length}개 페이지${stale.length ? ` · 지운 페이지 ${stale.join(', ')}` : ''}`);

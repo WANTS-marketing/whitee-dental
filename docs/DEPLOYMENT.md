@@ -47,7 +47,5 @@
    - `@`(apex) → **A 레코드** 4개
      `185.199.108.153` / `185.199.109.153` / `185.199.110.153` / `185.199.111.153`
    - **기존 MX 레코드(메일)는 그대로 유지** — 지우거나 바꾸지 않는다.
-3. 코드에서 주소 교체: `github.io/whitee-dental` 로 검색 → `https://www.whiteedental.co.kr` 로
-   (`index.html`·서브페이지의 canonical·og:url·og:image, `sitemap.xml`, `robots.txt`)
-   - 서브페이지 메타는 생성 스크립트로 일괄 작성되었으므로 전체 검색·치환으로 바꾸면 됨
-4. 네이버 서치어드바이저에 사이트맵 재제출 (사이트 인증 메타는 이미 포함됨)
+3. 주소는 `scripts/site.config.js` `SITE_URL` 한 곳에서 관리 (지금 `https://whiteedental.co.kr` — `www` 없는 주소). 실제로 쓸 주소와 다르면 이 값만 고치고 `node scripts/build-all.js`
+4. 검색 허용 · 구글/네이버 등록: `docs/HANDOVER.md` '정식 오픈 시 할 일'

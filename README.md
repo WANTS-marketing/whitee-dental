@@ -65,7 +65,7 @@ VS Code Live Server 는 `fetch` 로 불러오는 컴포넌트(`components/*.html
 | 순서 | 할 일 | 명령 |
 |---|---|---|
 | 1 | 원고·데이터 수정 — FAQ 원고 `docs/content/faq-50.md`, 약관·개인정보 원고 `docs/content/terms-privacy.md`, 3D 디지털 시스템 `assets/js/site-data.js` `SITE.digitalSystem`, 아이콘 원본 `assets/images/favicon-source.png` 등 | — |
-| 2 | 내용 생성 한 번에 — `md-to-faq.js` → `build-digital.js` → `build-encyclopedia.js` → `md-to-legal.js` → (아이콘 원본이 바뀌었을 때만) `build-icons.js`. 끝나면 바뀐 파일 목록 출력 | `node scripts/build-all.js` |
+| 2 | 내용 생성 한 번에 — `md-to-faq.js` → `build-digital.js` → `build-encyclopedia.js` → `md-to-legal.js` → (아이콘 원본이 바뀌었을 때만) `build-icons.js` → `build-seo.js`(메타태그·구조화 데이터) → `build-sitemap.js`(sitemap·RSS·robots) → `check-seo.js`(검사). 끝나면 바뀐 파일 목록 출력 | `node scripts/build-all.js` |
 | 3 | 바뀐 파일 확인 → develop 에 커밋 → main 에 반영(merge) · push | git |
 | 4 | 업로드 폴더 만들기 — 시작할 때 build-all 을 다시 돌려, 생성 결과가 커밋되지 않았으면(작업 폴더에 커밋 안 된 파일이 있으면) '내용 생성 결과가 커밋되지 않음 — 커밋 후 다시 실행' 으로 멈춤. 지난번과 비교한 '올릴 파일 · 지울 파일' 출력 | `node scripts/build-ftp.js` |
 | 5 | FTP 로 올리기 — 4 에서 나온 목록대로 (처음이면 `dist-ftp` 안 전체) | FTP 프로그램 |
@@ -118,10 +118,13 @@ assets/js/
   config.js                자동 생성 (커밋 안 함)
 assets/data/*.json         공지·사례·FAQ·문의 더미 데이터 · news.json + news/ = 치과소식(기존 사이트 치과스토리 88개)
 assets/images/             이미지 (목록: assets/images/README.md) · temp/ = 임시 스톡 이미지(Pexels)
+scripts/site.config.js     사이트 주소(SITE_URL) · 검색 허용 여부 · 소유 확인 값 · 항상 차단(noindex) 목록 — 여기 한 곳
 scripts/build-config.js    환경변수 → config.js
 scripts/build-all.js       내용 생성 한 번에 (FAQ 원고 → 데이터 · 3D 디지털 시스템 블록 · 약관·개인정보 원고 → 화면 · 아이콘[원본이 바뀌었을 때만]) — 아래 '내용 생성 → 업로드 순서'
-scripts/build-ftp.js       FTP 업로드 폴더 dist-ftp/ (main 기준 · 검색 차단 · admin 제외 · 올릴 파일/지울 파일 목록)
+scripts/build-ftp.js       FTP 업로드 폴더 dist-ftp/ (main 기준 · HTML 원본을 PHP 5.6 으로 변환 = scripts/lib/php.js · 검사 scripts/check-php.js · 검색 차단 · admin 제외 · 올릴 파일/지울 파일 목록)
 scripts/content/           원고 → 데이터·HTML (md-to-faq.js · build-digital.js · build-encyclopedia.js · md-to-legal.js — build-all 이 실행 / build-treatments.js 는 실행 막음)
+scripts/content/build-seo.js · build-sitemap.js  메타태그·구조화 데이터 / sitemap.xml·rss.xml·robots.txt (공용 함수 scripts/lib/seo.js, 검사 scripts/check-seo.js)
+scripts/search-open.js     정식 오픈 때 검색 허용으로 바꾸기 (docs/HANDOVER.md '정식 오픈 시 할 일')
 scripts/import/            기존 사이트 치과스토리 → 치과소식 가져오기 (docs/HANDOVER.md "기존 사이트 글 가져오기")
 docs/                      배포·인수인계 문서
 ```
@@ -143,7 +146,9 @@ docs/                      배포·인수인계 문서
 | 서브 배너 높이 (PC 화면 높이 60%·520~680px, 모바일 45%·최소 320px) | `common.css` '.has-subnav .sub-visual' (모바일은 768px 이하 반응형 쪽) |
 | 서브페이지 시작 위치 (같은 대메뉴 안 이동 = 본문부터, 그 밖 = 배너 맨 위부터) | `assets/js/subnav-jump.js` (맨 위 설명에 규칙 정리) |
 | FAQ (병원 원고 50문항 + 진료 페이지 원고 16문항) | `docs/content/faq-50.md` 고친 뒤 `node scripts/build-all.js`(= `node scripts/content/md-to-faq.js` 포함) → `assets/data/faq.json` + `faq/index.html` 구조화 데이터 + 진료과목 페이지 '많이 묻는 질문' 목록 |
-| 치과 백과사전 (용어 120개) | `assets/data/encyclopedia.json` 고친 뒤(문장을 고친 용어에는 `"edited": true`, 맨 위 `updated` 날짜도) `node scripts/build-all.js` → `encyclopedia/` 121개 페이지 + `sitemap.xml`. `encyclopedia/*.html` 은 직접 고치지 않음. 원본 `docs/content/encyclopedia-source.html` 과 개수·문장이 다르면 멈춤 |
+| 페이지 제목 · 설명(검색 결과 문구) | `scripts/content/build-seo.js` `PAGES` 고친 뒤 `node scripts/build-all.js` (HTML `<head>` 의 SEO 표시 사이는 직접 고치지 않음) |
+| 사이트 주소(도메인) | `scripts/site.config.js` `SITE_URL` 고친 뒤 `node scripts/build-all.js` |
+| 치과 백과사전 (용어 120개) | `assets/data/encyclopedia.json` 고친 뒤(문장을 고친 용어에는 `"edited": true`, 맨 위 `updated` 날짜도) `node scripts/build-all.js` → `encyclopedia/` 121개 페이지. `encyclopedia/*.html` 은 직접 고치지 않음. 원본 `docs/content/encyclopedia-source.html` 과 개수·문장이 다르면 멈춤 |
 | 이용약관 · 개인정보처리방침 · 회원가입 동의 4개 · 상담 폼 개인정보 동의 문구 | `docs/content/terms-privacy.md` 고친 뒤 `node scripts/build-all.js`(= `md-to-legal.js`) → `terms.html` · `privacy.html` · `member/join.html` 동의 묶음 · `faq/contact-write.html`·`index.html` 상담 동의(`<!-- legal:… -->` 사이). [대괄호] = 미정 값, 그대로 화면에 나옴. 사업자 정보(상호·대표자·사업자등록번호·대표전화·주소)는 `site-data.js` 지점 `bizName`·`ceo`·`bizNo`·`tel`·`address (addressNote)` 도 원고 0번 표와 같게 — 다르면 스크립트가 멈춤 (푸터가 이 값을 씀) |
 | 공지 (시안) | `assets/data/*.json` |
 | 비급여 진료비용 금액·항목·기준일·표 아래 문구 | **`assets/data/fee.json` 만** — 한 줄 = 항목 하나 `{ category(진료), name(구분), amount(숫자) }`, 금액 뒤 `~` 가 필요하면 `"from": true`, 화면·인쇄에서 뺄 행은 `"hidden": true`. 기준일 `baseDate`(`2026-12`)·`baseDateLabel`(`2026년 12월`)·`baseDateNote`(괄호 문구). 분류 칩 순서 = `categories`. 표 아래 안내 = `notes`, 그 맨 위 파란 한 줄 = `promo` (`lines` 를 쉼표로 잇고 `note` 는 앞 `*` 빼고 괄호로 — `promo` 를 지우면 그 줄만 사라짐). 화면 `fee.html` · `pages.js` `renderFeePage` · 스타일 `sub.css` '비급여 진료비용' (API-SPEC 4-4-1) |
