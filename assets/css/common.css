@@ -393,7 +393,7 @@ body.is-locked { overflow: hidden; }
    ========================================================================== */
 .footer { background: var(--color-footer); color: rgba(255, 255, 255, 0.82); font-size: var(--fs-xs); }
 .footer__nav { border-bottom: 1px solid var(--color-line-dark); }
-.footer__nav ul { display: grid; grid-template-columns: repeat(7, 1fr); } /* 7칸: 화이트e치과 · 진료과목 · 커뮤니티 · FAQ · 비급여 · 이용약관 · 개인정보처리방침 */
+.footer__nav ul { display: grid; grid-template-columns: repeat(8, auto); } /* 8칸(폭은 글자 길이만큼): 화이트e치과 · 진료과목 · 커뮤니티 · FAQ · 치과 백과사전 · 비급여 · 이용약관 · 개인정보처리방침 */
 .footer__nav li { border-left: 1px solid var(--color-line-dark); }
 .footer__nav li:last-child { border-right: 1px solid var(--color-line-dark); }
 .footer__nav a { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 18px 20px; color: rgba(255, 255, 255, 0.85); }
@@ -1283,7 +1283,7 @@ html:has(body.has-subnav .page-doctors) { scroll-padding-top: calc(var(--header-
   .gnb, .util, .mega, .mega-dim { display: none; }
   .hamburger { display: block; }
 
-  .footer__nav ul { grid-template-columns: repeat(4, 1fr); } /* 7칸 → 4 + 3 */
+  .footer__nav ul { grid-template-columns: repeat(4, 1fr); } /* 8칸 → 4 + 4 */
   .footer__nav li { border-bottom: 1px solid var(--color-line-dark); }
   .branch-bar__item { padding: 32px 32px 36px; }
   .branch-bar__tel { font-size: 1.875rem; }

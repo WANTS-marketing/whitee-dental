@@ -1069,3 +1069,78 @@ html.is-fullpage .intro-digital .t-digital__item .t-slot { width: 64%; }
   .intro-tour__thumb { width: 88px; }
   .intro-links .t-btn { flex: 1 1 0; min-width: 0; }
 }
+
+/* ---------- 치과 백과사전 (encyclopedia/ — scripts/content/build-encyclopedia.js, 2026-12-23) ----------
+   칩 = .board-cats(.faq-cats) · 검색칸 = .board-search · 카드 = .point-card · 질문 = .accordion(.t-faq) · 버튼 = .btn 재사용. 여기에는 배치와 정의·개념도만 */
+/* FAQ ↔ 백과사전 서로 가는 한 줄 (분류 칩 위) */
+.page-hint { margin-bottom: 16px; font-size: var(--fs-sm); color: var(--color-text-sub); word-break: keep-all; }
+.page-hint__link { font-weight: 600; color: var(--color-accent); }
+.page-hint__link:hover { text-decoration: underline; text-underline-offset: 3px; }
+/* 목록 */
+.ency-search.board-search { flex: none; width: 100%; max-width: 560px; margin-bottom: 32px; }
+.ency-search .board-search__input { height: 52px; padding: 0 56px 0 18px; }
+.ency-search .board-search__btn { width: 52px; height: 52px; }
+.ency-filter__title { margin-bottom: 10px; font-size: var(--fs-sm); font-weight: 700; color: var(--color-point); }
+.ency-cats.board-cats { margin-bottom: 24px; }
+.ency-tools.board-tools { margin: 32px 0 20px; }
+.ency-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
+.ency-grid__item[hidden] { display: none; }
+.ency-card { display: flex; flex-direction: column; height: 100%; padding: 28px 24px; border: 1px solid var(--color-line); transition: border-color var(--dur); }
+.ency-card .point-card__no { letter-spacing: 0; font-size: var(--fs-xs); }
+.ency-card .point-card__title { margin-top: 8px; transition: color var(--dur); }
+.ency-card__en { margin-top: 2px; font-size: var(--fs-xs); color: var(--color-text-muted); }
+.ency-card__more { margin-top: auto; padding-top: 16px; font-size: var(--fs-xs); font-weight: 600; color: var(--color-accent); }
+.ency-card:is(:hover, :focus-visible) { border-color: var(--color-accent); }
+.ency-card:is(:hover, :focus-visible) .point-card__title { color: var(--color-accent); }
+/* 용어 페이지 — 글 폭 880px 가운데 */
+.ency-term { max-width: 880px; margin-inline: auto; }
+.ency-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+.ency-meta__cat { flex: none; padding: 5px 12px; border-radius: var(--radius-btn); background: var(--color-point); font-size: var(--fs-xs); font-weight: 600; color: #fff; }
+.ency-meta__cat:hover { background: var(--color-point-hover); }
+.ency-meta__syn { font-size: var(--fs-sm); color: var(--color-text-sub); word-break: keep-all; }
+.ency-def { margin-top: 20px; padding: 28px 32px; border-radius: var(--radius-md); background: var(--color-point-soft); }
+.ency-def__title { font-size: 1.0625rem; font-weight: 700; color: var(--color-point); }
+.ency-def__text { margin-top: 10px; font-size: 1.1875rem; font-weight: 500; line-height: 1.7; word-break: keep-all; }
+.ency-concept { margin-top: 24px; padding: 28px 32px; border: 1px solid var(--color-line); border-radius: var(--radius-md); }
+.ency-concept__title { font-size: 1.0625rem; font-weight: 700; color: var(--color-point); }
+.ency-concept__img { display: block; width: 100%; max-width: 640px; height: auto; margin: 20px auto 0; }
+.ency-flow { display: flex; align-items: stretch; gap: 12px; margin-top: 20px; }
+.ency-flow__step { flex: 1 1 0; min-width: 0; }
+.ency-flow__box { display: grid; place-items: center; height: 100%; min-height: 84px; padding: 14px 16px; border-radius: var(--radius-sm); background: var(--color-point); text-align: center; font-size: 1.0625rem; font-weight: 600; line-height: 1.45; color: #fff; word-break: keep-all; }
+.ency-flow__arrow { flex: none; display: grid; place-items: center; color: var(--color-accent); }
+.ency-flow__arrow svg { width: 24px; height: 24px; }
+.ency-concept__caption { margin-top: 16px; font-size: var(--fs-xs); line-height: 1.6; color: var(--color-text-muted); word-break: keep-all; }
+.ency-sec { margin-top: 48px; }
+.ency-sec__title { font-size: var(--fs-h3); font-weight: 700; line-height: 1.4; word-break: keep-all; }
+.ency-sec__text { margin-top: 12px; font-size: 1.0625rem; line-height: 1.8; color: #444; word-break: keep-all; }
+.ency-sec .accordion { margin-top: 16px; }
+.ency-related { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+.ency-treat { display: flex; align-items: center; justify-content: space-between; gap: 16px 24px; margin-top: 48px; padding: 24px 0; border-top: 1px solid var(--color-line); border-bottom: 1px solid var(--color-line); }
+.ency-treat__title { font-size: var(--fs-lg); font-weight: 700; }
+.ency-treat__text { margin-top: 4px; font-size: var(--fs-sm); color: var(--color-text-sub); word-break: keep-all; }
+.ency-treat .btn { flex: none; height: 48px; padding: 0 24px; }
+.ency-src { margin-top: 32px; }
+.ency-src__title { font-size: var(--fs-xs); font-weight: 700; color: var(--color-text-sub); }
+.ency-src__list { margin-top: 6px; }
+.ency-src__list a { display: inline-block; padding: 3px 0; font-size: var(--fs-xs); color: var(--color-text-sub); text-decoration: underline; text-underline-offset: 3px; }
+.ency-src__list a:hover { color: var(--color-accent); }
+.ency-back { margin-top: 56px; text-align: center; }
+.ency-back .btn { height: 48px; padding: 0 28px; }
+@media (min-width: 769px) { /* PC·태블릿: 칩이 많아 줄바꿈으로 모두 보이게 (모바일은 FAQ 와 같은 한 줄 가로 스크롤) */
+  .ency-cats .board-cats__list { flex-wrap: wrap; width: auto; }
+  .ency-cats .board-cats__list > li { flex: none; }
+}
+@media (max-width: 1024px) { .ency-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 768px) {
+  .ency-search.board-search { max-width: none; margin-bottom: 24px; }
+  .ency-grid { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .ency-card { padding: 20px; }
+  .ency-def, .ency-concept { padding: 22px 20px; }
+  .ency-def__text { font-size: 1.0625rem; }
+  .ency-concept__img { width: calc(100% + 24px); max-width: none; margin-inline: -12px; }
+  .ency-flow { flex-direction: column; gap: 8px; }
+  .ency-flow__box { min-height: 56px; }
+  .ency-flow__arrow svg { transform: rotate(90deg); }
+  .ency-sec { margin-top: 40px; }
+  .ency-treat { flex-direction: column; align-items: stretch; }
+}

@@ -123,7 +123,7 @@
     const tabs = document.querySelector('.sub-tabs');
     const links = tabs ? [...tabs.querySelectorAll('.sub-tabs__list a[href]')] : [];
     if (!tabs || !links.length || !('IntersectionObserver' in window)) return;
-    if (['커뮤니티', 'FAQ', '화이트e치과'].includes(tabs.dataset.group)) return; // 커뮤니티(공지·소식·사례·치과 활동)·FAQ(자주 묻는 질문·상담문의)·화이트e치과(의료진 소개·병원 오시는길)는 선택바 없음 — 2026-12-04
+    if (['커뮤니티', 'FAQ', '화이트e치과'].includes(tabs.dataset.group)) return; // 커뮤니티(공지·소식·사례·치과 활동)·FAQ(자주 묻는 질문·치과 백과사전·상담문의)·화이트e치과(의료진 소개·병원 오시는길)는 선택바 없음 — 2026-12-04
     const group = tabs.dataset.group || '하위';
     const bar = document.createElement('nav');
     bar.className = 'subnav-bar';
@@ -865,8 +865,8 @@
 
   /** 현재 페이지 메뉴 강조 */
   function initCurrentMenu() {
-    // 게시판 상세(news-view · notice-view · case-view)는 메뉴에 없어서 그 목록 페이지(news · notice · cases)로 본다. 상담문의 작성(contact-write) = 상담문의하기(contact)
-    const here = location.pathname.replace(/\/$/, '/index.html').replace(/\/(news|notice)-view\.html$/, '/$1.html').replace(/\/case-view\.html$/, '/cases.html').replace(/\/contact-write\.html$/, '/contact.html');
+    // 게시판 상세(news-view · notice-view · case-view)는 메뉴에 없어서 그 목록 페이지(news · notice · cases)로 본다. 상담문의 작성(contact-write) = 상담문의하기(contact), 백과사전 용어 페이지 = 백과사전 목록
+    const here = location.pathname.replace(/\/$/, '/index.html').replace(/\/(news|notice)-view\.html$/, '/$1.html').replace(/\/case-view\.html$/, '/cases.html').replace(/\/contact-write\.html$/, '/contact.html').replace(/\/encyclopedia\/[^/]+\.html$/, '/encyclopedia/index.html');
     document.querySelectorAll('.gnb__sub a, .mnav__sub a').forEach((a) => {
       if (a.pathname === here) {
         a.classList.add('is-current');
