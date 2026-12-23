@@ -1,0 +1,14 @@
+<?php
+/* 데이터베이스 접속 정보 — 이 파일을 inc/config.local.php 로 복사해 값을 채운다
+   ⚠️ inc/config.local.php 는 git 에 올리지 않는다(.gitignore). 메일·메신저로 보내지 말 것
+   - 파일 맨 앞(<?php 앞)에 빈 줄·공백이 없게, 저장할 때 인코딩은 'UTF-8'(BOM 없음)
+   - 값에 작은따옴표(')나 역슬래시(\)가 있으면 앞에 \ 를 붙인다 — 예: 'ab\'cd' */
+
+define('DB_HOST', 'localhost');
+define('DB_PORT', '3306');
+define('DB_NAME', '');
+define('DB_USER', '');
+define('DB_PASS', '');
+
+// 설치 화면(setup/install.php)에서 본인 확인에 쓰는 문구 — 직접 정한 12자 이상. 설치가 끝나면 쓰이지 않는다
+define('SETUP_KEY', '');

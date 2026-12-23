@@ -8,6 +8,10 @@
      inc/head.php    메타태그 · 구조화 데이터(JSON-LD) · 아이콘
      inc/header.php · quick.php · footer.php   = components/ 조각 (화면에서 불러오지 않고 서버에서 바로 출력)
      예전 주소 이동 페이지 → 301 이동 PHP, 404.html → 404.php
+     admin/index.php · login.php  맨 위에서 로그인 확인(inc/admin-auth.php) — 로그인하지 않으면 화면 자체를 내보내지 않는다
+     member/*.php    회원 기능이 꺼져 있으면(FEATURES.member) 메인으로 이동
+   저장소의 inc/ · setup/ · admin/api.php 는 손으로 쓴 서버 코드 — 변환하지 않고 그대로 복사
+   시안 전용 코드 빼기: 'demo:start ~ demo:end' 구간은 지우고 'demo:else' 내용으로, 'member:start ~ member:end' 는 FEATURES.member 값에 따라. 시안·시연 메모 주석도 지움
    원본에 없는 내용을 새로 만들지 않는다 — 제목·설명·스키마는 모두 HTML 원본의 <head> 에서 읽음
    ========================================================================== */
 const NOTE = `/* 자동 생성 — scripts/build-ftp.js 가 저장소의 HTML 원본에서 변환한 파일 (PHP 5.6)
@@ -16,6 +20,28 @@ const GUARD = "defined('SITE_URL') || exit;";
 
 const unesc = (s) => s.replace(/&(amp|lt|gt|quot|#39);/g, (m, k) => ({ amp: '&', lt: '<', gt: '>', quot: '"', '#39': "'" }[k]));
 const reEsc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+/* ---------- 시안 전용 코드 빼기 ---------- */
+const DEMO_WORD = /mock|시안|시연/i;
+/** 표식 구간 — JS: 'demo:start' 주석 ~ 'demo:end' 주석, HTML: 같은 이름의 <!-- --> 주석. keep = 원래 내용을 남길지(회원 기능) */
+function pickBlocks(s, name, keep) {
+  const js = new RegExp(`^[ \\t]*\\/\\* ${name}:start \\*\\/\\n([\\s\\S]*?)^[ \\t]*(?:\\/\\* ${name}:end \\*\\/|\\/\\* ${name}:else\\n([\\s\\S]*?)^[ \\t]*${name}:end \\*\\/)\\n?`, 'gm');
+  const html = new RegExp(`^[ \\t]*<!-- ${name}:start -->\\n([\\s\\S]*?)^[ \\t]*(?:<!-- ${name}:end -->|<!-- ${name}:else\\n([\\s\\S]*?)^[ \\t]*${name}:end -->)\\n?`, 'gm');
+  const out = s.replace(js, (m, a, b) => (keep ? a : b || '')).replace(html, (m, a, b) => (keep ? a : b || ''));
+  if (new RegExp(`(?:/\\*|<!--) ${name}:(?:start|else|end)|${name}:end (?:\\*/|-->)`).test(out)) throw new Error(`${name}:start ~ ${name}:end 짝이 맞지 않음`);
+  return out;
+}
+/** 시안·시연 메모가 든 주석만 지운다 (코드는 건드리지 않음) */
+const cleanJs = (s) => s
+  .replace(/^[ \t]*\/\*[\s\S]*?\*\//gm, (m) => {
+    if (!DEMO_WORD.test(m)) return m;
+    const ls = m.split('\n');
+    if (ls.length === 1) return '';
+    return ls.map((l, i) => (!DEMO_WORD.test(l) ? l : i === 0 ? l.slice(0, l.indexOf('/*') + 2) : i === ls.length - 1 ? '   */' : null)).filter((l) => l !== null).join('\n');
+  })
+  .replace(/[ \t]*\/\*(?:(?!\*\/)[^\n])*\*\//g, (m) => (DEMO_WORD.test(m) ? '' : m))
+  .replace(/(^|[ \t])\/\/ [^\n]*$/gm, (m, a) => (DEMO_WORD.test(m) ? a : m));
+const cleanHtml = (s) => s.replace(/[ \t]*<!--[\s\S]*?-->\n?/g, (m) => (DEMO_WORD.test(m) ? '' : m));
 
 /* ---------- PHP 값 쓰기 ---------- */
 function phpString(s, siteUrl) {
@@ -66,6 +92,7 @@ function parseHead(head) {
     .replace(/<script type="application\/ld\+json">[\s\S]*?<\/script>/g, '')
     .replace(/<title>[\s\S]*?<\/title>/, '')
     .replace(/<meta (?:charset|name="(?:viewport|description|robots|theme-color|twitter:card|naver-site-verification|google-site-verification)"|property="og:[^"]*")[^>]*>/g, '')
+    .replace(/[ \t]*<script src="[^"]*\/config\.js" defer><\/script>\n?/g, '') // 업로드본은 쓰지 않음 (기능 스위치는 inc/config.php)
     .replace(/<link rel="(?:canonical|icon|apple-touch-icon|manifest)"[^>]*>/g, '')
     .split('\n').filter((l) => l.trim()).join('\n');
   return { meta, rest };
@@ -121,13 +148,40 @@ ${body}`;
 }
 
 /** 예전 주소 이동 페이지 → 서버에서 바로 301 (검색어·#위치는 그대로 따라감) */
-const movedPage = (target) => `<?php
+const movedPage = (target, code = 301, why = '예전 주소 → 새 페이지로 이동') => `<?php
 ${NOTE}
-// 예전 주소 → 새 페이지로 이동
+// ${why}
 $query = isset($_SERVER['QUERY_STRING']) && $_SERVER['QUERY_STRING'] !== '' ? '?' . $_SERVER['QUERY_STRING'] : '';
-header('Location: ' . ${phpString(target)} . $query, true, 301);
+header('Location: ' . ${phpString(target)} . $query, true, ${code});
 exit;
 `;
+
+/** 회원 기능이 꺼져 있을 때 member/ 주소 → 메인 (나중에 열 수 있어 임시 이동 302) */
+const memberOffPage = () => `<?php
+${NOTE}
+// 회원 기능은 아직 열지 않음 → 메인으로
+header('Location: ../index.php', true, 302);
+exit;
+`;
+
+/** 관리자 화면 — 화면을 내보내기 전에 로그인 확인. setup 폴더가 남아 있으면 위에 경고 */
+function adminPage(file, html, toPhp) {
+  const isLogin = file === 'admin/login.html';
+  let s = toPhp.html(html).replace(/[ \t]*<script src="[^"]*\/config\.js" defer><\/script>\n/, '').replaceAll('href="#dashboard"', 'href="#inquiries"');
+  if (!isLogin) {
+    const at = '    <header class="adm-top">\n';
+    if (s.split(at).length !== 2) throw new Error(`${file}: 위 막대(.adm-top)를 찾을 수 없음`);
+    s = s.replace(at, () => `${at}<?php if (is_dir(__DIR__ . '/../setup')) { ?>\n      <p class="adm-top__demo" role="alert"><b>주의</b> — 서버에 setup 폴더가 남아 있습니다. FTP 에서 지워 주세요.</p>\n<?php } ?>\n`);
+  }
+  return `<?php
+${NOTE}
+require __DIR__ . '/../inc/config.php';
+require __DIR__ . '/../inc/admin-auth.php';
+wd_admin_page(${isLogin});
+?>
+${s.trimEnd()}
+`;
+}
 
 const notFoundPage = (html, toPhp) => `<?php
 ${NOTE}
@@ -137,7 +191,7 @@ ${toPhp.html(html).trimEnd()}
 `;
 
 /* ---------- inc/ ---------- */
-const configPhp = ({ siteUrl, open, verify }) => `<?php
+const configPhp = ({ siteUrl, open, verify, features }) => `<?php
 ${NOTE}
 
 // 사이트 주소 (끝에 / 없이) — canonical · og · 구조화 데이터가 모두 이 값을 쓴다. sitemap.xml · rss.xml · robots.txt 는 따로 고쳐야 함
@@ -151,12 +205,11 @@ define('SEARCH_OPEN', ${open});
 define('NAVER_VERIFY', ${phpString(verify.naver || '')});
 define('GOOGLE_VERIFY', ${phpString(verify.google || '')});
 
-// 데이터베이스 (MySQL 5.5) — 서버 연결 때 사용. 지금은 쓰지 않음
-// define('DB_HOST', '');
-// define('DB_NAME', '');
-// define('DB_USER', '');
-// define('DB_PASS', '');
-// define('DB_CHARSET', 'utf8mb4');
+// 기능 스위치 — 상담 문의: false 면 접수·목록 대신 '전화로 문의' 안내 / 회원: 2단계(서버 기능이 아직 없음 — 여기만 바꿔서는 켜지지 않는다)
+define('FEATURE_CONSULT', ${features.consult});
+define('FEATURE_MEMBER', ${features.member});
+
+// 데이터베이스 접속 정보는 여기 적지 않는다 → inc/config.local.php (DB_HOST · DB_PORT · DB_NAME · DB_USER · DB_PASS)
 
 header('Content-Type: text/html; charset=UTF-8');
 
@@ -226,6 +279,7 @@ $root = $page['root'];
   <link rel="apple-touch-icon" href="<?= $root ?>/apple-touch-icon.png">
   <link rel="manifest" href="<?= $root ?>/site.webmanifest">
   <meta name="theme-color" content="#16233F">
+  <script>window.WD_FEATURES = <?= json_encode(['consult' => FEATURE_CONSULT, 'member' => FEATURE_MEMBER]) ?>;</script>
 `;
 
 /** components/*.html → inc/*.php */
@@ -249,8 +303,26 @@ document.addEventListener('DOMContentLoaded', () => {
 /* ---------- 전체 변환 ----------
    files: Map(경로 → 글자) 원본(페이지 · components · JS · JSON), pages: 페이지 경로 목록
    돌려줌: { files: Map(새 경로 → 글자), removed: 원본 경로 목록(업로드하지 않음), moved: [[예전, 새]] } */
-function convertSite({ files, pages, siteUrl, open, verify, isBlocked }) {
-  const conv = linkConverter(pages);
+function convertSite({ files: raw, pages: allPages, siteUrl, open, verify, isBlocked, features }) {
+  // 시안 전용 코드 · 꺼진 회원 기능부터 뺀다
+  const files = new Map([...raw].map(([f, s]) => {
+    if (f.endsWith('.json')) {
+      const rows = JSON.parse(s); // 연습용(_dummy) 글은 올리지 않음
+      return [f, Array.isArray(rows) && rows.some((r) => r && r._dummy) ? `${JSON.stringify(rows.filter((r) => !r._dummy), null, 2)}\n` : s];
+    }
+    try {
+      const t = pickBlocks(pickBlocks(s, 'demo', false), 'member', features.member);
+      if (/\.(?:js|css)$/.test(f)) return [f, cleanJs(t)];
+      // 스크립트가 멈춰 브라우저가 폼을 직접 보내도 연락처·비밀번호가 주소(접속 기록)에 실리지 않게
+      return [f, cleanHtml(t).replace(/<form (?=[^>]*\bdata-(?:inquiry-form|login)\b)(?![^>]*\bmethod=)/g, '<form method="post" ')];
+    } catch (e) { throw new Error(`${f}: ${e.message}`); }
+  }));
+  const API_CONSULT = 'assets/js/api-consult.js';
+  files.set('assets/js/api.js', `${files.get('assets/js/api.js')}\n${files.get(API_CONSULT)}`);
+  files.delete(API_CONSULT);
+  const admin = allPages.filter((f) => f.startsWith('admin/'));
+  const pages = allPages.filter((f) => !admin.includes(f));
+  const conv = linkConverter(allPages);
   const toPhp = (f) => f.replace(/\.html$/, '.php');
   toPhp.html = conv.html;
   const out = new Map();
@@ -261,13 +333,16 @@ function convertSite({ files, pages, siteUrl, open, verify, isBlocked }) {
   const nodes = home.map((n) => [n['@type'] === 'Dentist' ? `dentist_${n['@id'].split('#')[1]}` : n['@type'].toLowerCase(), n]);
   const shared = new Map(nodes.map(([k, n]) => [JSON.stringify(n), `$schema['${k}']`]));
 
+  for (const f of admin) out.set(toPhp(f), adminPage(f, files.get(f), toPhp));
+  if (!features.member) out.set('member/index.php', memberOffPage());
   for (const f of pages) {
+    if (!features.member && f.startsWith('member/')) { out.set(toPhp(f), memberOffPage()); continue; }
     const html = files.get(f);
     const to = html.match(/<meta http-equiv="refresh" content="0; url=([^"]+)">/);
     if (f === '404.html') out.set('404.php', notFoundPage(html, toPhp));
     else if (to) { out.set(toPhp(f), movedPage(conv.html(to[1]))); moved.push([f, to[1]]); } else out.set(toPhp(f), convertPage({ file: f, html, siteUrl, blocked: isBlocked(f), shared, toPhp }));
   }
-  out.set('inc/config.php', configPhp({ siteUrl, open, verify }));
+  out.set('inc/config.php', configPhp({ siteUrl, open, verify, features }));
   out.set('inc/schema.php', schemaPhp(nodes, siteUrl));
   out.set('inc/head.php', HEAD_PHP);
   out.set('inc/header.php', component(files.get('components/header.html'), toPhp));
@@ -277,9 +352,10 @@ function convertSite({ files, pages, siteUrl, open, verify, isBlocked }) {
   for (const [f, s] of files) {
     if (/^assets\/js\/.*\.js$/.test(f)) out.set(f, conv.js(s));
     else if (/^assets\/data\/[^/]+\.json$/.test(f)) out.set(f, conv.html(s));
+    else if (/^assets\/css\/.*\.css$/.test(f)) out.set(f, s);
   }
   out.set('assets/js/include.js', INCLUDE_JS);
-  const removed = [...files.keys()].filter((f) => pages.includes(f) || f.startsWith('components/'));
+  const removed = [...raw.keys()].filter((f) => allPages.includes(f) || f.startsWith('components/') || f === API_CONSULT);
   return { files: out, removed, moved };
 }
 

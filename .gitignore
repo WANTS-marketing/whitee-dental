@@ -6,6 +6,9 @@
 # 빌드 시 생성되는 설정 파일 (scripts/build-config.js)
 assets/js/config.js
 
+# DB 접속 정보 (inc/config.local.php.example 을 복사해 채움)
+inc/config.local.php
+
 # 의존성·빌드
 node_modules/
 dist/

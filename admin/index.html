@@ -19,18 +19,25 @@
   <script src="../assets/js/api.js" defer></script>
   <script src="../assets/js/common.js" defer></script>
   <script src="../assets/js/admin-board.js" defer></script>
+  <!-- demo:start -->
   <script src="../assets/js/admin-export.js" defer></script>
+  <!-- demo:end -->
   <script src="../assets/js/admin.js" defer></script>
 </head>
 <body class="admin is-checking">
+  <!-- demo:start -->
   <!-- ⚠️ 시안: 로그인은 화면 흐름만 있고 보안 기능이 아님 (admin.js → API.checkSession). 서버 연결 시 서버 인증 필수 — docs/API-SPEC.md '관리자 인증' -->
+  <!-- demo:end -->
   <a class="skip-link adm-skip" href="#main">본문 바로가기</a>
   <aside class="adm-side">
     <a class="adm-logo" href="#dashboard">화이트e치과 <small>ADMIN</small></a>
     <nav aria-label="관리자 메뉴">
       <ul class="adm-menu">
+        <!-- demo:start -->
         <li><a href="#dashboard" data-menu="dashboard">대시보드</a></li>
+        <!-- demo:end -->
         <li><a href="#inquiries" data-menu="inquiries">상담문의</a></li>
+        <!-- demo:start -->
         <li><a href="#popups" data-menu="popups">팝업 관리</a></li>
         <li><a href="#notice" data-menu="notice">공지사항</a></li>
         <li><a href="#news" data-menu="news">치과소식</a></li>
@@ -39,6 +46,7 @@
         <li><a href="#faq" data-menu="faq">FAQ</a></li>
         <li><a href="#members" data-menu="members">회원 관리</a></li>
         <li hidden><a href="#accounts" data-menu="accounts">관리자 계정</a></li>
+        <!-- demo:end -->
       </ul>
     </nav>
     <a class="adm-side__home" href="../index.html" target="_blank" rel="noopener">홈페이지 열기 ↗</a>
@@ -46,7 +54,9 @@
 
   <div class="adm-body">
     <header class="adm-top">
+      <!-- demo:start -->
       <p class="adm-top__demo" role="note"><b>시안</b> — 수정 내용은 이 브라우저에서만 홈페이지에 반영됩니다. 다른 기기에도 보이게 하려면 <a href="#dashboard-data">'데이터 내보내기'</a> 후 반영 요청</p>
+      <!-- demo:end -->
       <div class="adm-top__user"><span data-admin-user>관리자</span><button class="btn btn--line adm-top__logout" type="button" data-logout>로그아웃</button></div>
     </header>
     <main class="adm-main" id="main" tabindex="-1" data-admin-view></main>

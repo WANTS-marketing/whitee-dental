@@ -15,18 +15,26 @@
   /* ---------- 로그인 확인 ---------- */
   const session = await API.checkSession();
   if (!session.ok) {
+  /* demo:start */
     const back = `index.html${location.search.replace(/([?&])mock=admin(&|$)/, '$1').replace(/[?&]$/, '')}${location.hash}`;
     location.replace(`login.html?return=${encodeURIComponent(back)}`);
+  /* demo:else
+    location.replace('login.html');
+  demo:end */
     return;
   }
   document.body.classList.remove('is-checking');
-  document.querySelector('[data-admin-user]').textContent = `${session.data.user.name || '관리자'}${session.data.user.demo ? ' (시안)' : ''}`;
+  document.querySelector('[data-admin-user]').textContent = `${session.data.user.name || '관리자'}`;
+  /* demo:start */
+  if (session.data.user.demo) document.querySelector('[data-admin-user]').textContent += ' (시안)';
+  /* demo:end */
   document.querySelector('[data-logout]').addEventListener('click', async () => {
     await API.logout();
     location.replace('login.html');
   });
 
   /* ---------- 공통 값 ---------- */
+  /* demo:start */
   const BRANCH_OPTS = [['both', '창원·마산 공통'], ['changwon', '창원점'], ['masan', '마산점']];
   const today = () => B.ymd(new Date().toISOString());
   const addDays = (n) => B.ymd(new Date(Date.now() + n * 86400000).toISOString());
@@ -40,20 +48,30 @@
   const isOrtho = (d) => String(d.category || '').startsWith('ortho-');
   const POPUP_STATE = { live: ['게시 중', 'on'], scheduled: ['예약', 'wait'], ended: ['기간 끝', 'off'], hidden: ['꺼짐', 'off'] };
   const DEVICE = { all: 'PC·모바일', pc: 'PC만', mobile: '모바일만' };
+  /* demo:end */
   const INQ_STATUS = { received: '접수', answered: '답변완료' };
+  /* demo:start */
   const MEMBER_TONE = { 정상: 'wait', 정지: 'warn', 탈퇴: 'off' };
   // 가입 경로 (아이디 / 카카오 / 네이버 — Google 은 2026-12-11 제거함) — 소셜 가입 회원은 비밀번호가 없어 상세의 '비밀번호 초기화'를 숨긴다
   const joinPathTag = (r) => { const p = r.joinPath || 'id'; return p === 'id' ? '<span class="adm-muted">아이디</span>' : `<span class="adm-path adm-path--${p}">${esc(API.JOIN_PATHS[p] || p)}</span>`; };
   const ME = session.data.user.id; // 지금 로그인한 관리자 아이디
   const IS_SUPER = session.data.user.accountRole === '최고관리자';
+  /* demo:end */
   const tag = (text, tone) => `<span class="adm-tag adm-tag--${tone}">${esc(text)}</span>`;
   const rowLink = (key, r, text) => `<a class="adm-link" href="#${key}/edit/${encodeURIComponent(r.id)}">${esc(text) || '<span class="adm-muted">(제목 없음)</span>'}</a>`;
 
   /* ---------- 상담문의 — 기존 상담 함수(api.js)를 공통 틀 형식으로 ---------- */
   const inquirySource = {
     async list() {
-      const res = await API.adminListInquiries({ perPage: 100000 });
-      return res.ok ? { ok: true, data: { items: res.data.items, ordered: false } } : res;
+      // 필터·검색은 화면에서 하므로 전부 받는다 — 서버는 한 번에 500개까지라 나눠서
+      const items = [];
+      for (let page = 1, pages = 1; page <= pages; page += 1) {
+        const res = await API.adminListInquiries({ page, perPage: 500 });
+        if (!res.ok) return res;
+        items.push(...res.data.items);
+        pages = res.data.totalPages;
+      }
+      return { ok: true, data: { items, ordered: false } };
     },
     get: (id) => API.adminGetInquiry(Number(id)),
     async save(data, id) {
@@ -73,6 +91,7 @@
     remove: (id) => API.deleteInquiry(Number(id)),
   };
 
+  /* demo:start */
   /* ---------- 팝업 미리보기 ---------- */
   function popupPreview(el, d, ctx) {
     const items = ctx.images.images || [];
@@ -95,6 +114,7 @@
     el.onclick = (e) => { const b = e.target.closest('[data-pv]'); if (b) { el.dataset.cur = b.dataset.pv; popupPreview(el, d, ctx); el.querySelector(`[data-pv="${b.dataset.pv}"]`)?.focus(); } };
   }
 
+  /* demo:end */
   /* ======================================================================
      메뉴별 설정 — 공통 틀(admin-board.js)에 넘기는 '항목 정의'
      ====================================================================== */
@@ -136,6 +156,7 @@
       ],
     },
 
+  /* demo:start */
     popups: {
       title: '팝업 관리', itemName: '팝업', source: B.apiSource('popups'),
       desc: '메인 화면에 뜨는 레이어 팝업입니다. 켜져 있고 게시 기간 안일 때만, 순서대로 보입니다(PC 최대 3개 나란히 · 모바일 하나씩).',
@@ -391,12 +412,16 @@
         } },
       ],
     },
+  /* demo:end */
   };
+  /* demo:start */
   // 최고관리자만 '관리자 계정' 메뉴 (시안: 로그인한 계정을 최고관리자로 간주 — API.checkSession). TODO(서버): 서버가 준 권한으로
   if (!IS_SUPER) delete MENUS.accounts;
   document.querySelector('[data-menu="accounts"]')?.closest('li')?.toggleAttribute('hidden', !IS_SUPER);
+  /* demo:end */
   Object.entries(MENUS).forEach(([key, m]) => { m.key = key; });
 
+  /* demo:start */
   /* ======================================================================
      대시보드
      ====================================================================== */
@@ -489,16 +514,22 @@
     });
   }
 
+  /* demo:end */
   /* ======================================================================
      화면 전환 (#메뉴 · #메뉴/new · #메뉴/edit/id · #메뉴?f=필터)
      ====================================================================== */
   const view = document.querySelector('[data-admin-view]');
   async function route() {
     const [path, qs] = location.hash.replace(/^#/, '').split('?');
-    const [key = 'dashboard', mode, ...rest] = path.split('/');
+    const [key, mode, ...rest] = path.split('/');
     const id = rest.length ? decodeURIComponent(rest.join('/')) : null;
     const menu = MENUS[key];
-    const active = menu || key === 'dashboard' ? key : 'dashboard';
+    /* demo:start */
+    const active = menu ? key : 'dashboard';
+    /* demo:else
+    if (!menu) { location.replace('#inquiries'); return; }
+    const active = key;
+    demo:end */
     document.querySelectorAll('[data-menu]').forEach((a) => {
       const on = a.dataset.menu === active;
       a.classList.toggle('is-active', on);
@@ -508,8 +539,11 @@
     view.scrollTop = 0;
     window.scrollTo(0, 0);
     try {
+      /* demo:start */
       if (!menu) { await dashboard(view); if (key === 'dashboard-data') document.getElementById('dashboard-data')?.scrollIntoView({ block: 'start' }); }
-      else if (mode === 'new') await B.form(view, menu);
+      else
+      /* demo:end */
+      if (mode === 'new') await B.form(view, menu);
       else if (mode === 'edit' && id != null) await B.form(view, menu, id);
       else await B.list(view, menu, { filter: new URLSearchParams(qs || '').get('f') ?? undefined });
     } catch (err) {

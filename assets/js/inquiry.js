@@ -5,7 +5,7 @@
 
    도구 줄 [총 N건 · 지점 칩(전체 / 창원점 / 마산점, 선택 = --color-accent) | 상담문의하기 →] → 목록 → 페이지 번호(한 페이지 15개) → [상담문의하기 →]
      '내 문의': 이 탭에서 쓴 글(sessionStorage witee-inquiry-mine — common.js 폼이 남김) 제목 옆 표시. 방금 쓴 글(witee-inquiry-just)은 옅은 파랑 배경으로 잠깐 강조
-     PC: 표 [번호 | 지점 | 진료과목 | 제목(자물쇠) | 작성자(김○○) | 상태 | 작성일]
+     PC: 표 [번호 | 지점 | 진료과목 | 제목(자물쇠) | 작성자(홍*동) | 상태 | 작성일]
      모바일(768px 이하): 같은 표를 카드형으로 [지점 · 상태 / 제목 / 작성자 · 날짜]
    상태(지점·페이지)는 주소에 남긴다 → ?branch=masan&page=2 (뒤로가기·새로고침 그대로)
    행을 누르면 비밀번호 팝업(UI.dialog) → 맞으면 같은 팝업에 본인 문의 내용·답변 (연락처는 010-****-5678)
@@ -55,8 +55,12 @@
     let just = null;
     try { just = Number(sessionStorage.getItem('witee-inquiry-just')) || null; sessionStorage.removeItem('witee-inquiry-just'); } catch (e) { /* 강조 없음 */ }
 
+    /* demo:start */
     // 방금 작성 페이지에서 접수하고 돌아왔는데 병원에 전달되지 않는 시안이면 목록 위에 안내 (키가 등록되면 안 보임)
     const demoNote = just && !window.UI.deliveryReady() ? `<p class="inq-board__demo" role="status">${window.UI.demoHtml()}</p>` : '';
+    /* demo:else
+    const demoNote = '';
+    demo:end */
     root.innerHTML = `${demoNote}
       <div class="inq-board__tools">
         <div class="inq-board__left">

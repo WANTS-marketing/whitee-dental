@@ -18,7 +18,9 @@
   <script src="../assets/js/api.js" defer></script>
 </head>
 <body class="adm-login-page">
+  <!-- demo:start -->
   <!-- ⚠️ 시안: 화면 흐름만 있는 로그인 — 보안 기능이 아님. 서버 연결 시 서버 인증·세션 필수 (docs/API-SPEC.md '관리자 인증') -->
+  <!-- demo:end -->
   <main class="adm-login">
     <h1 class="adm-login__logo">화이트e치과 <small>ADMIN</small></h1>
     <form class="adm-login__form" novalidate data-login>
@@ -33,20 +35,24 @@
       </div>
       <p class="form__msg adm-login__msg" role="alert" data-login-msg></p>
       <button class="btn adm-btn-accent adm-login__btn" type="submit">로그인</button>
+      <!-- demo:start -->
       <p class="adm-login__demo">시안 화면입니다. 실제 인증은 서버 연결 후 적용됩니다.</p>
+      <!-- demo:end -->
     </form>
     <a class="adm-login__home" href="../index.html">← 홈페이지로</a>
   </main>
   <script>
-    /* 관리자 로그인 (시안) — API.login 만 부른다. 성공하면 return(관리자 화면 안 주소)으로, 없으면 index.html */
+    /* 관리자 로그인 — API.login 만 부른다. 성공하면 return(관리자 화면 안 주소)으로, 없으면 index.html */
     document.addEventListener('DOMContentLoaded', async () => {
       const form = document.querySelector('[data-login]');
       const msg = document.querySelector('[data-login-msg]');
       const ret = new URLSearchParams(location.search).get('return') || '';
       const target = /^index\.html([?#]|$)/.test(ret) ? ret : 'index.html'; // 다른 사이트로 넘기지 않게 관리자 화면 주소만
+      /* demo:start */
       // 이미 로그인한 탭이면 바로 관리자 화면으로 (시안 ?mock=admin 으로 연 로그인 화면은 폼을 보여 준다)
       const demo = new URLSearchParams(location.search).get('mock') === 'admin';
       if (!demo && (await window.API.checkSession()).ok) { location.replace(target); return; }
+      /* demo:end */
       form.addEventListener('input', (e) => { e.target.removeAttribute('aria-invalid'); msg.textContent = ''; });
       form.addEventListener('submit', async (e) => {
         e.preventDefault();
@@ -59,7 +65,7 @@
           msg.textContent = res.error.message;
           const el = form.elements[res.error.field === 'id' ? 'id' : 'password'];
           if (res.error.field) el.setAttribute('aria-invalid', 'true');
-          if (res.error.code === 'UNAUTHORIZED') form.elements.password.value = '';
+          if (res.error.code !== 'VALIDATION') form.elements.password.value = '';
           el.focus();
           return;
         }
