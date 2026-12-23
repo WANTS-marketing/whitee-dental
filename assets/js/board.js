@@ -109,12 +109,14 @@
   const LOCK_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/></svg>';
   /* 2026-11-09: [BEFORE | AFTER] 나란히. 로그인 전 = 두 칸 모두 흐림 자리 + 가운데 '로그인 후 확인하실 수 있습니다' + 로그인(카드 전체가 로그인으로 감)
      로그인 후 = 사진(없으면 회색 '사진 자리' — 시안·예시 사례) */
+  const MEMBER = window.WD_FEATURES?.member !== false; // 회원 기능이 꺼져 있으면(업로드본) 로그인 대신 '내원 상담 시 안내'
+  const LOCK_TEXT = MEMBER ? '로그인 후 확인하실 수 있습니다' : '내원 상담 시 안내';
   function casePair(r, locked) {
     const { img, esc } = window.UI;
     const half = (src, tag, alt) => `<span class="case-pair__half img-ph${locked ? ' is-locked' : ''}">${src ? `<img src="${img(src)}" alt="${locked ? '' : alt}" loading="lazy" decoding="async">` : `<span class="case-pair__ph"${locked ? ' aria-hidden="true"' : ''}>${locked ? '' : '사진 자리'}</span>`}<span class="case-pair__tag">${tag}</span></span>`;
     return half(locked ? null : r.beforeImage, 'BEFORE', `${esc(r.title)} 치료 전`)
       + half(locked ? null : r.afterImage, 'AFTER', `${esc(r.title)} 치료 후`)
-      + (locked ? `<span class="case-pair__lock">${LOCK_SVG}<span class="case-pair__lock-text">로그인 후 확인하실 수 있습니다</span><span class="case-pair__login">로그인</span></span>` : '');
+      + (locked ? `<span class="case-pair__lock">${LOCK_SVG}<span class="case-pair__lock-text">${LOCK_TEXT}</span>${MEMBER ? '<span class="case-pair__login">로그인</span>' : ''}</span>` : '');
   }
   const caseLoginHref = (id) => `../member/login.html?return=${encodeURIComponent(`community/case-view.html?id=${id}`)}`;
 
@@ -182,13 +184,13 @@
     const tagsOf = (r) => `${cfg.pinned && r.pinned ? '<span class="board-tag">공지</span>' : ''}${r.branch && board !== 'news' ? branchBadge(r.branch) : ''}`;
     const metaOf = (r) => `<time datetime="${esc(r.date)}">${fullDate(r.date)}</time>${hasViews ? `<span class="board-views">조회 ${r.views.toLocaleString('ko-KR')}</span>` : ''}`;
     // 치료사례 로그인 전: 카드를 누르면 로그인(로그인 후 그 사례로 돌아옴 — pages.js loginReturnUrl)
-    const href = (r) => (board === 'cases' && locked ? caseLoginHref(r.id) : `${cfg.view}?id=${encodeURIComponent(r.id)}${window.API.mockQuery ? window.API.mockQuery() : ''}`);
+    const href = (r) => (board === 'cases' && locked && MEMBER ? caseLoginHref(r.id) : `${cfg.view}?id=${encodeURIComponent(r.id)}${window.API.previewQuery ? window.API.previewQuery() : ''}`);
     // 빈 상태 박스 (공지사항 0개 · 지점 필터 결과 0개) — 버튼: 진료시간·오시는길 / 상담문의
     const EMPTY_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10v4a1 1 0 001 1h2l5 4V5L7 9H5a1 1 0 00-1 1z"/><path d="M16 9a4 4 0 010 6M18.5 6.5a7.5 7.5 0 010 11"/></svg>';
     const emptyBoxHtml = () => `<li class="board-empty"><span class="board-empty__icon">${EMPTY_ICON}</span><p class="board-empty__title">${esc(cfg.emptyBox.title)}</p><p class="board-empty__desc">${esc(cfg.emptyBox.desc)}</p><p class="board-empty__btns"><a class="board-empty__btn board-empty__btn--fill" href="../about/clinic.html">진료시간·오시는길</a><a class="board-empty__btn" href="../faq/contact.html">상담문의</a></p></li>`;
     const lineHtml = (r, no) => `<li id="${cfg.idPrefix}-${esc(r.id)}">${window.UI.noticeLine(r, { href: href(r), no, table: true })}</li>`;
     const thumbHtml = (r, cls) => (cfg.pair ? `<span class="${cls} case-pair">${casePair(r, locked)}</span>`
-      : `<span class="${cls} img-ph${locked ? ' is-locked' : ''}"><img src="${img(cfg.thumb(r))}" alt="" loading="lazy" decoding="async">${locked ? '<span class="board-lock">로그인 후 확인</span>' : ''}</span>`);
+      : `<span class="${cls} img-ph${locked ? ' is-locked' : ''}"><img src="${img(cfg.thumb(r))}" alt="" loading="lazy" decoding="async">${locked ? `<span class="board-lock">${MEMBER ? '로그인 후 확인' : LOCK_TEXT}</span>` : ''}</span>`);
 
     const cardHtml = (r) => `
       <li class="board-card${r.pinned && cfg.pinned ? ' is-pinned' : ''}" id="${cfg.idPrefix}-${esc(r.id)}">
@@ -392,7 +394,7 @@
         const info = [['진료 분류', post.categoryLabel || post.categoryName], ['치료 기간', post.period], ['발치 여부', post.extraction]].filter(([, v]) => v);
         body = `<div class="case-view${locked ? ' is-locked' : ''}">
             ${fig(post.beforeImage, 'BEFORE', '치료 전')}${fig(post.afterImage, 'AFTER', '치료 후')}
-            ${locked ? `<span class="case-view__lock">${LOCK_SVG}<span>로그인 후 확인하실 수 있습니다</span><a class="btn btn--point case-view__login" href="../member/login.html?return=${back}">로그인</a></span>` : ''}
+            ${locked ? `<span class="case-view__lock">${LOCK_SVG}<span>${LOCK_TEXT}</span>${MEMBER ? `<a class="btn btn--point case-view__login" href="../member/login.html?return=${back}">로그인</a>` : ''}</span>` : ''}
           </div>
           ${info.length ? `<dl class="case-view__info">${info.map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>` : ''}
           ${post.body ? `<p class="case-view__body">${esc(post.body)}</p>` : ''}

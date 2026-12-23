@@ -12,19 +12,19 @@
      0) 먼저 scripts/build-all.js(내용 생성)를 실행 — 바뀐 파일이 생기거나 작업 폴더에 커밋 안 된 파일이 있으면 멈춤 (2026-12-08)
         업로드 폴더는 main 기준이라 생성 결과를 커밋·main 반영한 뒤 다시 실행해야 들어감
         지금 브랜치에 main 에 없는 커밋이 있으면 경고만 (main 반영을 잊었는지 확인용)
-     1) 사이트가 쓰는 파일만 복사 (INCLUDE) — docs · scripts · admin · README · .github 등은 넣지 않음
+     1) 사이트가 쓰는 파일만 복사 (INCLUDE) — docs · scripts · README · .github 등은 넣지 않음
      1-1) HTML 원본 → PHP 5.6 변환 (scripts/lib/php.js, 2026-12-23) — 페이지 .php · 공통 부분 inc/ · 사이트 안 링크 .php. 저장소 원본은 HTML 그대로
-     2) 빼는 파일 (EXCLUDE): 관리자 전용 JS·CSS, develop 미리보기 띠(preview.js), 안 쓰는 이미지
-     3) assets/js/config.js 생성 (scripts/build-config.js 와 같은 방식 — 프로젝트 루트 .env 또는 환경변수)
+     2) 빼는 파일 (EXCLUDE): 시안 전용 파일(시연 데이터 내보내기 · 연습용 상담 데이터), develop 미리보기 띠(preview.js), 안 쓰는 이미지
+     3) DB 접속 정보 inc/config.local.php — 작업 폴더에 있으면 dist-ftp/inc/ 에 복사, 없으면 경고 (내용은 읽거나 출력하지 않음)
      4) 검색 차단: robots.txt 전체 금지 + inc/config.php SEARCH_OPEN false(모든 페이지 noindex, nofollow), sitemap.xml · rss.xml 제외
         검색 허용(scripts/site.config.js SEARCH_OPEN — REF 에 커밋된 값)이면 넣지 않고 sitemap.xml · rss.xml 포함 + robots.txt 에 Sitemap 줄. ALWAYS_BLOCKED(항상 차단) 페이지는 계속 noindex, nofollow
      5) .htaccess (Apache): 예전 .html 주소 → .php 301, inc/ 차단, 404 → /404.php, http→https 이동은 주석(인증서 적용 확인 후 해제)
         + 빈 이미지 칸의 자리표시 글자(파일명 · 권장 크기) 숨김 — sub.css 끝에 한 줄 추가 (업로드본만)
-     6) 마지막에 검사 — 검색 차단·admin 제외·빠진 파일이 없는지 · .html 링크가 남지 않았는지 · 없는 페이지로 가는 링크 · PHP 5.6 문법(scripts/check-php.js). 문제가 있으면 오류로 끝남
+     6) 마지막에 검사 — 검색 차단·시안 코드(?mock= · '시안' 문구)·빠진 파일이 없는지 · .html 링크가 남지 않았는지 · 없는 페이지로 가는 링크 · PHP 5.6 문법(scripts/check-php.js). 문제가 있으면 오류로 끝남
      7) 바뀐 파일 목록 (2026-12-08) — 만든 파일의 목록·해시를 scripts/.ftp-manifest.json 에 저장(git 에 안 올림)하고,
         다음 실행 때 지난번과 비교해 '서버에 올릴 파일(새로·바뀜)' · '서버에서 지울 파일(없어짐)' 을 출력
         → 만든 뒤 실제로 올리지 않았다면 다음 비교가 어긋남: 이번 목록을 다 올리거나, scripts/.ftp-manifest.json 을 지난 업로드 때 것으로 되돌릴 것
-        기록이 없으면 --since <커밋> 으로 git 비교 (원본 파일 기준이라 inc/config.php · head.php · schema.php · robots.txt · .htaccess · config.js 같은 생성 파일은 빠짐)
+        기록이 없으면 --since <커밋> 으로 git 비교 (원본 파일 기준이라 inc/config.php · head.php · schema.php · robots.txt · .htaccess 같은 생성 파일은 빠짐)
    ========================================================================== */
 const fs = require('fs');
 const path = require('path');
@@ -41,18 +41,20 @@ const SINCE = args.includes('--since') ? args[args.indexOf('--since') + 1] : '';
 const MANIFEST = path.join(__dirname, '.ftp-manifest.json');
 
 /* ---------- 1) 넣을 것: 맨 위 파일·폴더 ----------
-   admin/ 은 넣지 않는다 — 서버 인증이 붙기 전이라 ?mock=admin 으로 누구나 들어갈 수 있음 (관리자 시안은 github.io 주소에서 확인)
+   admin/ = PHP 로그인이 붙은 관리자(상담 문의만) · inc/ · setup/ = 서버 코드 (2026-12-23)
+   inc/config.local.php(DB 접속 정보)는 git 에 없음 → 작업 폴더에 있으면 복사, 없으면 경고
    sitemap.xml · rss.xml 은 검색 허용(SEARCH_OPEN)일 때만 넣는다 — 아래에서 추가
    .nojekyll(GitHub Pages 전용)도 넣지 않음 */
 const INCLUDE = [
   'index.html', '404.html', 'fee.html', 'terms.html', 'privacy.html', 'favicon.ico', 'apple-touch-icon.png', 'site.webmanifest', 'robots.txt',
-  'about/', 'treatment/', 'community/', 'faq/', 'encyclopedia/', 'member/', 'components/', 'assets/',
+  'about/', 'treatment/', 'community/', 'faq/', 'encyclopedia/', 'member/', 'components/', 'assets/', 'admin/', 'inc/', 'setup/',
 ];
 
 /* ---------- 2) 빼는 것 ---------- */
 const EXCLUDE = new Set([
-  // 관리자 페이지 전용 (admin/ 을 빼므로 쓰는 곳 없음)
-  'assets/js/admin.js', 'assets/js/admin-board.js', 'assets/js/admin-export.js', 'assets/css/admin.css',
+  'inc/config.local.php.example', // 채워 쓰는 견본 — 서버에는 필요 없음
+  // 시안에서만 쓰는 것: 시연 데이터 내보내기 · 상담·회원 연습용 데이터(비밀번호 포함)
+  'assets/js/admin-export.js', 'assets/data/inquiries.json', 'assets/data/members.json',
   // develop 미리보기 띠 — develop/ 하위 주소 배포 때만 쓰임 (scripts/build-preview.js)
   'assets/js/preview.js',
   // 작업용 메모 · 원본
@@ -140,12 +142,13 @@ try { // 원격보다 뒤처졌으면 알려 주기만 (가져오지는 않음)
 } catch (e) { /* 원격 브랜치 없음 */ }
 
 // 주소 · 검색 설정 — 작업 폴더가 아니라 REF 에 커밋된 scripts/site.config.js
-const CONFIG = { SITE_URL: '', SEARCH_OPEN: false, ALWAYS_BLOCKED: [], VERIFY: {} };
+const CONFIG = { SITE_URL: '', SEARCH_OPEN: false, ALWAYS_BLOCKED: [], VERIFY: {}, FEATURES: { consult: false, member: false } };
 try {
   const mod = { exports: {} };
   require('vm').runInNewContext(git('show', `${REF}:scripts/site.config.js`).toString('utf8'), { module: mod });
   Object.assign(CONFIG, mod.exports);
 } catch (e) { console.error(`✖ ${REF} 에 scripts/site.config.js 가 없음 — main 에 반영한 뒤 다시 실행`); process.exit(1); }
+if (CONFIG.FEATURES.member) { console.error('✖ FEATURES.member 는 2단계 — 회원 서버 기능이 아직 없어 켤 수 없음 (scripts/site.config.js)'); process.exit(1); }
 const ALLOW_INDEX = CONFIG.SEARCH_OPEN || args.includes('--allow-index');
 if (ALLOW_INDEX) INCLUDE.push('sitemap.xml', 'rss.xml');
 const isNoindex = (f) => CONFIG.ALWAYS_BLOCKED.some((p) => (p.endsWith('/') ? f.startsWith(p) : p === f));
@@ -183,23 +186,17 @@ const write = (rel, data) => {
 };
 const isPage = (f) => f.endsWith('.html') && !f.startsWith('components/') && !f.startsWith('assets/'); // 페이지 = 맨 위·하위 폴더의 .html (조각 파일 제외)
 const srcPages = picked.map((x) => x.file).filter(isPage);
-const texts = new Map(picked.filter((x) => isPage(x.file) || /^components\/.*\.html$|^assets\/js\/.*\.js$|^assets\/data\/[^/]+\.json$/.test(x.file)).map((x) => [x.file, blobs.get(x.file).toString('utf8')]));
-const site = convertSite({ files: texts, pages: srcPages, siteUrl: CONFIG.SITE_URL, open: ALLOW_INDEX, verify: CONFIG.VERIFY, isBlocked: isNoindex });
+const texts = new Map(picked.filter((x) => isPage(x.file) || /^components\/.*\.html$|^assets\/js\/.*\.js$|^assets\/css\/.*\.css$|^assets\/data\/[^/]+\.json$/.test(x.file)).map((x) => [x.file, blobs.get(x.file).toString('utf8')]));
+const site = convertSite({ files: texts, pages: srcPages, siteUrl: CONFIG.SITE_URL, open: ALLOW_INDEX, verify: CONFIG.VERIFY, isBlocked: isNoindex, features: CONFIG.FEATURES });
 const dropped = new Set(site.removed);
 for (const x of picked) if (!dropped.has(x.file) && !site.files.has(x.file)) write(x.file, blobs.get(x.file));
 for (const [f, text] of site.files) write(f, text);
 const pages = srcPages.map((f) => f.replace(/\.html$/, '.php'));
 
-// 3) config.js — build-config.js 와 같은 값 (.env 또는 환경변수, 공개용 키만)
-const PUBLIC_KEYS = ['WEB3FORMS_ACCESS_KEY', 'SUPABASE_URL', 'SUPABASE_ANON_KEY'];
-const envFile = path.join(ROOT, '.env');
-const dotenv = fs.existsSync(envFile) ? Object.fromEntries(fs.readFileSync(envFile, 'utf8').split(/\r?\n/).map((l) => l.trim())
-  .filter((l) => l && !l.startsWith('#') && l.includes('='))
-  .map((l) => { const i = l.indexOf('='); return [l.slice(0, i).trim(), l.slice(i + 1).trim().replace(/^["']|["']$/g, '')]; })) : {};
-const env = { ...dotenv, ...process.env };
-const config = Object.fromEntries(PUBLIC_KEYS.map((k) => [k, env[k] || '']));
-write('assets/js/config.js', `/* 자동 생성 파일 — 직접 수정하지 말 것 (scripts/build-ftp.js) */\nwindow.SITE_CONFIG = ${JSON.stringify(config, null, 2)};\n`);
-const emptyKeys = PUBLIC_KEYS.filter((k) => !config[k]);
+// 3) DB 접속 정보 — git 에 없는 파일이라 작업 폴더에서 그대로 복사
+const LOCAL_CONFIG = 'inc/config.local.php';
+const hasLocalConfig = fs.existsSync(path.join(ROOT, LOCAL_CONFIG));
+if (hasLocalConfig) fs.copyFileSync(path.join(ROOT, LOCAL_CONFIG), path.join(OUT, LOCAL_CONFIG));
 
 // 4) 검색 차단 — 페이지 noindex 는 inc/config.php SEARCH_OPEN + 페이지별 $page['noindex'] (inc/head.php 가 출력)
 write('robots.txt', ALLOW_INDEX ? robotsTxt(true, CONFIG.SITE_URL) : ROBOTS_TXT);
@@ -216,10 +213,9 @@ fs.appendFileSync(path.join(OUT, SLOT_CSS), SLOT_RULE);
 /* ---------- 6) 검사 ---------- */
 const problems = [];
 const exists = (rel) => fs.existsSync(path.join(OUT, rel));
-if (exists('admin')) problems.push('admin/ 폴더가 들어 있음');
 if (!fs.readFileSync(path.join(OUT, SLOT_CSS), 'utf8').includes('.t-slot__ph { visibility: hidden; }')) problems.push('자리표시 글자 숨김 규칙이 없음');
-for (const f of [...EXCLUDE].filter((f) => f.startsWith('assets/js/') || f.startsWith('assets/css/'))) if (exists(f)) problems.push(`빼야 할 파일이 들어 있음: ${f}`);
-for (const f of ['index.php', '404.php', 'inc/config.php', 'inc/schema.php', 'inc/head.php', 'inc/header.php', 'inc/quick.php', 'inc/footer.php', 'inc/.htaccess', 'robots.txt', 'favicon.ico', 'apple-touch-icon.png', 'site.webmanifest', 'assets/images/icons/icon-192.png', 'assets/images/icons/icon-512.png', '.htaccess', 'assets/js/config.js']) if (!exists(f)) problems.push(`없음: ${f}`);
+for (const f of [...EXCLUDE].filter((f) => /^(?:assets\/(?:js|css|data)|inc)\//.test(f))) if (exists(f)) problems.push(`빼야 할 파일이 들어 있음: ${f}`);
+for (const f of ['index.php', '404.php', 'inc/config.php', 'inc/schema.php', 'inc/head.php', 'inc/header.php', 'inc/quick.php', 'inc/footer.php', 'inc/.htaccess', 'inc/api/.htaccess', 'inc/api/inquiry.php', 'inc/server.php', 'inc/inquiries.php', 'inc/admin-auth.php', 'inc/admin-api.php', 'admin/index.php', 'admin/login.php', 'admin/api.php', 'setup/install.php', 'member/index.php', 'robots.txt', 'favicon.ico', 'apple-touch-icon.png', 'site.webmanifest', 'assets/images/icons/icon-192.png', 'assets/images/icons/icon-512.png', '.htaccess']) if (!exists(f)) problems.push(`없음: ${f}`);
 if (!ALLOW_INDEX) {
   const robots = fs.readFileSync(path.join(OUT, 'robots.txt'), 'utf8');
   if (!/^User-agent:\s*\*\s*$/m.test(robots) || !/^Disallow:\s*\/\s*$/m.test(robots)) problems.push('robots.txt 가 전체 금지가 아님');
@@ -232,10 +228,27 @@ if (!ALLOW_INDEX) {
 // 검색 차단 설정 · 항상 차단 페이지
 const text = (f) => fs.readFileSync(path.join(OUT, f), 'utf8');
 if (!text('inc/config.php').includes(`define('SEARCH_OPEN', ${ALLOW_INDEX});`)) problems.push('inc/config.php SEARCH_OPEN 값이 설정과 다름');
+// 관리자 화면은 로그인 확인이 맨 앞 · 회원 페이지는 메인으로 이동만
+for (const f of ['admin/index.php', 'admin/login.php']) if (!/^<\?php\n\/\*[\s\S]*?\*\/\nrequire [^\n]*config\.php';\nrequire [^\n]*admin-auth\.php';\nwd_admin_page\(/.test(text(f))) problems.push(`${f}: 로그인 확인이 맨 앞에 없음`);
+if (!/Require all denied/.test(text('inc/.htaccess'))) problems.push('inc/.htaccess: 외부 접근 차단이 없음');
+// 시안 장치·문구가 남지 않았는지 (글자가 든 모든 파일 — 주석 포함)
+const walkOut = (dir = '') => fs.readdirSync(path.join(OUT, dir), { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walkOut(`${dir}${e.name}/`) : [`${dir}${e.name}`]));
+for (const f of walkOut().filter((x) => /\.(?:php|js|css|html|json|xml|txt|webmanifest)$/.test(x) && x !== LOCAL_CONFIG)) {
+  const src = text(f);
+  const hit = src.match(/.{0,30}(?:\bmock|\?mock|witee-(?:admin|inquiries-demo|member-session|demo-login)|시안|시연|WEB3FORMS|web3forms|\[더미\]).{0,30}/i);
+  if (hit) problems.push(`${f}: 시안 코드·문구가 남음 — ${hit[0].trim()}`);
+  if (f.endsWith('.js')) try { new (require('vm').Script)(src, { filename: f }); } catch (e) { problems.push(`${f}: 자바스크립트 문법 오류 — ${e.message}`); }
+}
+for (const f of pages) if (/<form (?![^>]*method="post")[^>]*data-(?:inquiry-form|login)\b/.test(text(f))) problems.push(`${f}: 상담·로그인 폼에 method="post" 가 없음`);
+const memberPages = new Set(pages.filter((f) => f.startsWith('member/')));
+const adminPages = new Set(pages.filter((f) => f.startsWith('admin/')));
+for (const f of memberPages) if (!text(f).includes("header('Location: ../index.php', true, 302);")) problems.push(`${f}: 회원 기능이 꺼져 있는데 메인으로 이동하지 않음`);
+for (const f of [...pages, 'inc/header.php', 'inc/footer.php', 'inc/quick.php']) if (/href="[^"]*member\//.test(text(f))) problems.push(`${f}: 회원 링크가 남음`);
 const movedPages = new Set(site.moved.map(([f]) => f.replace(/\.html$/, '.php')));
 for (const f of pages) {
   if (movedPages.has(f)) { if (!text(f).includes(', true, 301);')) problems.push(`${f}: 301 이동이 아님`); continue; }
-  const blocked = f === '404.php' ? text(f).includes('<meta name="robots" content="noindex, nofollow">') : text(f).includes("    'noindex' => true,");
+  if (memberPages.has(f)) continue;
+  const blocked = f === '404.php' || adminPages.has(f) ? text(f).includes('<meta name="robots" content="noindex, nofollow">') : text(f).includes("    'noindex' => true,");
   if (blocked !== isNoindex(f.replace(/\.php$/, '.html'))) problems.push(`${f}: ${blocked ? '항상 차단 목록에 없는데 차단됨' : '항상 차단 페이지인데 noindex 가 아님'}`);
 }
 // .html 이 남지 않았는지 + 사이트 안 링크가 실제 페이지로 가는지
@@ -264,12 +277,11 @@ if (exists('index_old.php')) problems.push('index_old.php 는 서버 기존 파�
 for (const f of [...pages, ...(ALLOW_INDEX ? ['sitemap.xml', 'rss.xml'] : [])]) {
   if (/https?:\/\/[^\s"'<]*(?:github\.io|dnpgram)/.test(fs.readFileSync(path.join(OUT, f), 'utf8'))) problems.push(`${f}: 시안 주소(github.io 등)가 남아 있음`);
 }
-// 남은 페이지·스크립트가 빠진 파일(admin · preview.js)을 부르고 있지 않은지
-const shipped = picked.map((x) => x.file).filter((f) => /\.(js|css)$/.test(f)).concat(pages);
-for (const f of shipped) {
-  const s = fs.readFileSync(path.join(OUT, f), 'utf8');
-  if (/(src|href)=["'][^"']*admin\//.test(s)) problems.push(`${f}: admin/ 링크가 있음`);
-  if (/<script[^>]+src=["'][^"']*assets\/js\/(preview|admin[\w-]*)\.js/.test(s) || /<link[^>]+href=["'][^"']*assets\/css\/admin\.css/.test(s)) problems.push(`${f}: 뺀 JS·CSS 를 부름`);
+// 남은 페이지·스크립트가 빠진 파일을 부르고 있지 않은지 · 공개 페이지에 관리자 링크가 없는지
+for (const f of pages) {
+  const src = text(f);
+  if (!adminPages.has(f) && /(src|href)=["'][^"']*admin\//.test(src)) problems.push(`${f}: admin/ 링크가 있음`);
+  for (const [, url] of src.matchAll(/<(?:script|link)[^>]+(?:src|href)="((?:\.\.?\/)[^"?]*\.(?:js|css))"/g)) if (!exists(path.posix.join(path.posix.dirname(f), url))) problems.push(`${f}: 없는 파일을 부름 — ${url}`);
 }
 
 (async () => {
@@ -282,16 +294,18 @@ const sizeOf = (dir) => fs.readdirSync(dir, { withFileTypes: true }).reduce((n, 
 const count = (dir) => fs.readdirSync(dir, { withFileTypes: true }).reduce((n, e) => n + (e.isDirectory() ? count(path.join(dir, e.name)) : 1), 0);
 const mb = (n) => `${(n / 1048576).toFixed(1)}MB`;
 console.log(`dist-ftp/ 생성 — ${REF} (${commit}) · 파일 ${count(OUT)}개 · ${mb(sizeOf(OUT))}`);
-console.log(`  PHP: 페이지 ${pages.length}개(그중 301 이동 ${site.moved.length}개) + inc/ 6개`);
+console.log(`  PHP: 페이지 ${pages.length}개(그중 301 이동 ${site.moved.length}개) + inc/ · setup/`);
 console.log(`  검색 차단: ${ALLOW_INDEX ? `넣지 않음 — 검색 허용 (sitemap.xml · rss.xml 포함, 항상 차단 ${pages.filter((f) => isNoindex(f.replace(/\.php$/, '.html'))).length}개는 유지)` : `robots.txt 전체 금지 + 페이지 ${pages.length}개 noindex, nofollow · sitemap.xml · rss.xml 제외`} · 주소 ${CONFIG.SITE_URL}`);
 console.log(`  뺀 이미지 ${skippedImages.length}개 (${mb(skippedImages.reduce((n, x) => n + Number(git('cat-file', '-s', x.sha).toString()), 0))}) — 목록은 이 파일 EXCLUDE · temp/ 중 실제 사진이 있는 것`);
-if (emptyKeys.length) console.warn(`  ⚠ config.js 비어 있는 값: ${emptyKeys.join(', ')} — 상담 폼이 '시안 화면입니다'로 보이고 병원에 전달되지 않음 (.env 확인)`);
+console.log(`  기능: 상담 문의 ${CONFIG.FEATURES.consult ? '켬' : '끔'} · 회원 ${CONFIG.FEATURES.member ? '켬' : '끔(2단계)'}`);
+if (hasLocalConfig) console.log(`  DB 접속 정보: ${LOCAL_CONFIG} 포함 — dist-ftp 를 다른 사람에게 보내거나 압축해 공유하지 말 것`);
+else console.warn(`  ⚠ ${LOCAL_CONFIG} 이 없음 — 이대로 올리면 상담 접수·관리자 로그인이 되지 않는다. ${LOCAL_CONFIG}.example 을 복사해 DB 정보를 채운 뒤 다시 실행`);
 if (missingExclude.length) console.warn(`  참고: EXCLUDE 에 있지만 ${REF} 에 없는 파일 ${missingExclude.length}개 (지워졌으면 목록에서 빼도 됨): ${missingExclude.join(', ')}`);
 if (problems.length) {
   console.error(`\n✖ 검사 실패 ${problems.length}건\n  - ${problems.join('\n  - ')}`);
   process.exit(1);
 }
-console.log('  검사 통과 — admin 없음 · 빠진 필수 파일 없음' + (ALLOW_INDEX ? '' : ' · 검색 차단 확인'));
+console.log('  검사 통과 — 시안 코드·문구 없음 · 빠진 필수 파일 없음' + (ALLOW_INDEX ? '' : ' · 검색 차단 확인'));
 
 /* ---------- 7) 바뀐 파일 목록 ---------- */
 const crypto = require('crypto');

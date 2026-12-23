@@ -321,6 +321,7 @@
     } catch (e) { /* 표시만 못 함 */ }
   }
   const DONE_TEXT = '접수되었습니다. 상담 현황에서 답변을 확인하실 수 있습니다.';
+  /* demo:start */
   /* 시안 안내 — 접수가 병원에 전달되지 않을 때(api.js isDeliveryReady() = false: Web3Forms 키·서버 없음)
      모든 상담 폼 전송 버튼 아래 작은 글씨 + 접수 완료 문구 대신. 키가 등록되면 자동으로 사라지고 원래 '접수되었습니다' */
   const deliveryReady = () => !!window.API?.isDeliveryReady?.();
@@ -328,6 +329,12 @@
   const demoTitle = () => (window.API?.isPreview?.() ? '미리보기 화면입니다' : '시안 화면입니다');
   const demoText = () => (window.API?.isPreview?.() ? '미리보기 화면에서는 실제로 접수되지 않습니다.' : '시안 화면입니다. 실제로 병원에 전달되지 않습니다.');
   const demoHtml = () => esc(demoText());
+  /* demo:else
+  const deliveryReady = () => true; // 서버에 저장됨
+  const demoTitle = () => '';
+  const demoText = () => '';
+  const demoHtml = () => '';
+  demo:end */
   function inquiryForm(form, { onSuccess, demoNote = true } = {}) {
     const msg = form.querySelector('.form__msg');
     const submitBtn = form.querySelector('[type="submit"]');
@@ -347,14 +354,16 @@
     const pw = form.elements.password;
     pw?.addEventListener('input', () => { const v = pw.value.replace(/\D/g, '').slice(0, 4); if (v !== pw.value) pw.value = v; });
 
+  /* demo:start */
     // 시안 안내 — 전송 버튼(작성 페이지는 버튼 줄) 바로 아래 (demoNote: false 면 생략 — 메인 FAQ 빠른 질문 박스)
-    if (demoNote && !deliveryReady() &&!form.querySelector('.form__demo')) {
+    if (demoNote && !deliveryReady() && !form.querySelector('.form__demo')) {
       const note = document.createElement('p');
       note.className = 'form__demo';
       note.innerHTML = demoHtml();
       (submitBtn.closest('.form__actions') || submitBtn).after(note);
     }
 
+  /* demo:end */
     const done = (result) => {
       if (form.dataset.successUrl && result.data?.id) {
         const to = new URL(form.dataset.successUrl, location.href);
@@ -394,6 +403,8 @@
           content,
           contentRequired: !!f.message,
           source: form.dataset.inquiryForm || '상담문의',
+          agree: !!f.agree?.checked, // 동의·숨김 칸은 서버가 다시 확인 (업로드본)
+          website: f.website?.value || '',
         });
         if (result.ok) { setMsg(''); rememberMine(result.data.id); done(result); } else fail(result.error.message, result.error.field && f[result.error.field === 'content' ? 'message' : result.error.field]);
       } catch (err) {

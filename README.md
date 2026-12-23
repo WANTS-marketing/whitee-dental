@@ -12,7 +12,7 @@
 - 순수 HTML / CSS / JavaScript (프레임워크·빌드 도구 없음)
 - 폰트: Pretendard (jsDelivr CDN)
 - 호스팅: GitHub Pages (GitHub Actions로 배포)
-- 상담문의: 게시판형 — FAQ > 상담문의 = 목록(`faq/contact.html`) · 작성(`faq/contact-write.html`). 지금은 **서버 없는 시안**(더미 JSON + 브라우저 탭 저장). 병원 메일 알림은 Web3Forms(**임시** — 운영에서는 서버 DB 저장으로 대체, 처리방침에 Web3Forms 없음 · `docs/API-SPEC.md` 2-1)
+- 상담문의: 게시판형 — FAQ > 상담문의 = 목록(`faq/contact.html`) · 작성(`faq/contact-write.html`). github.io 는 **서버 없는 시안**(더미 JSON + 브라우저 저장), FTP 업로드본은 **PHP·MySQL 서버 저장**(2026-12-23, `docs/HANDOVER.md` '상담 문의 · 관리자 서버 기능'). 병원 메일 알림은 Web3Forms(**임시** — 운영에서는 서버 DB 저장으로 대체, 처리방침에 Web3Forms 없음 · `docs/API-SPEC.md` 2-1)
 - 서버 연결: `docs/API-SPEC.md` 참고, `assets/js/api.js` 함수 안쪽만 교체 (특정 서비스에 묶이지 않음)
 
 ### 시안 확인용 더미 비밀번호
@@ -102,11 +102,13 @@ index.html                 메인
 about/ treatment/ community/ faq/ encyclopedia/ member/   서브페이지
 fee.html, terms.html, privacy.html   비급여 진료비용, 이용약관, 개인정보처리방침
 admin/                     관리자 화면 (시안) — index.html(대시보드·상담문의·팝업 관리·공지·치과소식·치료사례·치과활동·FAQ) · login.html
+inc/ setup/ admin/api.php   업로드본 서버 코드 (PHP 5.6 — 상담문의·관리자·설치). DB 접속 정보 inc/config.local.php 는 git 에 없음
 components/                공통 헤더·푸터·퀵메뉴 (include.js가 삽입)
 assets/css/                variables.css(디자인 토큰) · common.css · main.css(메인) · sub.css(서브 콘텐츠 블록) · admin.css
 assets/js/
   site-data.js             지점 정보·의료진·SNS 주소  ← 병원 정보 수정은 여기서
   api.js                   데이터 함수 전부(게시판·상담문의·로그인 상태) — 서버 연결 때 바꾸는 파일 (docs/API-SPEC.md)
+  api-consult.js           업로드본 전용 — 상담문의·관리자 로그인을 서버(PHP)에 연결 (build-ftp 가 api.js 끝에 붙임)
   inquiry.js               상담문의 목록·비밀번호 열람·내 문의 표시 (faq/contact.html)
   include.js               컴포넌트 삽입
   common.js                헤더·모바일 메뉴·퀵메뉴·아코디언 등 공통 동작
@@ -118,10 +120,10 @@ assets/js/
   config.js                자동 생성 (커밋 안 함)
 assets/data/*.json         공지·사례·FAQ·문의 더미 데이터 · news.json + news/ = 치과소식(기존 사이트 치과스토리 88개)
 assets/images/             이미지 (목록: assets/images/README.md) · temp/ = 임시 스톡 이미지(Pexels)
-scripts/site.config.js     사이트 주소(SITE_URL) · 검색 허용 여부 · 소유 확인 값 · 항상 차단(noindex) 목록 — 여기 한 곳
+scripts/site.config.js     사이트 주소(SITE_URL) · 검색 허용 여부 · 소유 확인 값 · 기능 스위치(FEATURES) · 항상 차단(noindex) 목록 — 여기 한 곳
 scripts/build-config.js    환경변수 → config.js
 scripts/build-all.js       내용 생성 한 번에 (FAQ 원고 → 데이터 · 3D 디지털 시스템 블록 · 약관·개인정보 원고 → 화면 · 아이콘[원본이 바뀌었을 때만]) — 아래 '내용 생성 → 업로드 순서'
-scripts/build-ftp.js       FTP 업로드 폴더 dist-ftp/ (main 기준 · HTML 원본을 PHP 5.6 으로 변환 = scripts/lib/php.js · 검사 scripts/check-php.js · 검색 차단 · admin 제외 · 올릴 파일/지울 파일 목록)
+scripts/build-ftp.js       FTP 업로드 폴더 dist-ftp/ (main 기준 · HTML 원본을 PHP 5.6 으로 변환 = scripts/lib/php.js · 검사 scripts/check-php.js · 검색 차단 · 시안 코드 빼기 · 올릴 파일/지울 파일 목록)
 scripts/content/           원고 → 데이터·HTML (md-to-faq.js · build-digital.js · build-encyclopedia.js · md-to-legal.js — build-all 이 실행 / build-treatments.js 는 실행 막음)
 scripts/content/build-seo.js · build-sitemap.js  메타태그·구조화 데이터 / sitemap.xml·rss.xml·robots.txt (공용 함수 scripts/lib/seo.js, 검사 scripts/check-seo.js)
 scripts/search-open.js     정식 오픈 때 검색 허용으로 바꾸기 (docs/HANDOVER.md '정식 오픈 시 할 일')

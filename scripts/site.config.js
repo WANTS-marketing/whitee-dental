@@ -20,6 +20,11 @@ module.exports = {
   // 정식 서버의 페이지 확장자 — 업로드본은 PHP (build-ftp.js 가 .html 원본을 .php 로 변환). canonical · sitemap 등 정식 주소가 모두 이 확장자로 나온다
   PAGE_EXT: '.php',
 
+  // 기능 스위치 (업로드본) — github.io 시안은 이 값과 상관없이 모든 화면이 보인다
+  //   consult: 상담 문의 서버 접수 (false 면 접수·목록 대신 '전화로 문의' 안내)
+  //   member: 회원 가입·로그인 — 2단계. 서버 기능이 아직 없어 true 로 바꾸면 build-ftp 가 멈춘다
+  FEATURES: { consult: true, member: false },
+
   // 항상 차단 — 오픈(search-open.js) 뒤에도 noindex, nofollow 를 유지할 페이지. sitemap 에 넣지 않음. '/' 로 끝나면 폴더 전체 (저장소 파일 이름 .html 로 적음)
   ALWAYS_BLOCKED: [
     '404.html',

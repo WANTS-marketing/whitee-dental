@@ -3,9 +3,13 @@
    - 1차: /assets/data/*.json 더미 데이터를 읽는다.
    - 서버 연결: 이 파일 안의 함수 내용만 서버 호출로 바꾸면 화면 코드는 그대로 둘 수 있다 (특정 서비스에 묶이지 않음).
      함수 이름·입력값·반환 형태를 유지할 것 — docs/API-SPEC.md 참고
+   - demo:start ~ demo:end 구간 = github.io 시안에서만 쓰는 코드. FTP 업로드본(scripts/build-ftp.js)에서는 빠지고 demo:else 내용으로 바뀐다
+     업로드본의 상담문의·관리자 로그인은 assets/js/api-consult.js 가 이 파일 뒤에 붙어 서버(PHP)를 부른다
    ========================================================================== */
 (function () {
+  /* demo:start */
   const config = window.SITE_CONFIG || {}; // config.js (빌드 시 생성) — 없으면 빈 값
+  /* demo:end */
 
   /** 현재 페이지 기준 사이트 루트 상대경로 (<html data-root="..">) */
   function root() {
@@ -18,6 +22,7 @@
     return res.json();
   }
 
+  /* demo:start */
   /* ======================================================================
      시연용 브라우저 저장소 (2026-12-07) — ⚠️ 서버 연결 때 이 덩어리와 sourceRows·내보내기·초기화를 통째로 지운다
      - 관리자 수정본(글 데이터) = localStorage 'witee-admin-{게시판}-…' (JSON) · 상담문의 = localStorage 'witee-inquiries-demo'
@@ -134,6 +139,10 @@
     if (!Array.isArray(saved)) return ADMIN_BOARDS[board].load();
     return Promise.all(saved.map((r) => toDisplay(board, r)));
   }
+  /* demo:else
+  // 게시판 데이터 — assets/data 의 json 파일
+  const sourceRows = async (board) => ((await fetchJson(board)) || []).filter((r) => !r._dummy);
+  demo:end */
   const escHtml = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
   const byDateDesc = (a, b) => new Date(b.date) - new Date(a.date);
@@ -145,6 +154,7 @@
 
   /* ---------- 게시판 ---------- */
 
+  /* demo:start */
   /* 시안 테스트용 글 수 바꾸기 — 주소에 ?mock=N(공지사항) · ?mockNews=N(치과소식). 없으면 실제 데이터만(더미 '_dummy' 글은 뺌)
      공지: 더미 글을 N 개가 될 때까지 복제(한 바퀴 넘으면 제목에 (2)… · 날짜 30일씩 앞으로) / 소식: 실제 글 중 N 개
      ?mockBranch=changwon|masan|both: 더미 공지의 지점을 모두 그 값으로(지점 필터 결과 0개 확인용). ?mock 없이 쓰면 더미 전부
@@ -170,7 +180,7 @@
     try { const v = new URLSearchParams(location.search).get('mockBranch'); return ['changwon', 'masan', 'both'].includes(v) ? v : null; } catch (e) { return null; }
   }
   /** 상세로 넘어가는 링크에 붙일 테스트 파라미터('&mock=2' 등, 없으면 '') — 상세에서도 같은 더미 목록을 보게 */
-  function mockQuery() {
+  function previewQuery() {
     const p = new URLSearchParams();
     ['mock', 'mockNews'].forEach((k) => { const v = mockCount(k); if (v !== null) p.set(k, v); });
     if (mockBranch()) p.set('mockBranch', mockBranch());
@@ -178,10 +188,12 @@
     return s ? `&${s}` : '';
   }
 
+  /* demo:end */
   /* 게시 여부(visible) — 관리자 '게시/숨김'(2026-12-07). 값이 없으면 게시. 공개 함수는 숨김 글을 빼고, 관리자 함수(adminList)는 모두 */
   const isVisible = (r) => r.visible !== false;
   const byOrder = (a, b) => (Number(a.order) || 1e9) - (Number(b.order) || 1e9);
 
+  /* demo:start */
   /** 공지 원본 행 (숨김 포함, 정렬 전) — getNotices · 관리자 공통 */
   async function noticeRows() {
     const all = (await fetchJson('notice')) || [];
@@ -192,6 +204,7 @@
     if (n !== null && br) src = src.map((r) => ({ ...r, branch: br }));
     return src;
   }
+  /* demo:end */
   const byPinnedDate = (a, b) => (b.pinned - a.pinned) || byDateDesc(a, b);
 
   /** 공지사항 — [{ id, title, branch, date, pinned }] 게시 중인 글만 */
@@ -210,12 +223,14 @@
 
   /** 치과소식 — [{ id, wrId, legacyUrl, title, category, date, summary, thumbnail }] 최신순
       (기존 사이트 치과스토리 게시판에서 가져온 글 — scripts/import/build-story.js 가 news.json 생성) */
+  /* demo:start */
   async function newsRows() {
     const all = (await fetchJson('news')) || [];
     const n = mockCount('mockNews');
     const real = all.filter((r) => !r._dummy); // 크롤링한 실제 글은 그대로
     return n === null ? real : real.slice().sort(byDateDesc).slice(0, n);
   }
+  /* demo:end */
   async function getNews({ limit } = {}) {
     // TODO(서버): 치과소식 목록 — 게시 글만 최신순 (API-SPEC '치과소식')
     const rows = withViews((await sourceRows('news')).filter(isVisible)).sort(byDateDesc);
@@ -247,6 +262,7 @@
       images = assets/images/ 기준 파일 이름(확장자 없이 — activities/activity-{원본번호}-{순서}, webp) 또는 전체 URL. 사진이 0장인 활동은 뺀다
       기본 = 실제 활동만(2026-12-04 병원 자료 8개 — '_dummy' 는 뺌, 0건이면 화면 빈 상태). 시안 미리보기 ?mock=N = 예시 활동 N개('활동 1'… 회색 자리표시 사진)
       TODO(서버): 활동 목록 order 순 (docs/API-SPEC.md '치과 활동') */
+  /* demo:start */
   async function activityRows() {
     const all = (await fetchJson('activities')) || [];
     const n = mockCount('mock');
@@ -258,6 +274,7 @@
       .filter((r) => r.images.length)
       .sort(byOrder);
   }
+  /* demo:end */
   async function getActivities({ featured, limit } = {}) {
     let rows = (await sourceRows('activities'))
       .map((r) => ({ ...r, images: (r.images || []).filter(Boolean), featured: !!r.featured }))
@@ -286,6 +303,7 @@
   };
   /** 세부 분류 키 → 큰 분류 이름 */
   const CASE_GROUP = (k) => (String(k).startsWith('aes-') ? '심미치료' : '치아교정');
+  /* demo:start */
   function mockCases(n) {
     const keys = Object.keys(CASE_CATEGORIES);
     const PERIOD = ['1년 8개월', '2년 1개월', '1년 4개월', '2년 6개월', '2년 10개월', '8개월'];
@@ -300,9 +318,9 @@
       };
     });
   }
+  /* demo:end */
   async function getCases({ limit } = {}) {
     const login = isLoggedIn();
-    const n = mockCount('mock');
     const src = (await sourceRows('cases')).filter((r) => r.consentChecked === true && isVisible(r)); // 동의 확인 + 게시 중인 사례만 (관리자 수정본 또는 cases.json · ?mock=N)
     const rows = withViews(src).sort(byDateDesc).map((r) => ({
       ...r,
@@ -316,6 +334,7 @@
     return limit ? rows.slice(0, limit) : rows;
   }
 
+  /* demo:start */
   /** 관리자 치료사례 목록 — 게시 동의 확인 전 사례까지 모두(관리자만), 사진 주소는 데이터 그대로(로그인 가림 없음). 최신순
       TODO(서버): 관리자 인증 확인 후 전체 목록 + 게시 동의 변경 API(consentChecked) — 시안은 화면 안에서만 바뀜(admin.js) */
   async function adminListCases() {
@@ -330,6 +349,7 @@
     }));
   }
 
+  /* demo:end */
   /** 치료사례 하나 — { post, prev, next } (getCases 와 같은 규칙: 비로그인이면 afterImage = null) */
   async function getCase(id) {
     return pick(await getCases(), id);
@@ -360,6 +380,7 @@
     return fetchJson('fee');
   }
 
+  /* demo:start */
   /* ======================================================================
      상담문의 게시판 — 서버 없이 동작하는 시안 (docs/API-SPEC.md '상담문의')
      ----------------------------------------------------------------------
@@ -388,10 +409,11 @@
   const ok = (data) => ({ ok: true, data });
   const fail = (code, message, extra) => ({ ok: false, error: { code, message, ...extra } });
 
-  /** 이름 가리기 — 김민수 → 김○○, 이정 → 이○, 남궁민수 → 남○○○ */
+  /** 이름 가운데 가리기 — 홍길동 → 홍*동, 이정 → 이*, 남궁민수 → 남**수 (서버 inc/inquiries.php wd_mask_name 과 같게) */
   function maskName(name) {
-    const s = String(name || '').trim();
-    return s ? s[0] + '○'.repeat(Math.max(1, s.length - 1)) : '';
+    const c = [...String(name || '').trim()];
+    if (c.length < 2) return '*';
+    return c.length === 2 ? `${c[0]}*` : c[0] + '*'.repeat(c.length - 2) + c[c.length - 1];
   }
   /** 연락처 가리기 — 010-1234-5678 → 010-****-5678 */
   function maskPhone(phone) {
@@ -612,6 +634,7 @@
     return ok({ id: Number(id) });
   }
 
+  /* demo:end */
   /* ======================================================================
      팝업 (메인 레이어 팝업) — 2026-12-07 관리자 '팝업 관리' 추가
      데이터: assets/data/popups.json (지금 0건) · 시안 미리보기 ?mockPopup=N (메인 index.html · admin/index.html 공통, 예시 팝업 N개)
@@ -627,6 +650,7 @@
     if (r.endAt && today > r.endAt) return 'ended';
     return 'live';
   }
+  /* demo:start */
   /** 회색 자리표시 이미지 (500×600, 가운데 '팝업 예시 1-1') — 시안 더미 팝업용 */
   const popupPlaceholder = (label) => 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(
     `<svg xmlns="http://www.w3.org/2000/svg" width="500" height="600" viewBox="0 0 500 600"><rect width="500" height="600" fill="#d9dde3"/><text x="250" y="300" font-family="sans-serif" font-size="36" font-weight="700" fill="#6b7280" text-anchor="middle" dominant-baseline="middle">${label}</text></svg>`);
@@ -646,6 +670,7 @@
     const n = mockCount('mockPopup');
     return n === null ? ((await fetchJson('popups')) || []) : mockPopups(n);
   }
+  /* demo:end */
   /** 지금 보여 줄 팝업 (공개) — 게시 중(켜짐 + 기간 안) · device('pc'|'mobile') 를 주면 그 기기용만. order 순
       TODO(서버): 같은 조건으로 서버에서 걸러서 줄 것 */
   async function getPopups({ device } = {}) {
@@ -653,6 +678,7 @@
     return (await sourceRows('popups')).filter((r) => popupState(r, today) === 'live' && (!device || r.device === 'all' || r.device === device)).sort(byOrder);
   }
 
+  /* demo:start */
   /* ======================================================================
      관리자 게시판 공통 — admin-board.js(공통 게시판 틀)가 부른다 (2026-12-07)
      board: 'popups' | 'notice' | 'news' | 'cases' | 'activities' | 'faq'   (상담문의는 위 상담 함수를 그대로 쓴다)
@@ -1215,10 +1241,23 @@
     return ok(null);
   }
 
+  /* demo:else
+  // 회원 기능은 아직 열지 않음 — 항상 로그인하지 않은 상태
+  const isLoggedIn = () => false;
+  const getCurrentUser = () => null;
+  const isAdmin = () => false;
+  demo:end */
+  /* demo:start */
   window.API = {
-    getNotices, getNotice, getNews, getNewsPost, mockQuery, getActivities, getCases, getCase, CASE_CATEGORIES, CASE_GROUP, adminListCases, getFaqs, FAQ_CATEGORIES, FAQ_TREATMENT_MAX, getFees,
+    getNotices, getNotice, getNews, getNewsPost, previewQuery, getActivities, getCases, getCase, CASE_CATEGORIES, CASE_GROUP, adminListCases, getFaqs, FAQ_CATEGORIES, FAQ_TREATMENT_MAX, getFees,
     getPopups, popupState, adminList, adminGet, adminSave, adminDelete, adminMove, adminSetVisible, adminExportData, adminResetDemo, adminDemoStatus, login, logout, checkSession,
     listInquiries, getInquiry, createInquiry, isDeliveryReady, isPreview, adminListInquiries, adminGetInquiry, answerInquiry, updateInquiryStatus, deleteInquiry,
     isLoggedIn, getCurrentUser, isAdmin, signInWithKakao, socialLogin, socialSignUp, JOIN_PATHS, signOut, signUp, signIn, maskPhone, maskEmail, MEMBER_STATUS, ACCOUNT_ROLES,
   };
+  /* demo:else
+  window.API = {
+    getNotices, getNotice, getNews, getNewsPost, getActivities, getCases, getCase, CASE_CATEGORIES, CASE_GROUP, getFaqs, FAQ_CATEGORIES, FAQ_TREATMENT_MAX, getFees,
+    getPopups, popupState, isLoggedIn, getCurrentUser, isAdmin,
+  }; // 상담 문의 · 관리자 로그인은 아래 (api-consult.js)
+  demo:end */
 })();

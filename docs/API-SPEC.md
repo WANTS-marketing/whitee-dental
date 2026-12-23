@@ -6,6 +6,17 @@
 - 작성: 2026-11-06 · 대상: 서버 연결을 맡을 개발자
 - 특정 서비스에 묶여 있지 않습니다. 부록의 Supabase 예시는 **선택 사항**입니다.
 
+**구현 상태 (2026-12-23 — FTP 업로드본, PHP 5.6 · MySQL 5.5)**
+
+| 부분 | 상태 | 서버 코드 |
+|---|---|---|
+| 2장 상담문의 함수 8개 | ✅ 구현 | `inc/api/inquiry.php` · `inc/inquiries.php` · `inc/admin-api.php` |
+| 4-8 관리자 로그인 | ✅ 구현 (관리자 1명, 권한 구분 없음) | `inc/admin-auth.php` |
+| 4-1 ~ 4-4, 4-6, 4-9, 4-10 게시판·팝업 관리 | ⏳ 2단계 — 지금은 `assets/data/*.json` 을 읽기만 | — |
+| 4-5, 4-12 회원 · 4-13 관리자 계정 관리 · 4-14 소셜 로그인 | ⏳ 2단계 — 업로드본에서는 숨김 | — |
+
+화면 → 서버 연결은 `assets/js/api-consult.js`. 아래 '지금'·'시안' 설명은 github.io 시안 기준입니다. 설치·테스트 순서는 `docs/HANDOVER.md` '상담 문의 · 관리자 서버 기능'.
+
 ---
 
 ## 1. 구조 — 무엇을 바꾸면 되나
@@ -97,7 +108,7 @@ assets/js/api.js   ← 서버 연결 때 바꾸는 곳은 여기 하나 (함수 
 | `id` | number | 필수 | 글 번호 (서버가 발급, 1부터 증가) | 누구나 |
 | `branch` | `'changwon'`\|`'masan'` | 필수 | 상담 지점 | 누구나 |
 | `treatment` | string | 필수 | 진료과목 | 누구나 |
-| `name` | string (1~20자) | 필수 | 이름 | 목록은 **가린 이름만** (`김○○`, 두 글자 `김○`) · 실명은 관리자만 |
+| `name` | string (1~20자) | 필수 | 이름 | 목록은 **가린 이름만** (`홍*동`, 두 글자 `이*`, 네 글자 `남**수`) · 실명은 관리자만 |
 | `phone` | string (`010-1234-5678`) | 필수 | 연락처 | 본인에게도 **일부만** (`010-****-5678`) · 전체는 관리자만 |
 | `content` | string (0~1000자) | 선택 | 문의 내용. 빠른상담 폼은 내용 칸이 없어 빈 문자열 | 비밀번호 확인 후 본인 · 관리자 |
 | `password` | string | 필수 | 숫자 4자리. **서버는 해시로만 저장** (bcrypt·argon2 등). 어떤 응답에도 넣지 않음 | 없음 |
@@ -129,7 +140,7 @@ assets/js/api.js   ← 서버 연결 때 바꾸는 곳은 여기 하나 (함수 
 {
   "items": [
     { "id": 12, "branch": "masan", "treatment": "임플란트", "title": "임플란트 상담 문의입니다",
-      "maskedName": "홍○○", "status": "received", "createdAt": "2026-11-06T13:32:00+09:00" }
+      "maskedName": "홍*동", "status": "received", "createdAt": "2026-11-06T13:32:00+09:00" }
   ],
   "total": 12, "page": 1, "perPage": 15, "totalPages": 1
 }
@@ -146,7 +157,7 @@ assets/js/api.js   ← 서버 연결 때 바꾸는 곳은 여기 하나 (함수 
 
 ```json
 { "id": 12, "branch": "masan", "treatment": "임플란트", "title": "임플란트 상담 문의입니다",
-  "maskedName": "홍○○", "maskedPhone": "010-****-5678",
+  "maskedName": "홍*동", "maskedPhone": "010-****-5678",
   "content": "임플란트 비용이 궁금합니다.", "status": "answered",
   "answer": "검진 후 안내드립니다.", "answeredAt": "2026-11-06T15:00:00+09:00",
   "createdAt": "2026-11-06T13:32:00+09:00" }
@@ -240,7 +251,23 @@ assets/js/api.js   ← 서버 연결 때 바꾸는 곳은 여기 하나 (함수 
 요청: `id` number · 반환 `data`: `{ "id": 12 }` · 오류: `NOT_FOUND` · `UNAUTHORIZED` · `NETWORK`
 화면은 사이트 확인 팝업(`UI.confirm`)으로 한 번 더 묻고 부릅니다.
 
-### 2-4. REST 로 만든다면 (예시 — 형식은 자유)
+### 2-4. 서버 주소
+
+**✅ 실제 구현 (2026-12-23)** — POST 는 모두 `csrf` 필수(먼저 `action=token` 으로 받음, 오래되면 오류 코드 `CSRF` → 화면이 한 번 다시 받아 재시도). 그 밖의 추가 오류 코드: `NOT_READY`(DB 설정·설치 전 또는 상담 끔)
+
+| 함수 | 주소 | 보내는 값 |
+|---|---|---|
+| (토큰) | `GET inc/api/inquiry.php?action=token` · `GET admin/api.php?action=token` | — |
+| `listInquiries` | `GET inc/api/inquiry.php?action=list` | branch · page · perPage(최대 50) |
+| `createInquiry` | `POST inc/api/inquiry.php` action=create | branch · treatment · name · phone · password · content · source · agree=1 · website(숨김 칸, 비어 있어야 함) |
+| `getInquiry` | `POST inc/api/inquiry.php` action=view | id · password |
+| `login` · `logout` | `POST admin/api.php` action=login · logout | id · password |
+| `checkSession` | `GET admin/api.php?action=session` | — |
+| `adminListInquiries` | `POST admin/api.php` action=list | branch · status · q · page · perPage(최대 500) |
+| `adminGetInquiry` · `deleteInquiry` | `POST admin/api.php` action=get · delete | id |
+| `answerInquiry` · `updateInquiryStatus` | `POST admin/api.php` action=answer · status | id · answer / status |
+
+다른 서버에서 REST 로 다시 만든다면 (예시 — 형식은 자유)
 
 | 함수 | 메서드·경로 예시 | 인증 |
 |---|---|---|
@@ -260,6 +287,8 @@ api.js 안에서 HTTP 상태 코드를 위 오류 코드로 바꿔 주면 됩니
 ## 3. 서버에서 반드시 처리할 것
 
 화면에서 하는 검사는 **사용 편의를 위한 것**이고 보안이 아닙니다. 브라우저 코드는 누구나 고치거나 건너뛸 수 있으므로, 아래 '서버' 칸은 전부 서버에서 다시 해야 합니다.
+
+**구현 상태 (2026-12-23):** 상담문의 · 관리자 로그인에 해당하는 줄은 ✅ 업로드본에 구현. 아직 없는 것 — 목록 조회 횟수 제한 · 관리자 변경 기록(감사 로그) · 파기 기록 · 캡차 · HTTPS 강제(인증서 적용 뒤) · 백업 정책(호스팅). 회원 · 관리자 권한 구분 · 열람 기록 · 탈퇴 파기는 2단계.
 
 | 항목 | 화면에서 하는 것 (지금) | 서버가 해야 하는 것 |
 |---|---|---|
@@ -290,7 +319,7 @@ api.js 안에서 HTTP 상태 코드를 위 오류 코드로 바꿔 주면 됩니
 
 이 함수들은 상담문의보다 먼저 만들어져서 **`{ ok, data }` 로 감싸지 않고 값을 바로 돌려줍니다** (실패하면 예외). 화면 코드가 이 형식으로 쓰고 있으므로 형식을 바꾸려면 화면 코드도 같이 고쳐야 합니다 — 그대로 두는 것을 권장합니다.
 
-### 4-1. 공지사항 — `getNotices({ limit })`, `getNotice(id)`
+### 4-1. 공지사항 — `getNotices({ limit })`, `getNotice(id)` — **2단계**
 
 - 더미: `assets/data/notice.json` · 화면: 메인 공지 4개, `community/notice.html`(목록), `community/notice-view.html?id=`
 - `getNotices` 반환: 배열 — 고정 먼저, 그다음 최신순. `limit` 이 있으면 그 개수만
@@ -312,14 +341,14 @@ api.js 안에서 HTTP 상태 코드를 위 오류 코드로 바꿔 주면 됩니
 - 지금 `notice.json` 의 글은 모두 더미(`_dummy: true`)라 기본 화면에는 나오지 않습니다(실제 공지 0개)
 - **`?mock=N` 파라미터는 시안 테스트용**: 주소에 `?mock=0` · `?mock=2` · `?mock=15` 등을 붙이면 더미 공지를 그 개수만큼 보여줍니다(api.js mockCount·mockRows, 상세 링크에도 이어 붙음). `?mockBranch=changwon`(또는 `masan`·`both`)을 함께 붙이면 더미 공지의 지점을 모두 그 값으로 바꿉니다(지점 필터 결과 0개 확인용, `?mock` 없이 쓰면 더미 전부). 관리자 화면(`admin/index.html?mock=N`)도 같습니다. 서버 연결 후에는 지워도 됩니다
 
-### 4-2. 치과소식 — `getNews({ limit })`, `getNewsPost(id)`
+### 4-2. 치과소식 — `getNews({ limit })`, `getNewsPost(id)` — **2단계**
 
 - 소식도 공지와 같은 방식: `_dummy: true` 글은 기본 화면에서 빼고, 빈 배열이면 빈 상태 처리. 시안 테스트용 `?mockNews=N` = 실제 글 중 최신 N개만
 - 더미: `assets/data/news.json`(88개, 기존 사이트 치과스토리에서 가져옴) + 본문 `assets/data/news/{id}.html` · 화면: 메인 캐러셀, `community/news.html`, `news-view.html?id=`
 - 필드: `id`(예 `story-90`), `wrId`·`legacyUrl`(기존 사이트 글 번호·주소 — 404.html 이 옛 주소를 새 주소로 넘김), `title`, `category`(진료안내·치료정보·임플란트·틀니·치아교정·병원소식), `date`, `summary`, `thumbnail`, `imageCount`, `branch`, `views`(선택)
 - `getNewsPost(id)` 반환: `{ post, html, prev, next }` 또는 `null`. `html` 안의 이미지 경로는 현재 페이지 기준으로 바꿔서 돌려줍니다(서버가 전체 URL 을 주면 변환 불필요)
 
-### 4-3. 치료사례 — `getCases({ limit })`, `getCase(id)` (치료 전·후 사진 모두 로그인 회원만 — 2026-11-09)
+### 4-3. 치료사례 — `getCases({ limit })`, `getCase(id)` (치료 전·후 사진 모두 로그인 회원만 — 2026-11-09) — **2단계**
 
 - 데이터: `assets/data/cases.json` · 화면: `community/cases.html`(목록), `case-view.html?id=…`(상세), 메인 최신 3건 카드, 치아교정 갤러리 '{진료명} 치료사례 보기 →'(`cases.html?category=ortho-crowding` 등)
 - **게시 동의가 확인된 사례만 내보낸다(`consentChecked: true`).** 기존 사이트 14건은 이관하지 않는다 — 병원이 게시 동의를 받은 사례만 관리자에서 새로 등록(HOSPITAL-CHECK #20). 지금 `cases.json` 은 0건
@@ -357,7 +386,7 @@ api.js 안에서 HTTP 상태 코드를 위 오류 코드로 바꿔 주면 됩니
 - 치료 전·후 사진은 환자 동의서가 있는 사진만 (의료광고 심의 기준도 확인). 기존 홈페이지 교정 상세의 전후 사진 14쌍은 저장소 밖 `자료/기존상세/orthodontics/before-after/` 보관 — 동의된 것만 등록(HOSPITAL-CHECK #18)
 - 예전 데이터 필드(`originalTitle` · `afterBlur` · `afterOriginal` · `images` · `legacy`)는 쓰지 않는다 — 기존 14건 이관을 취소하면서 데이터와 가져오기 스크립트를 삭제(2026-11-10)
 
-### 4-3-1. 치과 활동 — `getActivities({ featured, limit })` (2026-12-04)
+### 4-3-1. 치과 활동 — `getActivities({ featured, limit })` (2026-12-04) — **2단계**
 
 - 데이터: `assets/data/activities.json`(2026-12-04 병원 자료 8개 — 자료/지역공헌/whitee-activities.zip, 대표 3개) · 화면: `community/activities.html`(사진 카드 목록 + 사진 크게 보기), 치과소개 `about/intro.html` OUR COMMUNITY(대표 3개 + 활동 더보기), 관리자 '치과 활동' 탭
 - 반환: 배열 — `order` 오름차순. `featured: true` 를 주면 대표만, `limit` 이 있으면 그 개수만(치과소개 = `{ featured: true, limit: 3 }`). 사진이 0장인 활동은 빠짐
@@ -378,7 +407,7 @@ api.js 안에서 HTTP 상태 코드를 위 오류 코드로 바꿔 주면 됩니
 - 관리자(시안): 등록·수정(활동명·날짜·설명·활동 목록·사진 여러 장·대표)·삭제·순서·대표 변경은 화면 안에서만. 서버에서 필요한 것: 목록/등록/수정/삭제, 순서 일괄 저장, 사진 업로드(여러 장), 관리자 권한 확인
 - 사람이 나오는 사진은 게시 동의 확인 후 등록
 
-### 4-4. FAQ — `getFaqs({ main })`
+### 4-4. FAQ — `getFaqs({ main })` — **2단계**
 
 - 더미: `assets/data/faq.json` (66문항 — 병원 원고 50문항 + 진료과목 페이지 원고에서 옮긴 16문항, `docs/content/faq-50.md` 를 `node scripts/content/md-to-faq.js` 로 변환, 2026-12-07 · 2026-12-08) · 화면: 메인 FAQ 4개(`main: true`), `faq/index.html`(분류 탭 · `?cat=키`), 진료과목 페이지 6개 '많이 묻는 질문'(`treatment: true` — 같은 스크립트가 HTML 에도 미리 써 둠)
 - 필드: `id`, `category`(분류 키 — 아래), `question`, `answer`(문단 = 빈 줄로 구분, 빈 값이면 화면이 '답변 준비 중'), `order`(순서, 작은 수 먼저), `visible`(게시 여부 — 다른 게시판과 같은 이름), `main`(메인 노출, 순서대로 앞 4개), `treatment`(진료 페이지 노출 true/false — 2026-12-08)
@@ -422,7 +451,7 @@ api.js 안에서 HTTP 상태 코드를 위 오류 코드로 바꿔 주면 됩니
 - 관리자 화면에서 할 일(제안): 항목 추가·수정·삭제·순서 변경, 기준일·강조 문구·안내 바꾸기
 - 의료법 제45조 고지 항목이라 **임의 작성 금지 — 병원 제공 수가표 기준으로만** 바꿉니다
 
-### 4-5. 로그인·회원가입 — `isLoggedIn()`, `getCurrentUser()`, `isAdmin()`, `signInWithKakao()`, `signOut()`
+### 4-5. 로그인·회원가입 — `isLoggedIn()`, `getCurrentUser()`, `isAdmin()`, `signInWithKakao()`, `signOut()` — **2단계**
 
 - 화면: `member/login.html`·`member/join.html`, 헤더 로그인·회원가입 링크(로그인하면 'OOO 님 | 로그아웃') · `member/find.html`(아이디·비밀번호 찾기 입력 화면 — 서버 연결 후 동작, 예정 `POST /api/member/find-id` · `POST /api/member/reset-password`) · 회원가입 약관 동의(전체 동의 · [필수] 이용약관 · [필수] 개인정보 수집·이용 · [필수] 두 지점 간 회원정보 공동 이용 · [필수] 만 14세 이상 — 하나라도 없으면 VALIDATION, 2026-12-11). 회원 데이터에 `agreements: { termsAt, privacyAt, shareAt, ageAt }` 동의 일시 저장(관리자 회원 상세에 표시, 서버에서는 약관 버전도 함께 — 4-12), 치료사례 사진 잠금
 - **지금(2026-12-07)은 시연용 이메일 가입·로그인이 동작** — `signUp`·`signIn`(4-12). 이 브라우저에만 저장되고 관리자 '회원 관리'와 같은 데이터. 실제 개인정보 저장이 아님
@@ -457,6 +486,8 @@ api.js 안에서 HTTP 상태 코드를 위 오류 코드로 바꿔 주면 됩니
 
 ### 4-8. 관리자 인증 — `login(id, password)`, `logout()`, `checkSession()` (2026-12-07)
 
+> ✅ **업로드본은 서버 인증 구현 (2026-12-23)** — PHP 세션(httpOnly · SameSite=Lax · https 면 Secure), 로그인 때 세션 번호 재발급, 5회 실패 시 10분 잠금, 로그인하지 않으면 화면·API 모두 차단. 아이디·비밀번호 틀림은 오류 코드 `WRONG_LOGIN`. 2단계 인증 · 변경 기록은 없음. 아래는 github.io 시안 설명입니다.
+
 > ⚠️ **현재 로그인은 화면 흐름만 있는 시안이며 보안 기능이 아닙니다.** 브라우저 코드는 누구나 고치거나 건너뛸 수 있고, 지금 관리자 데이터는 전부 공개 파일(`assets/data/*.json`)입니다.
 > **서버 연결 시 관리자 인증·세션·모든 관리자 API 권한 검사가 필수입니다.**
 
@@ -478,7 +509,7 @@ api.js 안에서 HTTP 상태 코드를 위 오류 코드로 바꿔 주면 됩니
   - `/admin/` 자체도 서버(또는 호스팅 설정)에서 로그인 전 접근을 막는 것을 권장. 정적 호스팅(GitHub Pages)은 막을 수 없으므로 **서버 인증 연결 전까지 정식 오픈 시 `admin/` 배포 제외 또는 접근 차단** (HANDOVER)
   - 관리자 변경 기록(누가·언제·무엇을) 권장
 
-### 4-9. 관리자 게시판 공통 — `adminList` · `adminGet` · `adminSave` · `adminDelete` · `adminMove` · `adminSetVisible` (2026-12-07)
+### 4-9. 관리자 게시판 공통 — `adminList` · `adminGet` · `adminSave` · `adminDelete` · `adminMove` · `adminSetVisible` (2026-12-07) — **2단계**
 
 - 관리자 화면의 팝업·공지·치과소식·치료사례·치과 활동·FAQ 가 모두 이 함수들만 쓴다(화면 = `admin-board.js` 공통 틀 + `admin.js` 메뉴별 항목 정의). 상담문의는 2장 함수를 그대로 씀
 - `board` = `'popups' | 'notice' | 'news' | 'cases' | 'activities' | 'faq'` · 반환은 `{ ok, data }` 형식 · 모두 관리자만(`UNAUTHORIZED`)
@@ -524,7 +555,7 @@ api.js 안에서 HTTP 상태 코드를 위 오류 코드로 바꿔 주면 됩니
 - `adminResetDemo()` → '시연 데이터 초기화'(확인 창 후): 위 localStorage 키와 IndexedDB 사진을 모두 지우고 원본 파일 상태로
 - 서버 연결 때: 이 절의 저장소 코드(`api.js` '시연용 브라우저 저장소' 덩어리 · `sourceRows` · 내보내기·초기화)와 `admin-export.js`, 대시보드 '시연 데이터' 칸을 지운다
 
-### 4-12. 회원 — `signUp` · `signIn` · `signOut` · `isLoggedIn` · `getCurrentUser` + 관리자 `adminList('members')` 등 (2026-12-07)
+### 4-12. 회원 — `signUp` · `signIn` · `signOut` · `isLoggedIn` · `getCurrentUser` + 관리자 `adminList('members')` 등 (2026-12-07) — **2단계**
 
 > ⚠️ **현재 회원·계정 기능은 브라우저 저장 시연용이며, 실제 개인정보 저장이 아닙니다.** 가입 정보는 그 브라우저의 localStorage(`witee-admin-members-…`)에만 있고 다른 기기에는 안 보입니다. 가입 화면에도 '실제 개인정보를 넣지 마세요' 안내.
 
@@ -572,7 +603,7 @@ api.js 안에서 HTTP 상태 코드를 위 오류 코드로 바꿔 주면 됩니
 - 동의 철회(처리방침 제7조): 필수 동의 철회 = 회원 탈퇴로 처리
 - 상담 문의 동의(원고 3번)는 회원가입과 따로 — 상담 폼마다 `agree` 1개(2-3 `createInquiry`)
 
-### 4-13. 관리자 계정 — `adminList('accounts')` · `adminSave` · `adminDelete` (2026-12-07)
+### 4-13. 관리자 계정 — `adminList('accounts')` · `adminSave` · `adminDelete` (2026-12-07) — **2단계**
 
 > ⚠️ 시안: 계정 관리 화면이 생겨도 **로그인 보안이 생기는 것은 아닙니다.** 로그인은 지금처럼 `?mock=admin` 이면 통과(4-8). 서버 연결 시 4-8의 인증과 함께 만들 것.
 
@@ -594,7 +625,7 @@ api.js 안에서 HTTP 상태 코드를 위 오류 코드로 바꿔 주면 됩니
 
 - (서버에서 추가) 비밀번호 변경(본인: 현재 비밀번호 확인 / 최고관리자: 다른 계정 재설정) · 계정 변경 기록(누가·언제·무엇을)
 
-### 4-14. 소셜 로그인 (카카오 · 네이버) — `socialLogin` · `socialSignUp` (2026-12-07)
+### 4-14. 소셜 로그인 (카카오 · 네이버) — `socialLogin` · `socialSignUp` (2026-12-07) — **2단계**
 
 > **Google 로그인은 2026-12-11 제거함** — 이용약관·개인정보처리방침 원고(`docs/content/terms-privacy.md`)가 카카오·네이버 기준이라 맞춤. 다시 넣으려면 버튼(`member/join.html`·`login.html`, git 기록) · `api.js` `JOIN_PATHS` 의 `google` · CSS `.u402__btn--google`·`.adm-path--google` 을 되살리고, 원고(약관 제4조 · 가입 동의 · 처리방침 제2조 2)에도 Google 추가
 
@@ -621,7 +652,7 @@ api.js 안에서 HTTP 상태 코드를 위 오류 코드로 바꿔 주면 됩니
 - 토큰은 서버에서 쓰고 버림(필요하면 서버에 암호화 보관). 탈퇴 시 각 회사 '연결 끊기' API 호출
 - 버튼 문구: 각 회사 가이드 허용 문구만 — 카카오 '카카오 로그인'('카카오로 시작하기'는 카카오싱크 적용 시에만), 네이버 '네이버 로그인' (docs/HANDOVER.md '소셜 로그인')
 
-### 4-10. 팝업 (메인 레이어 팝업) — `getPopups({ device })`, `popupState(row)` (2026-12-07)
+### 4-10. 팝업 (메인 레이어 팝업) — `getPopups({ device })`, `popupState(row)` (2026-12-07) — **2단계**
 
 - 데이터: `assets/data/popups.json`(지금 0건 → 메인에 아무것도 안 뜸) · 관리자 '팝업 관리' · 메인 표시 `assets/js/popup.js`(index.html 에서만 — 서브페이지에는 안 뜸)
 - **시안 `?mockPopup=N`** = 더미 팝업 N개(모두 게시 중, 회색 자리표시 이미지 '팝업 예시 1-1', 이미지 1·2·3장 돌아가며) — `index.html?mockPopup=3`, `admin/index.html?mockPopup=3`. 서버 연결 후 지울 것

@@ -24,10 +24,12 @@ document.addEventListener('DOMContentLoaded', () => {
   }[page];
   run?.();
   document.querySelectorAll('[data-inquiry-form]').forEach((f) => window.UI.inquiryForm(f)); // common.js
+  /* demo:start */
   initLoginReturn();
   initMemberForms();
   initMemberFind();
   initSocial(); // 간편 가입·로그인 (카카오 · 네이버)
+  /* demo:end */
 });
 
 /* ---------- 이미지 칸 채우기 (진료과목 추가 블록 · 치과소개 공용) ----------
@@ -405,6 +407,7 @@ function initTreatmentGallery(root) {
   }
 }
 
+  /* demo:start */
 /* ---------- 로그인 후 돌아갈 곳 (member/login.html?return=community/case-view.html?id=case-18) ----------
    치료사례 상세의 '로그인 후 확인해보세요'가 return 을 붙여 보낸다. 사이트 안 주소(폴더/파일.html?…)만 받는다(다른 사이트로 보내기 방지)
    로그인 성공 후 이동은 서버 연결 때 — api.js signInWithKakao(returnUrl) · 이메일 로그인에서 이 주소로 보낼 것
@@ -583,6 +586,7 @@ function initSocial() {
   });
 }
 
+  /* demo:end */
 /** 페이지 안에서 내용이 바뀔 때 서서히 나타나기 (common.css .is-fade-in — 서브페이지 열 때와 같은 효과) */
 function fadeIn(el) {
   if (!el) return;
@@ -1360,6 +1364,7 @@ function renderIntroPage() {
   fillSlots(document);
 }
 
+  /* demo:start */
 /* ---------- 아이디·비밀번호 찾기 (member/find.html) ----------
    탭 = 주소 해시(#id · #pw, 로그인 화면 링크에서 바로 열림). 입력 확인만 하고 "서버 연결 후 동작합니다" 안내 — 시연용
    TODO(서버): POST /api/member/find-id · /api/member/reset-password (docs/API-SPEC.md 4-12) */
@@ -1400,3 +1405,4 @@ function initMemberFind() {
     });
   });
 }
+  /* demo:end */

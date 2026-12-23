@@ -72,7 +72,7 @@
 
 1. 원고·데이터를 고친 뒤 `node scripts/build-all.js` — 바뀐 파일 목록이 나오면 확인 후 develop 에 커밋
 2. 올릴 내용을 **main 에 먼저 반영**(develop → main merge · push). 업로드 스크립트는 작업 폴더가 아니라 git 의 `main` 을 읽는다 (지금 브랜치에 main 에 없는 커밋이 있으면 경고)
-3. 상담 폼 메일 알림을 쓰려면 프로젝트 루트 `.env` 에 `WEB3FORMS_ACCESS_KEY` 를 넣어 둔다(`.env.example` 참고, 커밋 금지). 없으면 폼이 '시안 화면입니다'로 보이고 병원에 전달되지 않는다
+3. **DB 접속 정보** — `inc/config.local.php.example` 을 `inc/config.local.php` 로 복사해 채워 둔다(커밋 안 됨). build-ftp 가 있으면 `dist-ftp/inc/` 에 넣고, 없으면 경고한다. 병원 메일 알림(Web3Forms)은 업로드본에서 쓰지 않는다
 4. `node scripts/build-ftp.js` 실행 → 먼저 build-all 확인(커밋 안 된 파일이 있으면 멈춤) → `dist-ftp/` 가 새로 만들어짐 (실행할 때마다 비우고 다시). '검사 통과' 와 '바뀐 파일 — 올릴 파일 · 지울 파일' 목록 확인
    - 서버에서 지울 파일은 `ftp-delete-list.txt`(저장소 맨 위, git 에 안 올림)에도 폴더별로 저장 — '폴더째 삭제 가능' · 남겨야 할 파일 '주의' 표시. 지울 파일이 없으면 예전 목록을 그대로 둔다(맨 위 날짜 확인). 서버에서 다 지웠으면 이 파일도 지울 것
    - 목록 기준 = 지난번 build-ftp 실행 때 저장한 `scripts/.ftp-manifest.json`(git 에 안 올림). 만들고 올리지 않았다면 다음 목록이 어긋남 — 기록이 없거나 어긋났을 때는 `--since <지난 업로드 때 main 커밋>` 으로 git 비교
@@ -82,13 +82,13 @@
 
 `dist-ftp/` 에 들어가는 것 · 빠지는 것 (`scripts/build-ftp.js` 맨 위 INCLUDE · EXCLUDE)
 
-- 넣음: 페이지(원본 이름, 업로드본은 `.php` — `index.html` · `404.html` · `fee.html` · `terms.html` · `privacy.html` · `about/` · `treatment/` · `community/` · `faq/` · `encyclopedia/` · `member/`), `inc/`(생성 — `components/` 대신), `assets/`, `favicon.ico` · `apple-touch-icon.png` · `site.webmanifest`, `robots.txt`, `.htaccess`(생성), `assets/js/config.js`(생성)
-- 뺌: `admin/` 과 관리자 전용 `assets/js/admin*.js` · `assets/css/admin.css` — **서버 인증이 붙기 전이라 `?mock=admin` 으로 누구나 들어갈 수 있어서.** 관리자 시안은 github.io 주소에서 확인
+- 넣음: 페이지(원본 이름, 업로드본은 `.php` — `index.html` · `404.html` · `fee.html` · `terms.html` · `privacy.html` · `about/` · `treatment/` · `community/` · `faq/` · `encyclopedia/` · `member/`), `inc/`(생성 — `components/` 대신), `assets/`, `favicon.ico` · `apple-touch-icon.png` · `site.webmanifest`, `robots.txt`, `.htaccess`(생성), 서버 코드 `inc/`(상담 문의·관리자) · `setup/` · `admin/`(로그인 필수, 상담문의 메뉴만) (2026-12-23)
+- 뺌: 시안 전용 코드·데이터 — `demo:start ~ demo:end` 구간(`?mock=` · 브라우저 저장 · '시안 화면입니다'), 시안·시연 메모 주석, `admin-export.js` · `inquiries.json` · `members.json` · `_dummy` 글 · `config.js`. 남아 있으면 build-ftp 검사에서 멈춘다
 - 뺌: `assets/js/preview.js`(develop 미리보기 띠), `docs/` · `scripts/` · `README.md` · `.github/` · `.nojekyll`, `sitemap.xml` · `rss.xml`(검색 차단 중에는 제외 — 검색 허용으로 바꾸면 자동으로 들어감)
 - 뺌: 안 쓰는 이미지 — 퀵바 아이콘 5개(`icons/quick-*.png`), `promise-lab.jpg`, `temp/` 중 쓰는 곳 없는 것(`hero-bg` · `hero-03-event-implant` · `visual-general`)과 같은 이름의 실제 사진이 있어 안 쓰이는 임시 사진(자동)
 - **검색 차단(정식 오픈 전):** `robots.txt` 를 전체 금지(`Disallow: /`)로 바꾸고 `inc/config.php` `SEARCH_OPEN` 을 `false` 로 → 모든 페이지에 `<meta name="robots" content="noindex, nofollow">`. 저장소(main)의 파일은 그대로이고 업로드본에만 들어감
   - 정식 오픈(검색 허용) 때: `node scripts/search-open.js` — 순서는 아래 '정식 오픈 시 할 일'
-- `.htaccess`: 첫 화면 `index.php` → `index.html` 순서, 예전 `.html` 주소 → 같은 이름의 `.php` 로 301(그 `.php` 가 있을 때만), `inc/` 직접 접근 차단(`inc/.htaccess`), 404 → `/404.php`(기존 사이트 `/bbs/board.php?bo_table=story…` 주소 이동도 여기서), http → https 이동은 **주석 처리** — 인증서 적용(https 로 정상 접속) 확인 후 주석 해제
+- `.htaccess`: 첫 화면 `index.php` → `index.html` 순서, 예전 `.html` 주소 → 같은 이름의 `.php` 로 301(그 `.php` 가 있을 때만), `inc/` 직접 접근 차단(`inc/.htaccess` — 상담 화면이 부르는 `inc/api/inquiry.php` 하나만 `inc/api/.htaccess` 로 허용), 404 → `/404.php`(기존 사이트 `/bbs/board.php?bo_table=story…` 주소 이동도 여기서), http → https 이동은 **주석 처리** — 인증서 적용(https 로 정상 접속) 확인 후 주석 해제
 - 빈 이미지 칸(사진이 아직 없는 칸)의 자리표시 글자(파일명 · 권장 크기)는 **업로드본에서만 숨김** — `sub.css` 끝에 `.t-slot__ph { visibility: hidden; }` 추가. 회색 칸은 남고, 사진을 넣으면 그대로 채워짐. 저장소·github.io 에서는 글자가 보임(어떤 파일을 넣을지 확인용)
 - 아이콘: 원본 `assets/images/favicon-source.png` 를 바꾼 뒤 `node scripts/build-all.js`(원본이 바뀌었을 때만 `build-icons.js` 실행 · 직접 `node scripts/build-icons.js` 도 가능) → `favicon.ico`(16·32·48) · `apple-touch-icon.png`(180) · `assets/images/icons/icon-192.png` · `icon-512.png` · `site.webmanifest` 다시 생성(Node 만 있으면 됨). 원본은 업로드본에 넣지 않음
 
@@ -280,13 +280,53 @@
 - [x] 회원 이용약관 — `terms.html` (2026-12-11, 원고 `docs/content/terms-privacy.md` 1번 · 푸터 '이용약관')
 - [ ] 주차·대중교통 안내
 
+## 상담 문의 · 관리자 서버 기능 (2026-12-23, 업로드본 전용)
+
+PHP 5.6 · MySQL 5.5. github.io 화면은 지금처럼 시연용(브라우저 저장)으로 움직이고, 업로드본만 서버를 쓴다.
+
+| 파일 | 하는 일 |
+|---|---|
+| `inc/config.local.php` | DB 접속 정보 — **git 에 없음**, 직접 채움 (견본 `inc/config.local.php.example`) |
+| `inc/server.php` | DB 연결 · 세션 · CSRF 토큰 · 횟수 제한 |
+| `inc/inquiries.php` · `inc/api/inquiry.php` | 상담 접수 · 목록 · 비밀번호 확인 · 1년 파기 |
+| `inc/admin-auth.php` · `inc/admin-api.php` · `admin/api.php` | 관리자 로그인 · 상담 목록/답변/삭제 |
+| `setup/install.php` | 테이블 · 첫 관리자 만들기 (한 번 실행 후 삭제) |
+| `assets/js/api-consult.js` | 화면 → 서버 연결 (업로드본 `api.js` 끝에 붙음) |
+
+- 테이블: `wd_inquiries`(상담) · `wd_admins`(관리자) · `wd_attempts`(횟수 제한용 — 대상은 해시로만 저장, 시간이 지나면 지움). 예전 사이트 `g5_` 등 다른 테이블은 읽지도 바꾸지도 않는다
+- 기능 스위치: `scripts/site.config.js` `FEATURES` — `consult: true`(false 면 '전화로 문의' 안내), `member: false`(2단계 — true 로 바꾸면 build-ftp 가 멈춤). 회원이 꺼져 있으면 로그인·회원가입 링크가 없고 `member/` 는 메인으로 이동, 치료사례는 '내원 상담 시 안내'
+- 제한: 접수 = 같은 연락처 10분 1번 · 같은 IP 10분 5번 / 글 비밀번호 5회 틀리면 10분 잠금(여러 글에 나눠 시도하면 1시간 30회) / 관리자 로그인 5회 틀리면 10분 잠금 / 관리자는 2시간 쓰지 않으면 다시 로그인
+- 파기: 답변 시각부터 1년(답변이 없으면 접수 시각부터 1년) 지난 글은 상담 접수 · 관리자 접속 때 자동 삭제. 접수도 관리자 접속도 없으면 실행되지 않으니 관리자에 가끔 들어갈 것
+- 서버(호스팅)의 DB 백업에는 지운 글이 남을 수 있음 → 백업 보관 기간 확인
+- 시안 전용 코드 표시: JS `/* demo:start */ … /* demo:end */`, HTML `<!-- demo:start --> … <!-- demo:end -->` (`demo:else` 는 업로드본에 대신 들어갈 내용). 회원 링크는 `member:start ~ member:end`
+
+### 서버 테스트 순서
+
+⚠️ **먼저 https 인증서** — 인증서가 없으면 이름·연락처·비밀번호와 관리자 비밀번호가 암호화되지 않고 전송된다. https 로 열리는 것을 확인하고 `build-ftp.js` 의 'http → https 이동' 주석을 푼 뒤 실제 접수를 받을 것
+
+1. [ ] `inc/config.local.php.example` 을 같은 폴더에 `config.local.php` 로 복사 → `DB_HOST` · `DB_PORT` · `DB_NAME` · `DB_USER` · `DB_PASS` 와 `SETUP_KEY`(직접 정한 12자 이상) 입력, UTF-8(BOM 없음)로 저장
+2. [ ] 서버 DB 백업 (예전 사이트와 같은 DB 를 쓰므로)
+3. [ ] 커밋 → main 반영 → `node scripts/build-ftp.js` — 'DB 접속 정보: … 포함' 과 '검사 통과' 확인
+4. [ ] FTP 업로드 (숨김 파일 `.htaccess` 가 루트 · `inc/` · `inc/api/` 세 곳에 있는지 확인)
+5. [ ] 브라우저로 `/inc/config.local.php` · `/inc/server.php` 가 **403** 인지 확인 — 열리거나 빈 화면이면 `.htaccess` 가 동작하지 않는 것이니 멈추고 호스팅에 문의
+6. [ ] `/setup/install.php` → 확인 항목이 모두 '확인' 인지 보고 `SETUP_KEY` · 첫 관리자 아이디·이름·비밀번호 입력 → 설치
+7. [ ] **서버에서 `setup/` 폴더 삭제** → `/setup/install.php` 가 404 인지 확인 (남아 있으면 관리자 화면 위에 경고가 뜬다). 다음 업로드 때 `setup/` 은 다시 올리지 않는다
+8. [ ] 상담문의에서 테스트 글 작성(메인 빠른 질문도 한 번 — 다른 연락처로) → 목록에 '홍*동' 처럼 가려져 보이는지 → 비밀번호로 열람
+9. [ ] `/admin/` → 로그인 화면 → 로그인 → 목록 · 이름/연락처 검색 · 지점 필터 → 답변 저장 → 홈페이지에서 답변이 보이는지
+10. [ ] 관리자에서 테스트 글 **모두 삭제** → 홈페이지 목록과 관리자 목록이 0건인지(테스트 글이 남지 않았는지) 확인 → 로그아웃 뒤 `/admin/index.php` 가 로그인 화면으로 가는지
+11. [ ] `/member/login.php` 가 메인으로 가는지, 헤더에 로그인 링크가 없는지
+
+- 안 될 때: 화면에는 자세한 오류가 나오지 않는다 → 서버 PHP 오류 로그에서 `[whitee]` 로 찾기
+- 관리자 비밀번호를 잊었을 때: DB 관리 도구에서 **`wd_admins` 의 그 관리자 행만** 지우고 `setup/` 을 다시 올려 6~7 을 반복 (상담 글은 그대로)
+- 로컬 확인 결과(2026-12-23): Apache 2.4 + PHP 5.6.40 + MySQL 5.5.30 에서 작성 · 목록 · 열람 · 답변 · 삭제 · 1년 파기(시각 조작) · 잠금 · CSRF · 비로그인 차단 통과. 실제 서버에서는 아직 확인하지 않음
+
 ## 정식 오픈 전 할 일
 
 시안용으로 넣어 둔 장치 — 정식 오픈 때 끄거나 지운다. 서버 연결 항목은 아래 '서버 연결'에 있다.
 
-- [ ] 관리자 `?mock=admin` 시연 로그인 제거 → 실제 관리자 인증(API-SPEC 4-8)으로 교체 — 아래 '서버 연결' '관리자 로그인 + `/admin/` 접근 막기' 항목
+- [x] 관리자 `?mock=admin` 시연 로그인 제거 → 업로드본은 PHP 로그인 (2026-12-23). github.io 시안에는 남아 있음
 - [ ] **develop 하위 주소(`/whitee-dental/develop/`) 배포 빼기** — 정식 도메인 연결 때 (위 '배포 주소')
-- [ ] **다른 `?mock=` 주소 장치 끄기** (2026-12-07 추가) — 지금은 주소만 붙이면 누구나 더미 화면을 볼 수 있음. 모두 `assets/js/api.js` 안 (`mockCount` · `mockRows` · `mockBranch` · `mockQuery` 와 이를 부르는 곳)
+- [x] **다른 `?mock=` 주소 장치 끄기** — 업로드본에서는 모두 빠짐(2026-12-23, build-ftp 가 검사). github.io 시안에서는 주소만 붙이면 누구나 더미 화면을 볼 수 있음. 모두 `assets/js/api.js` 안 (`mockCount` · `mockRows` · `mockBranch` · `previewQuery` 와 이를 부르는 곳)
   - `?mock=N` — 공지사항 더미 글 N개 · 치료사례·치과 활동 등 미리보기 (관리자 `?mock=admin` 과 같은 이름이라 함께 정리)
   - `?mockNews=N` — 치과소식 글 N개
   - `?mockBranch=changwon|masan|both` — 더미 공지 지점 바꾸기
@@ -316,7 +356,7 @@
 |---|---|
 | `faq/contact` · `faq/contact-write` | 상담문의 목록 · 글 보기 · 비밀번호 확인 / 작성 — 개인정보 |
 | `member/` 전부 | 로그인 · 회원가입 · 아이디·비밀번호 찾기 (마이페이지가 생기면 자동 포함) |
-| `admin/` 전부 | 관리자 (업로드본에는 없음) |
+| `admin/` 전부 | 관리자 (로그인해야 열림) |
 | `404` | 없는 주소 안내 |
 | `about/location` · `about/tour` · `faq/status` · `treatment/wisdom-scaling` | 예전 주소 → 새 페이지로 이동 |
 | 목록 주소 뒤 `?q=` (검색 결과) | 따로 파일이 없음 — 업로드본 `inc/head.php` 가 `?q=` 가 있으면 차단 |
@@ -333,26 +373,25 @@
 
 지금 상태 (2026-11-06): 상담문의는 **서버 없는 시안** — 폼(`faq/contact-write.html`·빠른상담) → 상담문의 목록(`faq/contact.html`) → 비밀번호 열람 → 관리자 답변(`admin/`) 흐름이 더미 JSON + 브라우저 저장소(localStorage — 2026-12-07부터 같은 브라우저에서는 탭을 닫아도 유지)로 동작. 더미 비밀번호는 모두 `1234`. 병원 메일 알림은 지금 Web3Forms(**임시** — 운영에서는 서버 DB 저장 + 관리자 상담 목록 조회·답변으로 대체, 상담 완료 후 1년 자동 파기 — API-SPEC 2-1).
 
-- [ ] ⚠️ **오픈 전 필수: 서버 연결(상담 문의 서버 DB 저장)** — 2026-12-11부터 개인정보처리방침이 '서버 저장' 기준(Web3Forms 국외 이전 조항 삭제)이라 **Web3Forms 키만 등록해 운영하면 방침과 어긋남**. Web3Forms 는 시안 확인용 임시. (이전 설명)  지금 시안 주소에는 키가 비어 있어 접수한 글이 방문자 브라우저 탭에만 남고 병원에는 전달되지 않음 (2026-11-06 확인). 그래서 키가 없으면 모든 상담 폼 버튼 아래와 접수 완료 문구에 '시안 화면입니다. 실제로 병원에 전달되지 않습니다.' 이 나온다 (api.js `isDeliveryReady`). 키를 등록하면 자동으로 사라지고 원래 '접수되었습니다' 문구
+- [x] **상담 문의 서버 DB 저장** (2026-12-23 구현 — 실제 서버 설치·테스트는 위 '서버 테스트 순서'). (이전 설명) — 2026-12-11부터 개인정보처리방침이 '서버 저장' 기준(Web3Forms 국외 이전 조항 삭제)이라 **Web3Forms 키만 등록해 운영하면 방침과 어긋남**. Web3Forms 는 시안 확인용 임시. (이전 설명)  지금 시안 주소에는 키가 비어 있어 접수한 글이 방문자 브라우저 탭에만 남고 병원에는 전달되지 않음 (2026-11-06 확인). 그래서 키가 없으면 모든 상담 폼 버튼 아래와 접수 완료 문구에 '시안 화면입니다. 실제로 병원에 전달되지 않습니다.' 이 나온다 (api.js `isDeliveryReady`). 키를 등록하면 자동으로 사라지고 원래 '접수되었습니다' 문구
 - [ ] 서버 선택 (병원 또는 회사 명의 계정 — 개인 계정 금지) · 비용·데이터 보관 위치(국외 이전 여부) 확인 — 국외 저장이거나 외부 업체가 운영하면 처리방침에 국외 이전·위탁 항목 추가(HOSPITAL-CHECK #54)
-- [ ] 상담문의 8개 함수 연결 (`listInquiries` · `getInquiry` · `createInquiry` · `adminListInquiries` · `adminGetInquiry` · `answerInquiry` · `updateInquiryStatus` · `deleteInquiry`)
-- [ ] **API-SPEC 3장 '서버에서 반드시 처리할 것'** 전부 — 비밀번호 해시·틀린 횟수 제한, 목록은 공개 필드만, 관리자 인증·권한, 스팸(같은 연락처 10분 내 재등록·링크 글)·요청 횟수 제한, 보관 기간 지나면 파기
-- [ ] 관리자 로그인 + `/admin/` 접근 막기 — 지금 `admin/login.html` 은 화면 흐름만 있는 시안(`?mock=admin` 이면 통과, 보안 아님). 서버 인증·세션·모든 관리자 API 권한 검사 필요 (API-SPEC 4-8) → 교체할 때 **`?mock=admin` 시연 로그인 처리(`api.js` `demoAdmin`)는 삭제**
-- [ ] ⚠️ **정식 오픈 시 서버 인증 연결 전까지 `admin/` 배포 제외 또는 접근 차단 필요** — 지금은 배포 대상에 `admin` 이 들어 있음(`.github/workflows/deploy.yml` 복사 목록 · README '배포 때만 하는 작업'). 검색 노출은 `robots.txt` `Disallow: /admin/` + 모든 admin 페이지 `noindex, nofollow` 로 막아 두었지만 주소를 알면 열림 — **FTP 업로드본(`scripts/build-ftp.js`)은 `admin/` 을 뺌(2026-12-07)**, GitHub Pages 확정본에는 아직 들어 있음
-- [ ] **현재 관리자 저장은 브라우저 저장소(시연용) — 서버 연결 시 `api.js` 함수만 교체** (2026-12-07, API-SPEC 4-11). 관리자에서 바꾼 글·사진(localStorage·IndexedDB)은 **같은 브라우저에서만** 홈페이지에 반영되고, 다른 기기·다른 사람에게는 안 보임. 서버 연결 때 api.js '시연용 브라우저 저장소' 덩어리 · `sourceRows` · 내보내기·초기화 · `admin-export.js` · 대시보드 '시연 데이터' 칸을 지움
+- [x] 상담문의 8개 함수 연결 (`listInquiries` · `getInquiry` · `createInquiry` · `adminListInquiries` · `adminGetInquiry` · `answerInquiry` · `updateInquiryStatus` · `deleteInquiry`)
+- [x] **API-SPEC 3장 '서버에서 반드시 처리할 것'** 상담문의·관리자 부분 (회원은 2단계) — 비밀번호 해시·틀린 횟수 제한, 목록은 공개 필드만, 관리자 인증·권한, 스팸(같은 연락처 10분 내 재등록·링크 글)·요청 횟수 제한, 보관 기간 지나면 파기
+- [x] 관리자 로그인 + `/admin/` 접근 막기 — 업로드본 PHP 세션 로그인 (2026-12-23). github.io 의 `admin/` 은 계속 시안(`?mock=admin`, 보안 아님)
+- [x] (업로드본은 해결 — github.io 배포를 정식 도메인에 쓰는 경우에만 해당) **정식 오픈 시 서버 인증 연결 전까지 `admin/` 배포 제외 또는 접근 차단 필요** — 지금은 배포 대상에 `admin` 이 들어 있음(`.github/workflows/deploy.yml` 복사 목록 · README '배포 때만 하는 작업'). 검색 노출은 `robots.txt` `Disallow: /admin/` + 모든 admin 페이지 `noindex, nofollow` 로 막아 두었지만 주소를 알면 열림 — **FTP 업로드본(`scripts/build-ftp.js`)은 `admin/` 을 뺌(2026-12-07)**, GitHub Pages 확정본에는 아직 들어 있음
+- [ ] (2단계 — 상담문의 말고 게시판) **현재 관리자 저장은 브라우저 저장소(시연용) — 서버 연결 시 `api.js` 함수만 교체** (2026-12-07, API-SPEC 4-11). 관리자에서 바꾼 글·사진(localStorage·IndexedDB)은 **같은 브라우저에서만** 홈페이지에 반영되고, 다른 기기·다른 사람에게는 안 보임. 서버 연결 때 api.js '시연용 브라우저 저장소' 덩어리 · `sourceRows` · 내보내기·초기화 · `admin-export.js` · 대시보드 '시연 데이터' 칸을 지움
 - **관리자 수정 내용을 누구에게나 보이게 반영하는 법 (서버 연결 전)**
   1. 관리자에서 수정 → 대시보드 아래 '시연 데이터' → **데이터 내보내기** → `witee-admin-data-날짜-시각.zip` 이 내려받아짐 (`?mock=N` 미리보기 주소에서는 막힘)
   2. zip 을 개발 담당자에게 전달. 안의 폴더 구조가 저장소와 같다 — `assets/data/*.json`(메뉴별 6개) · `assets/data/news/{id}.html`(고친 소식 본문) · `assets/images/admin/`(새 사진, 목록 `PHOTOS.txt`) · `README.txt`
   3. 담당자: zip 의 `assets/` 를 저장소 `assets/` 위에 덮어쓰고 변경 내용(diff) 확인 → develop 에 올림 → develop 을 누가 열어도 보임. 사진은 용량을 확인하고 필요하면 줄여서(webp 권장) 같은 이름으로
   4. 반영 뒤 그 브라우저에서 **시연 데이터 초기화**(확인 창) → 원본 파일 상태로 돌아가 반영 결과와 같은지 확인
   - 상담문의는 개인정보라 내보내지 않음. 상담 시연 기록도 초기화로 지워짐
-- [ ] **회원 관리 · 관리자 계정 — 현재는 브라우저 저장 시연용, 실제 개인정보 저장 아님** (2026-12-07, API-SPEC 4-12·4-13). 홈페이지 이메일 가입·로그인 ↔ 관리자 '회원 관리'(정지·탈퇴), 관리자 '관리자 계정'(최고관리자만). 서버 연결 시 필수: 비밀번호 단방향 암호화(bcrypt·argon2), 관리자 권한 검사(계정 API 는 최고관리자만), 회원 개인정보 열람 기록, 탈퇴 회원 정보 파기 기준(개인정보처리방침과 맞춤), 로그인 실패 횟수 제한 — API-SPEC 3장 표 아래쪽. 비밀번호 초기화·변경은 지금 안내만
+- [ ] (2단계) **회원 관리 · 관리자 계정 — 현재는 브라우저 저장 시연용, 실제 개인정보 저장 아님** (2026-12-07, API-SPEC 4-12·4-13). 홈페이지 이메일 가입·로그인 ↔ 관리자 '회원 관리'(정지·탈퇴), 관리자 '관리자 계정'(최고관리자만). 서버 연결 시 필수: 비밀번호 단방향 암호화(bcrypt·argon2), 관리자 권한 검사(계정 API 는 최고관리자만), 회원 개인정보 열람 기록, 탈퇴 회원 정보 파기 기준(개인정보처리방침과 맞춤), 로그인 실패 횟수 제한 — API-SPEC 3장 표 아래쪽. 비밀번호 초기화·변경은 지금 안내만
 - [x] 개인정보처리방침에 회원 수집 항목·보관 기간·탈퇴 시 파기 반영 — 2026-12-11 새 원고. 마케팅 수신 동의는 원고에 없어 가입 화면에서 뺌
 - [x] 메인 화면 레이어 팝업 표시 (2026-12-07 — `assets/js/popup.js`, 데이터는 관리자 '팝업 관리' → `getPopups()`. 서버 연결 전에는 `popups.json` 이 비어 있어 뜨지 않음, 미리보기 `index.html?mockPopup=3`)
-- [ ] 메일 알림을 서버에서 보내게 되면 api.js `notifyByEmail` 호출 제거
-- [ ] 서버 연결 후 api.js `isDeliveryReady()` 가 true 를 돌려주게 (시안 안내 자동 제거)
-- [ ] 공지·치과소식·치료사례·FAQ 함수 연결 (API-SPEC 4장) — 치료사례 사진은 로그인 사용자에게만 주소 제공
-- [ ] **소셜 로그인 (카카오 · 네이버)** — Google 은 2026-12-11 제거함(원고가 카카오·네이버 기준, API-SPEC 4-14).  화면·흐름은 시연용으로 완성(2026-12-07, API-SPEC 4-14). 서버 연결 시 `api.js socialLogin` 을 OAuth 로 교체
+- [x] 업로드본은 메일을 보내지 않음(개인정보를 메일로 보내지 않기 위해) · 시안 안내 없음 (2026-12-23)
+- [ ] (2단계) 공지·치과소식·치료사례·FAQ 함수 연결 (API-SPEC 4장) — 치료사례 사진은 로그인 사용자에게만 주소 제공
+- [ ] (2단계) **소셜 로그인 (카카오 · 네이버)** — Google 은 2026-12-11 제거함(원고가 카카오·네이버 기준, API-SPEC 4-14).  화면·흐름은 시연용으로 완성(2026-12-07, API-SPEC 4-14). 서버 연결 시 `api.js socialLogin` 을 OAuth 로 교체
   - [ ] 개발자 앱 등록 2곳 — Kakao Developers · NAVER Developers(네이버 로그인). **병원 명의 계정 권장**(개인 계정 금지 — 담당자가 바뀌면 관리 불가)
   - [ ] 도메인 연결 후 각 앱에 **리다이렉트 주소(서버 콜백)** 와 사이트 도메인 등록 — 시안 주소도 테스트용으로 함께
   - [ ] 카카오에서 이메일·전화번호를 받으려면 추가 절차(비즈 앱 전환·검수 등)가 필요한지 확인 — 안 되면 지금처럼 '추가 정보 입력'에서 휴대폰을 직접 받음

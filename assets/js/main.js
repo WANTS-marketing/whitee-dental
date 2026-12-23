@@ -670,14 +670,15 @@ async function initCases() {
   try {
     const rows = await window.API.getCases({ limit: 3 });
     const loggedIn = window.API.isLoggedIn();
+    const MEMBER = window.WD_FEATURES?.member !== false; // 회원 기능이 꺼져 있으면(업로드본) 로그인 대신 '내원 상담 시 안내'
     if (!rows.length) { // 사례 0건(게시 동의 확인된 사례 없음): 섹션 전체 숨김 — 공지·소식 0개와 같은 방식(PC 한 화면 넘김에서 건너뛰고 오른쪽 점도 줄어듦). ?mock=N 으로 미리보기
       const section = document.getElementById('screen-cases');
       if (section) { section.hidden = true; window.Fullpage?.refresh?.(); }
       return;
     }
-    const half = (src, tag, alt) => `<span class="case-card__half img-ph${loggedIn ? '' : ' is-locked'}">${src ? `<img src="${img(src)}" alt="${alt}" loading="lazy" decoding="async">` : ''}<span class="case-card__tag">${tag}</span>${loggedIn ? '' : `<span class="case-card__lock">${lock}로그인 후 확인</span>`}</span>`;
+    const half = (src, tag, alt) => `<span class="case-card__half img-ph${loggedIn ? '' : ' is-locked'}">${src ? `<img src="${img(src)}" alt="${alt}" loading="lazy" decoding="async">` : ''}<span class="case-card__tag">${tag}</span>${loggedIn ? '' : `<span class="case-card__lock">${lock}${MEMBER ? '로그인 후 확인' : '내원 상담 시 안내'}</span>`}</span>`;
     list.innerHTML = rows.map((r) => {
-      const href = loggedIn ? `./community/case-view.html?id=${encodeURIComponent(r.id)}` : `./member/login.html?return=${encodeURIComponent(`community/case-view.html?id=${r.id}`)}`;
+      const href = loggedIn || !MEMBER ? `./community/case-view.html?id=${encodeURIComponent(r.id)}` : `./member/login.html?return=${encodeURIComponent(`community/case-view.html?id=${r.id}`)}`;
       return `
         <li><a class="case-card${loggedIn ? ' is-unlocked' : ''}" href="${href}">
           ${half(r.beforeImage, 'BEFORE', `${esc(r.title)} 치료 전 사진`)}
@@ -693,7 +694,7 @@ async function initCases() {
 }
 
 /* ---------- ⑦ FAQ 빠른 질문 박스 ----------
-   전송·검증은 common.js UI.inquiryForm (상담문의와 같은 Web3Forms·허니팟·하이픈 자동). 질문 글자 수 표시, 성공하면 박스 안 '접수되었습니다'로 바꿈 */
+   전송·검증은 common.js UI.inquiryForm (상담문의와 같은 숨김 칸·하이픈 자동). 질문 글자 수 표시, 성공하면 박스 안 '접수되었습니다'로 바꿈 */
 function initQuickQuestion() {
   const box = document.querySelector('.faq-quick');
   const form = box?.querySelector('form');
@@ -707,11 +708,13 @@ function initQuickQuestion() {
   window.UI.inquiryForm(form, {
     demoNote: false, // 버튼 아래 시안 안내 문구 없음
     onSuccess: () => {
+      /* demo:start */
       // 키가 없으면(시안) 완료 화면 문구를 시안 안내로 — 키가 등록되면 HTML 원래 문구('접수되었습니다')
       if (!window.UI.deliveryReady()) {
         done.querySelector('.faq-quick__done-title').textContent = window.UI.demoTitle(); // develop 미리보기 = '미리보기 화면입니다'
         done.querySelector('.faq-quick__done-desc').innerHTML = window.UI.demoHtml().replace(/^시안 화면입니다\. /, '');
       }
+      /* demo:end */
       form.hidden = true; done.hidden = false; done.focus({ preventScroll: true });
     },
   });
@@ -857,7 +860,7 @@ async function initStory() {
   section?.classList.toggle('is-no-notice', !data.notice.length);
   if (noticeCol) noticeCol.hidden = !data.notice.length; // '전체보기'도 함께 숨김 = 공지 1개 이상일 때만 보임
   if (noticeEl) {
-    const mq = window.API.mockQuery ? window.API.mockQuery() : '';
+    const mq = window.API.previewQuery ? window.API.previewQuery() : '';
     noticeEl.innerHTML = data.notice.map((r) => `<li>${window.UI.noticeLine(r, { href: `./community/notice-view.html?id=${encodeURIComponent(r.id)}${mq}` })}</li>`).join('');
   }
 
