@@ -3,6 +3,7 @@
      node scripts/build-ftp.js                 main 기준 (기본)
      node scripts/build-ftp.js --ref develop   다른 브랜치·커밋으로 (확인용)
      node scripts/build-ftp.js --allow-index   설정과 상관없이 검색 허용으로 (확인용 — 정식 오픈은 node scripts/search-open.js 로 설정을 바꾸고 커밋·main 반영)
+     node scripts/build-ftp.js --with-setup    설치 화면 setup/ 도 넣기 (서버를 옮기거나 관리자를 다시 만들 때만 — 쓰고 나면 서버에서 setup/ 삭제)
      node scripts/build-ftp.js --since 29e55a6 지난 업로드 기록(scripts/.ftp-manifest.json)이 없을 때 — 그 커밋 이후 바뀐 파일을 git 으로 비교
    - 지금 작업 폴더(develop·수정 중인 파일)가 아니라 git 에 커밋된 main 을 읽는다 → main 에 올린 뒤 실행할 것
    - 실행할 때마다 dist-ftp/ 를 비우고 다시 만든다. dist-ftp/ 는 git 에 올리지 않음(.gitignore)
@@ -41,13 +42,14 @@ const SINCE = args.includes('--since') ? args[args.indexOf('--since') + 1] : '';
 const MANIFEST = path.join(__dirname, '.ftp-manifest.json');
 
 /* ---------- 1) 넣을 것: 맨 위 파일·폴더 ----------
-   admin/ = PHP 로그인이 붙은 관리자(상담 문의만) · inc/ · setup/ = 서버 코드 (2026-12-23)
+   admin/ = PHP 로그인이 붙은 관리자(상담 문의만) · inc/ = 서버 코드 (2026-12-23)
+   setup/ = 설치 화면 — 서버 설치가 끝나 기본으로 빼고, --with-setup 일 때만 넣음
    inc/config.local.php(DB 접속 정보)는 git 에 없음 → 작업 폴더에 있으면 복사, 없으면 경고
    sitemap.xml · rss.xml 은 검색 허용(SEARCH_OPEN)일 때만 넣는다 — 아래에서 추가
    .nojekyll(GitHub Pages 전용)도 넣지 않음 */
 const INCLUDE = [
   'index.html', '404.html', 'fee.html', 'terms.html', 'privacy.html', 'favicon.ico', 'apple-touch-icon.png', 'site.webmanifest', 'robots.txt',
-  'about/', 'treatment/', 'community/', 'faq/', 'encyclopedia/', 'member/', 'components/', 'assets/', 'admin/', 'inc/', 'setup/',
+  'about/', 'treatment/', 'community/', 'faq/', 'encyclopedia/', 'member/', 'components/', 'assets/', 'admin/', 'inc/',
 ];
 
 /* ---------- 2) 빼는 것 ---------- */
@@ -150,6 +152,8 @@ try {
 } catch (e) { console.error(`✖ ${REF} 에 scripts/site.config.js 가 없음 — main 에 반영한 뒤 다시 실행`); process.exit(1); }
 if (CONFIG.FEATURES.member) { console.error('✖ FEATURES.member 는 2단계 — 회원 서버 기능이 아직 없어 켤 수 없음 (scripts/site.config.js)'); process.exit(1); }
 const ALLOW_INDEX = CONFIG.SEARCH_OPEN || args.includes('--allow-index');
+const WITH_SETUP = args.includes('--with-setup');
+if (WITH_SETUP) INCLUDE.push('setup/');
 if (ALLOW_INDEX) INCLUDE.push('sitemap.xml', 'rss.xml');
 const isNoindex = (f) => CONFIG.ALWAYS_BLOCKED.some((p) => (p.endsWith('/') ? f.startsWith(p) : p === f));
 
@@ -215,7 +219,7 @@ const problems = [];
 const exists = (rel) => fs.existsSync(path.join(OUT, rel));
 if (!fs.readFileSync(path.join(OUT, SLOT_CSS), 'utf8').includes('.t-slot__ph { visibility: hidden; }')) problems.push('자리표시 글자 숨김 규칙이 없음');
 for (const f of [...EXCLUDE].filter((f) => /^(?:assets\/(?:js|css|data)|inc)\//.test(f))) if (exists(f)) problems.push(`빼야 할 파일이 들어 있음: ${f}`);
-for (const f of ['index.php', '404.php', 'inc/config.php', 'inc/schema.php', 'inc/head.php', 'inc/header.php', 'inc/quick.php', 'inc/footer.php', 'inc/.htaccess', 'inc/api/.htaccess', 'inc/sessions/.htaccess', 'inc/api/inquiry.php', 'inc/server.php', 'inc/inquiries.php', 'inc/admin-auth.php', 'inc/admin-api.php', 'admin/index.php', 'admin/login.php', 'admin/api.php', 'setup/install.php', 'member/index.php', 'robots.txt', 'favicon.ico', 'apple-touch-icon.png', 'site.webmanifest', 'assets/images/icons/icon-192.png', 'assets/images/icons/icon-512.png', '.htaccess']) if (!exists(f)) problems.push(`없음: ${f}`);
+for (const f of ['index.php', '404.php', 'inc/config.php', 'inc/schema.php', 'inc/head.php', 'inc/header.php', 'inc/quick.php', 'inc/footer.php', 'inc/.htaccess', 'inc/api/.htaccess', 'inc/sessions/.htaccess', 'inc/api/inquiry.php', 'inc/server.php', 'inc/inquiries.php', 'inc/admin-auth.php', 'inc/admin-api.php', 'admin/index.php', 'admin/login.php', 'admin/api.php', ...(WITH_SETUP ? ['setup/install.php'] : []), 'member/index.php', 'robots.txt', 'favicon.ico', 'apple-touch-icon.png', 'site.webmanifest', 'assets/images/icons/icon-192.png', 'assets/images/icons/icon-512.png', '.htaccess']) if (!exists(f)) problems.push(`없음: ${f}`);
 if (!ALLOW_INDEX) {
   const robots = fs.readFileSync(path.join(OUT, 'robots.txt'), 'utf8');
   if (!/^User-agent:\s*\*\s*$/m.test(robots) || !/^Disallow:\s*\/\s*$/m.test(robots)) problems.push('robots.txt 가 전체 금지가 아님');
@@ -271,6 +275,7 @@ for (const f of [...site.files.keys()].filter((x) => /^assets\/(js|data)\//.test
   if (left) problems.push(`${f}: .html 주소가 남음 — ${[...new Set(left)].join(', ')}`);
 }
 for (const f of ALLOW_INDEX ? ['sitemap.xml', 'rss.xml'] : []) if (/\.html/.test(text(f))) problems.push(`${f}: .html 주소가 남음`);
+if (!WITH_SETUP && exists('setup')) problems.push('setup/ 가 들어 있음 (--with-setup 일 때만 넣음)');
 if (exists('components')) problems.push('components/ 가 들어 있음 (inc/ 로 바뀌어야 함)');
 if (exists('index_old.php')) problems.push('index_old.php 는 서버 기존 파일 — 업로드본에 넣지 않음');
 // 메타태그·사이트맵 주소가 정식 도메인인지 (시안 주소가 남지 않게)
@@ -294,7 +299,8 @@ const sizeOf = (dir) => fs.readdirSync(dir, { withFileTypes: true }).reduce((n, 
 const count = (dir) => fs.readdirSync(dir, { withFileTypes: true }).reduce((n, e) => n + (e.isDirectory() ? count(path.join(dir, e.name)) : 1), 0);
 const mb = (n) => `${(n / 1048576).toFixed(1)}MB`;
 console.log(`dist-ftp/ 생성 — ${REF} (${commit}) · 파일 ${count(OUT)}개 · ${mb(sizeOf(OUT))}`);
-console.log(`  PHP: 페이지 ${pages.length}개(그중 301 이동 ${site.moved.length}개) + inc/ · setup/`);
+console.log(`  PHP: 페이지 ${pages.length}개(그중 301 이동 ${site.moved.length}개) + inc/${WITH_SETUP ? ' · setup/' : ''}`);
+if (WITH_SETUP) console.warn('  ⚠ 설치 화면 setup/ 포함 — 설치가 끝나면 서버에서 setup/ 폴더를 지울 것');
 console.log(`  검색 차단: ${ALLOW_INDEX ? `넣지 않음 — 검색 허용 (sitemap.xml · rss.xml 포함, 항상 차단 ${pages.filter((f) => isNoindex(f.replace(/\.php$/, '.html'))).length}개는 유지)` : `robots.txt 전체 금지 + 페이지 ${pages.length}개 noindex, nofollow · sitemap.xml · rss.xml 제외`} · 주소 ${CONFIG.SITE_URL}`);
 console.log(`  뺀 이미지 ${skippedImages.length}개 (${mb(skippedImages.reduce((n, x) => n + Number(git('cat-file', '-s', x.sha).toString()), 0))}) — 목록은 이 파일 EXCLUDE · temp/ 중 실제 사진이 있는 것`);
 console.log(`  기능: 상담 문의 ${CONFIG.FEATURES.consult ? '켬' : '끔'} · 회원 ${CONFIG.FEATURES.member ? '켬' : '끔(2단계)'}`);

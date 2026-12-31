@@ -3,7 +3,7 @@
   "baseDateLabel": "2026년 12월",
   "baseDateNote": "병원 제공 수가표 기준",
   "source": "병원 제공 비급여 수가표 (창원점·마산점 동일, 2026-12-18 받음)",
-  "categories": ["임플란트", "뼈이식", "크라운", "인레이", "레진", "교정", "임플란트 진단"],
+  "categories": ["임플란트", "뼈이식", "크라운", "인레이", "레진", "교정"],
   "items": [
     { "category": "임플란트", "name": "포인트 임플란트", "amount": 690000 },
     { "category": "임플란트", "name": "오스템 임플란트(standard)", "amount": 690000 },
@@ -23,8 +23,7 @@
     { "category": "레진", "name": "구치(깊은충치)", "amount": 100000 },
     { "category": "레진", "name": "치경부", "amount": 60000 },
     { "category": "교정", "name": "성인 교정(클리피)", "amount": 3500000, "from": true },
-    { "category": "교정", "name": "소아 교정", "amount": 1200000, "from": true },
-    { "category": "임플란트 진단", "name": "임플란트 CT촬영", "amount": 150000 }
+    { "category": "교정", "name": "소아 교정", "amount": 1200000, "from": true }
   ],
   "promo": {
     "lines": ["위 표기 진료 외 비급여 진료 일괄 20% 할인", "치아교정 정밀검사 무상지원"],
